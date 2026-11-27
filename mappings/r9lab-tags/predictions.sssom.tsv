@@ -30,12 +30,12 @@ r9lab-tag:keyword/populated%20printed%20circuitboard	populated printed circuitbo
 r9lab-tag:keyword/ram	ram	skos:broadMatch	components:c0006	populated printed circuit board			semapv:AgentBasedMatching
 r9lab-tag:keyword/ssd%20pcb	ssd pcb	skos:broadMatch	components:c0006	populated printed circuit board			semapv:AgentBasedMatching
 r9lab-tag:keyword/diode	diode	skos:broadMatch	components:c0007	electronic component			semapv:AgentBasedMatching
-r9lab-tag:keyword/electrical%20componenents	electrical componenents	skos:closeMatch	components:c0007	electronic component		misspelt	semapv:AgentBasedMatching
-r9lab-tag:keyword/electrical%20component	electrical component	skos:closeMatch	components:c0007	electronic component			semapv:AgentBasedMatching
-r9lab-tag:material/electrical%20components	electrical components	skos:closeMatch	components:c0007	electronic component			semapv:AgentBasedMatching
-r9lab-tag:keyword/electrical%20components	electrical components	skos:closeMatch	components:c0007	electronic component			semapv:AgentBasedMatching
-r9lab-tag:material/electrical%20componets	electrical componets	skos:closeMatch	components:c0007	electronic component		misspelt	semapv:AgentBasedMatching
-r9lab-tag:keyword/electrical%20componets	electrical componets	skos:closeMatch	components:c0007	electronic component		misspelt	semapv:AgentBasedMatching
+r9lab-tag:keyword/electrical%20componenents	electrical componenents	skos:exactMatch	components:c0007	electronic component		misspelt	semapv:AgentBasedMatching
+r9lab-tag:keyword/electrical%20component	electrical component	skos:exactMatch	components:c0007	electronic component			semapv:AgentBasedMatching
+r9lab-tag:material/electrical%20components	electrical components	skos:exactMatch	components:c0007	electronic component			semapv:AgentBasedMatching
+r9lab-tag:keyword/electrical%20components	electrical components	skos:exactMatch	components:c0007	electronic component			semapv:AgentBasedMatching
+r9lab-tag:material/electrical%20componets	electrical componets	skos:exactMatch	components:c0007	electronic component		misspelt	semapv:AgentBasedMatching
+r9lab-tag:keyword/electrical%20componets	electrical componets	skos:exactMatch	components:c0007	electronic component		misspelt	semapv:AgentBasedMatching
 r9lab-tag:material/electronic%20component	electronic component	skos:exactMatch	components:c0007	electronic component			semapv:AgentBasedMatching
 r9lab-tag:keyword/electronic%20component	electronic component	skos:exactMatch	components:c0007	electronic component			semapv:AgentBasedMatching
 r9lab-tag:keyword/electronic%20components	electronic components	skos:exactMatch	components:c0007	electronic component			semapv:AgentBasedMatching

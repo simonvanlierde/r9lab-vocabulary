@@ -17,26 +17,26 @@ r9lab-tag:keyword/lithium%20battery	lithium battery	skos:broadMatch	components:c
 r9lab-tag:keyword/li-polymer%20battery	li-polymer battery	skos:broadMatch	components:c0002	lithium-ion battery	orcid:0009-0006-6953-909X		semapv:AgentBasedMatching
 r9lab-tag:keyword/lithium-ion%20battery	lithium-ion battery	skos:exactMatch	components:c0002	lithium-ion battery	orcid:0009-0006-6953-909X		semapv:AgentBasedMatching
 r9lab-tag:keyword/ni-mh%20battery	ni-mh battery	skos:exactMatch	components:c0003	nickel-metal hydride battery			semapv:AgentBasedMatching
-r9lab-tag:keyword/antena%20pcb	antena pcb	skos:broadMatch	components:c0026	antenna		misspelt	semapv:AgentBasedMatching
+r9lab-tag:keyword/antena%20pcb	antena pcb	skos:broadMatch	components:c0026	antenna	orcid:0009-0006-6953-909X	misspelt	semapv:AgentBasedMatching
 r9lab-tag:keyword/computer%20cards	computer cards	skos:broadMatch	components:c0006	populated printed circuit board			semapv:AgentBasedMatching
 r9lab-tag:keyword/graphics%20card	graphics card	skos:broadMatch	components:c0006	populated printed circuit board			semapv:AgentBasedMatching
 r9lab-tag:keyword/motherboard	motherboard	skos:broadMatch	components:c0006	populated printed circuit board			semapv:AgentBasedMatching
-r9lab-tag:keyword/pcb%20antena	pcb antena	skos:broadMatch	components:c0026	antenna		misspelt	semapv:AgentBasedMatching
-r9lab-tag:keyword/pcb%20antenna	pcb antenna	skos:broadMatch	components:c0026	antenna			semapv:AgentBasedMatching
+r9lab-tag:keyword/pcb%20antena	pcb antena	skos:broadMatch	components:c0026	antenna	orcid:0009-0006-6953-909X	misspelt	semapv:AgentBasedMatching
+r9lab-tag:keyword/pcb%20antenna	pcb antenna	skos:broadMatch	components:c0026	antenna	orcid:0009-0006-6953-909X		semapv:AgentBasedMatching
 r9lab-tag:keyword/populated%20circuit%20board	populated circuit board	skos:exactMatch	components:c0006	populated printed circuit board			semapv:AgentBasedMatching
-r9lab-tag:material/populated%20printed%20circuit%20board	populated printed circuit board	skos:exactMatch	components:c0006	populated printed circuit board			semapv:AgentBasedMatching
+r9lab-tag:material/populated%20printed%20circuit%20board	populated printed circuit board	skos:exactMatch	components:c0006	populated printed circuit board	orcid:0009-0006-6953-909X		semapv:AgentBasedMatching
 r9lab-tag:keyword/populated%20printed%20circuit%20board	populated printed circuit board	skos:exactMatch	components:c0006	populated printed circuit board			semapv:AgentBasedMatching
 r9lab-tag:keyword/populated%20printed%20circuitboard	populated printed circuitboard	skos:exactMatch	components:c0006	populated printed circuit board		misspelt	semapv:AgentBasedMatching
 r9lab-tag:keyword/ram	ram	skos:broadMatch	components:c0006	populated printed circuit board			semapv:AgentBasedMatching
 r9lab-tag:keyword/ssd%20pcb	ssd pcb	skos:broadMatch	components:c0006	populated printed circuit board			semapv:AgentBasedMatching
 r9lab-tag:keyword/diode	diode	skos:broadMatch	components:c0007	electronic component	orcid:0009-0006-6953-909X		semapv:AgentBasedMatching
-r9lab-tag:keyword/electrical%20componenents	electrical componenents	skos:closeMatch	components:c0007	electronic component		misspelt	semapv:AgentBasedMatching
-r9lab-tag:keyword/electrical%20component	electrical component	skos:closeMatch	components:c0007	electronic component			semapv:AgentBasedMatching
-r9lab-tag:material/electrical%20components	electrical components	skos:closeMatch	components:c0007	electronic component			semapv:AgentBasedMatching
-r9lab-tag:keyword/electrical%20components	electrical components	skos:closeMatch	components:c0007	electronic component			semapv:AgentBasedMatching
-r9lab-tag:material/electrical%20componets	electrical componets	skos:closeMatch	components:c0007	electronic component		misspelt	semapv:AgentBasedMatching
-r9lab-tag:keyword/electrical%20componets	electrical componets	skos:closeMatch	components:c0007	electronic component		misspelt	semapv:AgentBasedMatching
-r9lab-tag:material/electronic%20component	electronic component	skos:exactMatch	components:c0007	electronic component			semapv:AgentBasedMatching
+r9lab-tag:keyword/electrical%20componenents	electrical componenents	skos:exactMatch	components:c0007	electronic component		misspelt	semapv:AgentBasedMatching
+r9lab-tag:keyword/electrical%20component	electrical component	skos:exactMatch	components:c0007	electronic component			semapv:AgentBasedMatching
+r9lab-tag:material/electrical%20components	electrical components	skos:exactMatch	components:c0007	electronic component	orcid:0009-0006-6953-909X		semapv:AgentBasedMatching
+r9lab-tag:keyword/electrical%20components	electrical components	skos:exactMatch	components:c0007	electronic component			semapv:AgentBasedMatching
+r9lab-tag:material/electrical%20componets	electrical componets	skos:exactMatch	components:c0007	electronic component	orcid:0009-0006-6953-909X	misspelt	semapv:AgentBasedMatching
+r9lab-tag:keyword/electrical%20componets	electrical componets	skos:exactMatch	components:c0007	electronic component		misspelt	semapv:AgentBasedMatching
+r9lab-tag:material/electronic%20component	electronic component	skos:exactMatch	components:c0007	electronic component	orcid:0009-0006-6953-909X		semapv:AgentBasedMatching
 r9lab-tag:keyword/electronic%20component	electronic component	skos:exactMatch	components:c0007	electronic component			semapv:AgentBasedMatching
 r9lab-tag:keyword/electronic%20components	electronic components	skos:exactMatch	components:c0007	electronic component	orcid:0009-0006-6953-909X		semapv:AgentBasedMatching
 r9lab-tag:keyword/fuse	fuse	skos:broadMatch	components:c0007	electronic component	orcid:0009-0006-6953-909X		semapv:AgentBasedMatching
@@ -57,7 +57,7 @@ r9lab-tag:keyword/flex%20cable	flex cable	skos:broadMatch	components:c0017	cable
 r9lab-tag:keyword/insulated%20cable	insulated cable	skos:exactMatch	components:c0017	cable	orcid:0009-0006-6953-909X		semapv:AgentBasedMatching
 r9lab-tag:keyword/insulated%20usb%20a%20cable	insulated usb a cable	skos:broadMatch	components:c0017	cable	orcid:0009-0006-6953-909X		semapv:AgentBasedMatching
 r9lab-tag:keyword/insulated%20usb%20c%20cable	insulated usb c cable	skos:broadMatch	components:c0017	cable			semapv:AgentBasedMatching
-r9lab-tag:material/insulated%20wire	insulated wire	skos:exactMatch	components:c0017	cable			semapv:AgentBasedMatching
+r9lab-tag:material/insulated%20wire	insulated wire	skos:exactMatch	components:c0017	cable	orcid:0009-0006-6953-909X		semapv:AgentBasedMatching
 r9lab-tag:keyword/insulated%20wire	insulated wire	skos:exactMatch	components:c0017	cable			semapv:AgentBasedMatching
 r9lab-tag:keyword/power%20cord	power cord	skos:broadMatch	components:c0017	cable			semapv:AgentBasedMatching
 r9lab-tag:material/static%20magnet	static magnet	skos:exactMatch	components:c0019	permanent magnet			semapv:AgentBasedMatching
@@ -89,7 +89,7 @@ r9lab-tag:material/pa	pa	skos:exactMatch	materials:m0031	polyamide			semapv:Agen
 r9lab-tag:material/thermoset%20plastic	thermoset plastic	skos:exactMatch	materials:m0034	thermoset			semapv:AgentBasedMatching
 r9lab-tag:material/bakalite	bakalite	skos:exactMatch	materials:m0036	phenolic resin		misspelt Bakelite	semapv:AgentBasedMatching
 r9lab-tag:material/pf	pf	skos:exactMatch	materials:m0036	phenolic resin		phenol formaldehyde	semapv:AgentBasedMatching
-r9lab-tag:material/rubber	rubber	skos:broadMatch	materials:m0038	elastomer			semapv:AgentBasedMatching
+r9lab-tag:material/rubber	rubber	skos:broadMatch	materials:m0038	elastomer	orcid:0009-0006-6953-909X		semapv:AgentBasedMatching
 r9lab-tag:material/glass	glass	skos:exactMatch	materials:m0043	glass	orcid:0009-0006-6953-909X		semapv:AgentBasedMatching
 r9lab-tag:material/ferrite	ferrite	skos:exactMatch	materials:m0048	ferrite			semapv:AgentBasedMatching
 r9lab-tag:material/paper-resin%20composite	paper-resin composite	skos:broadMatch	materials:m0050	composite	orcid:0009-0006-6953-909X		semapv:AgentBasedMatching
@@ -101,12 +101,12 @@ r9lab-tag:material/cloth	cloth	skos:closeMatch	materials:m0057	textile	orcid:000
 r9lab-tag:material/synthetic%20wool	synthetic wool	skos:broadMatch	materials:m0057	textile			semapv:AgentBasedMatching
 r9lab-tag:keyword/brushless%20motor%20stator	brushless motor stator	skos:exactMatch	sssom:NoTermFound			part of c0022	semapv:AgentBasedMatching
 r9lab-tag:keyword/camera%20module	camera module	skos:exactMatch	sssom:NoTermFound				semapv:AgentBasedMatching
-r9lab-tag:material/carbon	carbon	skos:exactMatch	materials:m0059	carbon and graphite			semapv:AgentBasedMatching
+r9lab-tag:material/carbon	carbon	skos:exactMatch	materials:m0059	carbon and graphite	orcid:0009-0006-6953-909X		semapv:AgentBasedMatching
 r9lab-tag:keyword/electrical%20motor%20part	electrical motor part	skos:exactMatch	sssom:NoTermFound			part of c0022	semapv:AgentBasedMatching
 r9lab-tag:keyword/electronic%20foil	electronic foil	skos:exactMatch	sssom:NoTermFound				semapv:AgentBasedMatching
 r9lab-tag:keyword/fan%20blades	fan blades	skos:exactMatch	sssom:NoTermFound				semapv:AgentBasedMatching
 r9lab-tag:keyword/keyboard%20module	keyboard module	skos:exactMatch	sssom:NoTermFound				semapv:AgentBasedMatching
-r9lab-tag:keyword/laser%20module	laser module	skos:exactMatch	components:c0025	laser module			semapv:AgentBasedMatching
+r9lab-tag:keyword/laser%20module	laser module	skos:exactMatch	components:c0025	laser module	orcid:0009-0006-6953-909X		semapv:AgentBasedMatching
 r9lab-tag:keyword/lightbulb	lightbulb	skos:exactMatch	sssom:NoTermFound				semapv:AgentBasedMatching
 r9lab-tag:keyword/microphone%20module	microphone module	skos:exactMatch	sssom:NoTermFound				semapv:AgentBasedMatching
 r9lab-tag:keyword/pcb	pcb	skos:exactMatch	sssom:NoTermFound			bare (c0005) or populated (c0006)	semapv:AgentBasedMatching

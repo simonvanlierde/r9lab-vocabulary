@@ -47,3 +47,16 @@ r9lab-tag:keyword/pcb%20antenna	skos:broadMatch	components:c0006	semapv:AgentBas
 r9lab-tag:material/ps	skos:exactMatch	materials:m0024	semapv:AgentBasedMatching	orcid:0009-0006-6953-909X	1	2.6		2026-11-26
 r9lab-tag:material/glass	skos:exactMatch	materials:m0043	semapv:AgentBasedMatching	orcid:0009-0006-6953-909X	1	1.1		2026-11-26
 r9lab-tag:keyword/keyboard%20module	skos:exactMatch	sssom:NoTermFound	semapv:AgentBasedMatching	orcid:0009-0006-6953-909X	0	3.3		2026-11-26
+r9lab-tag:material/rubber	skos:broadMatch	materials:m0038	semapv:AgentBasedMatching	orcid:0009-0006-6953-909X	1		given in chat, untimed	2026-11-27
+r9lab-tag:material/carbon	skos:exactMatch	materials:m0059	semapv:AgentBasedMatching	orcid:0009-0006-6953-909X	1		given in chat, untimed	2026-11-27
+r9lab-tag:keyword/laser%20module	skos:exactMatch	components:c0025	semapv:AgentBasedMatching	orcid:0009-0006-6953-909X	1		given in chat, untimed	2026-11-27
+r9lab-tag:keyword/pcb%20antenna	skos:broadMatch	components:c0026	semapv:AgentBasedMatching	orcid:0009-0006-6953-909X	1		given in chat, untimed	2026-11-27
+r9lab-tag:keyword/antena%20pcb	skos:broadMatch	components:c0026	semapv:AgentBasedMatching	orcid:0009-0006-6953-909X	1		given in chat, untimed	2026-11-27
+r9lab-tag:keyword/pcb%20antena	skos:broadMatch	components:c0026	semapv:AgentBasedMatching	orcid:0009-0006-6953-909X	1		given in chat, untimed	2026-11-27
+r9lab-tag:material/populated%20printed%20circuit%20board	skos:exactMatch	components:c0006	semapv:AgentBasedMatching	orcid:0009-0006-6953-909X	1		given in chat, untimed	2026-11-27
+r9lab-tag:material/insulated%20wire	skos:exactMatch	components:c0017	semapv:AgentBasedMatching	orcid:0009-0006-6953-909X	1		given in chat, untimed	2026-11-27
+r9lab-tag:material/electronic%20component	skos:exactMatch	components:c0007	semapv:AgentBasedMatching	orcid:0009-0006-6953-909X	1		given in chat, untimed	2026-11-27
+r9lab-tag:material/electrical%20components	skos:closeMatch	components:c0007	semapv:AgentBasedMatching	orcid:0009-0006-6953-909X	-1		given in chat, untimed; the same, so exactMatch	2026-11-27
+r9lab-tag:material/electrical%20componets	skos:closeMatch	components:c0007	semapv:AgentBasedMatching	orcid:0009-0006-6953-909X	-1		given in chat, untimed; the same, so exactMatch	2026-11-27
+r9lab-tag:material/electrical%20components	skos:exactMatch	components:c0007	semapv:AgentBasedMatching	orcid:0009-0006-6953-909X	1		given in chat, untimed	2026-11-27
+r9lab-tag:material/electrical%20componets	skos:exactMatch	components:c0007	semapv:AgentBasedMatching	orcid:0009-0006-6953-909X	1		given in chat, untimed	2026-11-27
