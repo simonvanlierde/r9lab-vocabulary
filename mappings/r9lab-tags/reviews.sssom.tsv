@@ -14,3 +14,36 @@
 #  property: https://w3id.org/r9lab/vocabulary/review_seconds
 #  type_hint: http://www.w3.org/2001/XMLSchema#double
 subject_id	predicate_id	object_id	mapping_justification	reviewer_id	reviewer_agreement	review_seconds	comment	review_date
+r9lab-tag:keyword/led	skos:exactMatch	components:c0011	semapv:AgentBasedMatching	orcid:0009-0006-6953-909X	1	4.5		2026-11-26
+r9lab-tag:material/paper-resin%20composite	skos:broadMatch	materials:m0050	semapv:AgentBasedMatching	orcid:0009-0006-6953-909X	1	17.2		2026-11-26
+r9lab-tag:material/pc	skos:exactMatch	materials:m0026	semapv:AgentBasedMatching	orcid:0009-0006-6953-909X	0	22.1		2026-11-26
+r9lab-tag:keyword/antena%20pcb	skos:broadMatch	components:c0006	semapv:AgentBasedMatching	orcid:0009-0006-6953-909X	1	11.0		2026-11-26
+r9lab-tag:keyword/speaker%20moudule	skos:closeMatch	components:c0023	semapv:AgentBasedMatching	orcid:0009-0006-6953-909X	1	5.9		2026-11-26
+r9lab-tag:material/steel	skos:broadMatch	materials:m0002	semapv:AgentBasedMatching	orcid:0009-0006-6953-909X	1	2.5		2026-11-26
+r9lab-tag:material/carbon	skos:exactMatch	sssom:NoTermFound	semapv:AgentBasedMatching	orcid:0009-0006-6953-909X	0	7.2		2026-11-26
+r9lab-tag:material/palstic	skos:closeMatch	materials:m0020	semapv:AgentBasedMatching	orcid:0009-0006-6953-909X	1	13.4		2026-11-26
+r9lab-tag:keyword/li-polymer%20battery	skos:broadMatch	components:c0002	semapv:AgentBasedMatching	orcid:0009-0006-6953-909X	1	7.0		2026-11-26
+r9lab-tag:keyword/laser%20module	skos:exactMatch	sssom:NoTermFound	semapv:AgentBasedMatching	orcid:0009-0006-6953-909X	0	4.5		2026-11-26
+r9lab-tag:keyword/insulated%20cable	skos:exactMatch	components:c0017	semapv:AgentBasedMatching	orcid:0009-0006-6953-909X	1	2.4		2026-11-26
+r9lab-tag:keyword/diode	skos:broadMatch	components:c0007	semapv:AgentBasedMatching	orcid:0009-0006-6953-909X	1	1.7		2026-11-26
+r9lab-tag:keyword/fuse	skos:broadMatch	components:c0007	semapv:AgentBasedMatching	orcid:0009-0006-6953-909X	1	2.8		2026-11-26
+r9lab-tag:keyword/electronic%20components	skos:exactMatch	components:c0007	semapv:AgentBasedMatching	orcid:0009-0006-6953-909X	1	1.4		2026-11-26
+r9lab-tag:material/brass	skos:exactMatch	materials:m0011	semapv:AgentBasedMatching	orcid:0009-0006-6953-909X	1	1.6		2026-11-26
+r9lab-tag:material/cloth	skos:closeMatch	materials:m0057	semapv:AgentBasedMatching	orcid:0009-0006-6953-909X	1	1.6		2026-11-26
+r9lab-tag:keyword/ram	skos:broadMatch	components:c0006	semapv:AgentBasedMatching	orcid:0009-0006-6953-909X	1	6.7		2026-11-26
+r9lab-tag:keyword/ram	skos:broadMatch	components:c0006	semapv:AgentBasedMatching	orcid:0009-0006-6953-909X	0	3.6		2026-11-26
+r9lab-tag:keyword/resistor	skos:exactMatch	components:c0010	semapv:AgentBasedMatching	orcid:0009-0006-6953-909X	1	32.8		2026-11-26
+r9lab-tag:keyword/brushless%20motor%20stator	skos:exactMatch	sssom:NoTermFound	semapv:AgentBasedMatching	orcid:0009-0006-6953-909X	0	14.3		2026-11-26
+r9lab-tag:material/abs	skos:exactMatch	materials:m0025	semapv:AgentBasedMatching	orcid:0009-0006-6953-909X	1	2.8		2026-11-26
+r9lab-tag:material/rubber	skos:closeMatch	materials:m0038	semapv:AgentBasedMatching	orcid:0009-0006-6953-909X	0	18.3		2026-11-26
+r9lab-tag:keyword/transformer	skos:exactMatch	components:c0013	semapv:AgentBasedMatching	orcid:0009-0006-6953-909X	1	1.6		2026-11-26
+r9lab-tag:keyword/pcb%20antena	skos:broadMatch	components:c0006	semapv:AgentBasedMatching	orcid:0009-0006-6953-909X	1	1.6		2026-11-26
+r9lab-tag:keyword/lithium-ion%20battery	skos:exactMatch	components:c0002	semapv:AgentBasedMatching	orcid:0009-0006-6953-909X	1	1.6		2026-11-26
+r9lab-tag:keyword/insulated%20usb%20a%20cable	skos:broadMatch	components:c0017	semapv:AgentBasedMatching	orcid:0009-0006-6953-909X	1	1.7		2026-11-26
+r9lab-tag:keyword/lcd%20screen	skos:exactMatch	components:c0015	semapv:AgentBasedMatching	orcid:0009-0006-6953-909X	1	2.2		2026-11-26
+r9lab-tag:material/aluminium	skos:closeMatch	materials:m0007	semapv:AgentBasedMatching	orcid:0009-0006-6953-909X	1	1.9		2026-11-26
+r9lab-tag:keyword/pcb%20antenna	skos:broadMatch	components:c0006	semapv:AgentBasedMatching	orcid:0009-0006-6953-909X	1	1.7		2026-11-26
+r9lab-tag:keyword/pcb%20antenna	skos:broadMatch	components:c0006	semapv:AgentBasedMatching	orcid:0009-0006-6953-909X	-1	2.3		2026-11-26
+r9lab-tag:material/ps	skos:exactMatch	materials:m0024	semapv:AgentBasedMatching	orcid:0009-0006-6953-909X	1	2.6		2026-11-26
+r9lab-tag:material/glass	skos:exactMatch	materials:m0043	semapv:AgentBasedMatching	orcid:0009-0006-6953-909X	1	1.1		2026-11-26
+r9lab-tag:keyword/keyboard%20module	skos:exactMatch	sssom:NoTermFound	semapv:AgentBasedMatching	orcid:0009-0006-6953-909X	0	3.3		2026-11-26
