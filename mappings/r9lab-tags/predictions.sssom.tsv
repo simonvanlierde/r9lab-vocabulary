@@ -17,12 +17,12 @@ r9lab-tag:keyword/lithium%20battery	lithium battery	skos:broadMatch	components:c
 r9lab-tag:keyword/li-polymer%20battery	li-polymer battery	skos:broadMatch	components:c0002	lithium-ion battery			semapv:AgentBasedMatching
 r9lab-tag:keyword/lithium-ion%20battery	lithium-ion battery	skos:exactMatch	components:c0002	lithium-ion battery			semapv:AgentBasedMatching
 r9lab-tag:keyword/ni-mh%20battery	ni-mh battery	skos:exactMatch	components:c0003	nickel-metal hydride battery			semapv:AgentBasedMatching
-r9lab-tag:keyword/antena%20pcb	antena pcb	skos:broadMatch	components:c0006	populated printed circuit board		misspelt	semapv:AgentBasedMatching
+r9lab-tag:keyword/antena%20pcb	antena pcb	skos:broadMatch	components:c0026	antenna		misspelt	semapv:AgentBasedMatching
 r9lab-tag:keyword/computer%20cards	computer cards	skos:broadMatch	components:c0006	populated printed circuit board			semapv:AgentBasedMatching
 r9lab-tag:keyword/graphics%20card	graphics card	skos:broadMatch	components:c0006	populated printed circuit board			semapv:AgentBasedMatching
 r9lab-tag:keyword/motherboard	motherboard	skos:broadMatch	components:c0006	populated printed circuit board			semapv:AgentBasedMatching
-r9lab-tag:keyword/pcb%20antena	pcb antena	skos:broadMatch	components:c0006	populated printed circuit board		misspelt	semapv:AgentBasedMatching
-r9lab-tag:keyword/pcb%20antenna	pcb antenna	skos:broadMatch	components:c0006	populated printed circuit board			semapv:AgentBasedMatching
+r9lab-tag:keyword/pcb%20antena	pcb antena	skos:broadMatch	components:c0026	antenna		misspelt	semapv:AgentBasedMatching
+r9lab-tag:keyword/pcb%20antenna	pcb antenna	skos:broadMatch	components:c0026	antenna			semapv:AgentBasedMatching
 r9lab-tag:keyword/populated%20circuit%20board	populated circuit board	skos:exactMatch	components:c0006	populated printed circuit board			semapv:AgentBasedMatching
 r9lab-tag:material/populated%20printed%20circuit%20board	populated printed circuit board	skos:exactMatch	components:c0006	populated printed circuit board			semapv:AgentBasedMatching
 r9lab-tag:keyword/populated%20printed%20circuit%20board	populated printed circuit board	skos:exactMatch	components:c0006	populated printed circuit board			semapv:AgentBasedMatching
