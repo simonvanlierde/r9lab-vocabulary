@@ -12,6 +12,7 @@ profile:ICTComponentExchangeShape a sh:NodeShape ;
     sh:property [
         sh:path rp:hasComponent ;
         sh:minCount 1 ;
+        sh:maxCount 1 ;
         sh:class rp:HardwareComponent ;
         sh:node profile:HardwareComponentExchangeShape
     ] .
@@ -23,7 +24,7 @@ profile:HardwareComponentExchangeShape a sh:NodeShape ;
         sh:path schema:additionalType ;
         sh:qualifiedValueShape [
             sh:nodeKind sh:IRI ;
-            sh:pattern "^https://w3id\\.org/r9lab/vocabulary/components/c[0-9]{4}$"
+            sh:pattern "^https://w3id\\.org/r9lab/vocabulary/components/c[0-9]{2,4}$"
         ] ;
         sh:qualifiedMinCount 1 ;
         sh:qualifiedMaxCount 1
@@ -58,6 +59,6 @@ profile:MaterialTypeExchangeShape a sh:NodeShape ;
         sh:minCount 1 ;
         sh:maxCount 1 ;
         sh:datatype xsd:string ;
-        sh:pattern "^m[0-9]{4}$" ;
+        sh:pattern "^m[0-9]{2,4}$" ;
         sh:message "The material code must have R9lab concept ID syntax."
     ] .

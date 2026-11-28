@@ -21,7 +21,7 @@ product_category_id,r9lab_product_id,relation,review_note
 19,p0015,broad,ORDS includes other handheld telecommunications devices.
 20,,no_match,No powered instrument type.
 21,,no_match,No paper shredder type.
-22,p0009,broad,Confirm docking stations across providers.
+22,p0009,close,PC docks overlap with this category. Phone-only docks need item evidence.
 22,p0012,broad,ORDS explicitly includes computer mice.
 22,p0013,broad,ORDS explicitly includes computer keyboards.
 23,p0021,close,Portable receivers overlap. R9lab also includes mains-powered receivers.

@@ -36,8 +36,14 @@ The 2018 PDF checked was the UN Digital Library English copy, SHA-256
 `450d12c34a70672f397624280c315c0fc64bed515c627657b28c6681f861434e`.
 The 2026 PDF matched the checksum in [sources.toml](../../sources.toml).
 A dash means no concept-level key is exported for that edition. The radio v2
-and luminaire links need item detail, such as a clock or the setting where a
-fitting is used. The relevant keys agree on WEEE category 5 in the concordance.
+and luminaire keys need item detail, such as a clock or the setting where a
+fitting is used. The concordance groups the relevant keys under WEEE category 5.
+Annex III assigns luminaires to category 4 when any external dimension exceeds
+50 cm and category 5 when all dimensions are 50 cm or less. A 1,195 mm ceiling
+panel and a desk lamp measuring 30 cm at its longest side fall in different
+categories, so the vocabulary leaves the WEEE link off `p0024`.
+[Annex III](https://eur-lex.europa.eu/eli/dir/2012/19/oj/eng/pdf) ·
+[Ceiling panel dimensions](https://www.lighting.philips.com/content/signify-multibrand/aa/en/product/product-detail-page.911401890785_EU.html)
 
 ## BAFU
 

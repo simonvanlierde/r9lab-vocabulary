@@ -1,19 +1,19 @@
 import csv
-from typing import TYPE_CHECKING
+import subprocess
+import sys
+from pathlib import Path
 
 import pytest
 from conftest import ROOT
 from pyshacl import validate
-from rdflib import RDF, Graph, Literal, Namespace, URIRef
+from rdflib import OWL, RDF, Graph, Literal, Namespace, URIRef
 
-from r9lab_vocabulary import dpp, scheme
-
-if TYPE_CHECKING:
-    from pathlib import Path
+from r9lab_vocabulary import checks, dpp, scheme
 
 TABLE = ROOT / dpp.CROSSWALK
 EUDPP = Namespace("https://w3id.org/eudpp#")
 SCHEMA = Namespace("https://schema.org/")
+RP = Namespace("http://www.semanticweb.org/RePlanIT/")
 
 
 def test_dpp_crosswalk_covers_current_vocabulary():
@@ -68,9 +68,17 @@ def test_dpp_raw_pin_refuses_changed_bytes(tmp_path: Path):
     assert all("SHA-256" in error for error in errors)
 
 
-def test_dpp_local_profile_accepts_sample_and_rejects_bad_code():
-    sample = Graph().parse(TABLE.with_name("cirpass-2-example.ttl"))
-    shapes = Graph().parse(ROOT / "shapes" / "dpp-exchange.shacl.ttl")
+@pytest.fixture
+def sample() -> Graph:
+    return Graph().parse(TABLE.with_name("cirpass-2-example.ttl"))
+
+
+@pytest.fixture
+def shapes() -> Graph:
+    return Graph().parse(ROOT / "shapes" / "dpp-exchange.shacl.ttl")
+
+
+def test_dpp_local_profile_accepts_sample_and_rejects_bad_code(sample: Graph, shapes: Graph):
     conforms, _, report = validate(sample, shacl_graph=shapes)
     assert conforms, report
     component, concept_uri = next(sample.subject_objects(SCHEMA.additionalType))
@@ -85,6 +93,55 @@ def test_dpp_local_profile_accepts_sample_and_rejects_bad_code():
     conforms, _, report = validate(sample, shacl_graph=shapes)
     assert not conforms
     assert "The material code must have R9lab concept ID syntax." in str(report)
+
+
+def test_dpp_local_profile_rejects_two_direct_components(sample: Graph, shapes: Graph):
+    device, component = next(sample.subject_objects(RP.hasComponent))
+    second = URIRef("https://example.invalid/r9lab/ict/second-component")
+    sample.add((device, RP.hasComponent, second))
+    sample.add((second, OWL.differentFrom, component))
+    for predicate, value in list(sample.predicate_objects(component)):
+        sample.add((second, predicate, value))
+    conforms, _, report = validate(sample, shacl_graph=shapes)
+    assert not conforms
+    assert "MaxCountConstraintComponent" in str(report)
+
+
+@pytest.mark.parametrize(("component_id", "material_id"), [("c09", "m09"), ("c009", "m009")])
+def test_dpp_local_profile_accepts_short_concept_ids(sample: Graph, shapes: Graph, component_id: str, material_id: str):
+    component = next(sample.subjects(SCHEMA.additionalType))
+    material_type = next(sample.subjects(EUDPP.materialTypeValue))
+    sample.set((component, SCHEMA.additionalType, URIRef(f"{scheme.BASE}components/{component_id}")))
+    sample.set((material_type, EUDPP.materialTypeValue, Literal(material_id)))
+    assert checks.ID.fullmatch(component_id)
+    assert checks.ID.fullmatch(material_id)
+    conforms, _, report = validate(sample, shacl_graph=shapes)
+    assert conforms, report
+
+
+def test_dpp_help_documents_io_exit_status(capsys: pytest.CaptureFixture[str]):
+    with pytest.raises(SystemExit) as exc:
+        dpp.main(["--help"])
+    assert exc.value.code == 0
+    assert "3 for I/O errors" in " ".join(capsys.readouterr().out.split())
+
+
+@pytest.mark.parametrize("args", [("dpp",), ("ords",), ("ords", "--sssom"), ("dpp", "--help"), ("ords", "--help")])
+def test_crosswalk_checkers_report_stdout_failure(args: tuple[str, ...]):
+    if not (full := Path("/dev/full")).is_char_device():
+        pytest.skip("requires /dev/full")
+    module, *flags = args
+    with full.open("wb") as output:
+        result = subprocess.run(  # noqa: S603 -- modules and flags are fixed test cases
+            [sys.executable, "-m", f"r9lab_vocabulary.{module}", *flags],
+            cwd=ROOT,
+            stdout=output,
+            stderr=subprocess.PIPE,
+            text=True,
+            check=False,
+        )
+    assert result.returncode == 3
+    assert result.stderr.startswith("error: could not write results:")
 
 
 def test_dpp_cli_checks_the_proposal_and_optional_source(

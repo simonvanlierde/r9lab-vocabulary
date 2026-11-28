@@ -30,13 +30,16 @@ graph:
 Each concept maps (`skos:exactMatch`, `closeMatch`, `broadMatch`, `narrowMatch`,
 `relatedMatch`) to the CPC 2.1 subclasses on [vocab.sentier.dev](https://vocab.sentier.dev),
 PMDco v3.1.2, Wikidata and EU CPV codes. The CPV code is the one R9lab stores, padded to its 8
-digits (R9lab's 302131 is `cpv:30213100`). Where a UNU-KEY covers a whole product type, the graph
-records the edition and code as a typed literal such as `r9lab:unuKey "0303"^^r9lab:UNUKEYv1`
-([ADR 0007](docs/decisions/0007-outside-codes-without-iris.md)). Each leaf product type has a
-`broadMatch` to its category in Annex III to the WEEE Directive 2012/19/EU (`weee6:1` to
-`weee6:6`), a fragment on the directive's ELI. Materials and components also
-carry candidate patterns for names in outside lists that have no ids, such as BAFU activity
-names (`names: {bafu: [...]}`). Each pattern is checked against every pinned version of its list,
+digits (R9lab's 302131 is `cpv:30213100`). The graph records UNU-KEY codes as typed literals
+such as `r9lab:unuKey "0303"^^r9lab:UNUKEYv1`. Some codes are proxies that need item evidence
+before reporting, including internal PC parts, routers, fans and passive power strips.
+See the [source checks](docs/crosswalks/source-checks.md#unu-key) and
+[ADR 0007](docs/decisions/0007-outside-codes-without-iris.md).
+
+Product types can link to Annex III categories of the WEEE Directive 2012/19/EU
+(`weee6:1` to `weee6:6`). Luminaires need item dimensions to select a category. Materials
+and components also carry candidate patterns for names in outside lists that have no ids, such
+as BAFU activity names (`names: {bafu: [...]}`). Each pattern is checked against every pinned version of its list,
 today BAFU:2025 v2 and BAFU:2026 v1, and written out as `dist/name-matches.csv` with a match
 count per version. A pattern is a Python regular expression matched case-insensitively anywhere
 in the name (`re.search`).

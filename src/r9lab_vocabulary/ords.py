@@ -2,24 +2,27 @@
 
 from __future__ import annotations
 
-import argparse
 import csv
 import hashlib
 import io
 import sys
+from collections import Counter
 from pathlib import Path
 from typing import NamedTuple
 
 import yaml
 
 from r9lab_vocabulary import scheme
+from r9lab_vocabulary._cli import ProposalParser, write_result
 
 TABLE = Path("mappings/ords-v0.3-eee.csv")
 COLUMNS = ("product_category_id", "r9lab_product_id", "relation", "review_note")
 SOURCE_BASE = "https://media.githubusercontent.com/media/openrepair/data/2af16342c751f56e28e2f62d018f051e7f22aed0/"
 SOURCE_CSV = "OpenRepairData_v0.3_Product_Categories_eee.csv"
 SOURCE_SHA256 = "c9309e6146bd64f2bc635bc296926413ead8fe8bb9dee14479b4d8e978ab4ba1"
-RELATIONS = {"broad", "close", "exact"}
+EXACT = "exact"
+ROLLUP_RELATIONS = {EXACT, "broad"}
+RELATIONS = ROLLUP_RELATIONS | {"close"}
 NO_MATCH = "no_match"
 
 
@@ -50,7 +53,7 @@ def product_ids(vocabulary: Path) -> set[str]:
     if products is None:
         msg = f"{vocabulary}: no products scheme"
         raise ValueError(msg)
-    parents = {parent for concept in products.concepts.values() for parent in concept.get("broader", [])}
+    parents = {parent for concept in products.concepts.values() for parent in (concept.get("broader") or [])}
     return {cid for cid, concept in products.concepts.items() if cid not in parents and not concept.get("deprecated")}
 
 
@@ -94,7 +97,7 @@ def read_review(table: Path, products: set[str], codes: set[str]) -> tuple[list[
             targets.add(product)
             if (
                 product in products
-                and relation in {"exact", "broad"}
+                and relation in ROLLUP_RELATIONS
                 and rollups.setdefault(product, category) != category
             ):
                 errors.append(f"{where}: {product} would roll up to ORDS codes {rollups[product]} and {category}")
@@ -102,6 +105,12 @@ def read_review(table: Path, products: set[str], codes: set[str]) -> tuple[list[
     for code, targets in dispositions.items():
         if "" in targets and len(targets) > 1:
             errors.append(f"{table}: ORDS code {code} has both candidates and no_match")
+    exact_pairs = {(row.category, row.product) for row in review if row.relation == EXACT and row.product in products}
+    errors.extend(
+        f"{table}: ORDS code {code} has multiple exact product matches"
+        for code, count in sorted(Counter(code for code, _ in exact_pairs).items())
+        if count > 1
+    )
     if missing := codes - dispositions.keys():
         errors.append(f"{table}: missing dispositions for ORDS codes {', '.join(sorted(missing, key=int))}")
     return review, errors
@@ -156,10 +165,14 @@ def draft_sssom(review: list[ReviewRow]) -> str:
 
 def main(argv: list[str] | None = None) -> int:
     """Run the proposal check. Exit 1 for findings, 2 for usage, or 3 for I/O errors."""
-    parser = argparse.ArgumentParser(
+    parser = ProposalParser(
         prog="python -m r9lab_vocabulary.ords",
         description="Check the draft ORDS v0.3 EEE crosswalk.",
-        epilog="Example: uv run python -m r9lab_vocabulary.ords",
+        epilog=(
+            "Example: uv run python -m r9lab_vocabulary.ords. "
+            "Exit status: 0 for a valid table, 1 for findings, 2 for command-line usage errors, "
+            "and 3 for I/O errors."
+        ),
         allow_abbrev=False,
     )
     parser.add_argument("--codelist", type=Path, help="verify the publisher CSV at PATH against the pinned SHA-256")
@@ -178,10 +191,8 @@ def main(argv: list[str] | None = None) -> int:
         sys.stderr.writelines(f"error: {error}\n" for error in errors)
         return 1
     if args.sssom:
-        sys.stdout.write(draft_sssom(review))
-    else:
-        sys.stdout.write(f"Checked {len(codes)} ORDS v0.3 EEE category dispositions in {TABLE}.\n")
-    return 0
+        return write_result(draft_sssom(review))
+    return write_result(f"Checked {len(codes)} ORDS v0.3 EEE category dispositions in {TABLE}.\n")
 
 
 if __name__ == "__main__":

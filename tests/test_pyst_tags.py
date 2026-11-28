@@ -5,25 +5,25 @@ import importlib
 import json
 import subprocess
 import sys
+from email.message import Message
+from io import BytesIO
 from pathlib import Path
+from urllib.request import HTTPHandler, ProxyHandler, Request
+from urllib.response import addinfourl
 
 import pytest
-from rdflib import Graph
+from rdflib import OWL, RDF, SKOS, Graph, Literal, URIRef
+from rdflib.namespace import DCTERMS
+
+from r9lab_vocabulary.export import ACCEPTED, BIBO
+from r9lab_vocabulary.scheme import BASE
 
 SCRIPT = Path(__file__).parent / "pyst" / "stage_tags.py"
 
 
-@pytest.mark.parametrize(
-    ("graph_version", "mapping_version", "tag_digest", "message"),
-    [
-        ("0.1.0", "0.1.0", "0" * 64, "SHA-256 mismatch for tags.tsv"),
-        ("0.1.0", "0.1.1", None, "SSSOM mapping_set_version disagrees"),
-        ("0.1.1", "0.1.0", None, "vocabulary scheme version disagrees"),
-    ],
-)
-def test_stage_rejects_mixed_release_assets(
-    tmp_path: Path, graph_version: str, mapping_version: str, tag_digest: str | None, message: str
-) -> None:
+def release_inputs(
+    tmp_path: Path, graph_version: str, mapping_version: str, tag_digest: str | None = None
+) -> list[Path]:
     graph = tmp_path / "graph.ttl"
     graph.write_text(
         f"""
@@ -55,9 +55,24 @@ subject_id\tsubject_label\tpredicate_id\tobject_id\tobject_label\tmapping_justif
         ),
         encoding="utf-8",
     )
+    return [graph, tags, source_manifest]
+
+
+@pytest.mark.parametrize(
+    ("graph_version", "mapping_version", "tag_digest", "message"),
+    [
+        ("0.1.0", "0.1.0", "0" * 64, "SHA-256 mismatch for tags.tsv"),
+        ("0.1.0", "0.1.1", None, "SSSOM mapping_set_version disagrees"),
+        ("0.1.1", "0.1.0", None, "vocabulary scheme version disagrees"),
+    ],
+)
+def test_stage_rejects_mixed_release_assets(
+    tmp_path: Path, graph_version: str, mapping_version: str, tag_digest: str | None, message: str
+) -> None:
+    inputs = release_inputs(tmp_path, graph_version, mapping_version, tag_digest)
     staged = tmp_path / "staged.json"
     result = subprocess.run(  # noqa: S603 -- fixed repository script and fixture paths
-        [sys.executable, SCRIPT, "stage", graph, tags, source_manifest, staged, "--url", "http://127.0.0.1:1"],
+        [sys.executable, SCRIPT, "stage", *inputs, staged, "--url", "http://127.0.0.1:1"],
         check=False,
         capture_output=True,
         text=True,
@@ -108,3 +123,72 @@ def test_activate_rejects_edited_manifest(
     with pytest.raises(adapter.StageError, match="snapshot endpoint no longer matches"):
         adapter.activate_snapshot(staged, active)
     assert active.read_bytes() == original
+
+
+@pytest.mark.parametrize("dangling_symlink", [False, True])
+def test_stage_checks_output_before_writing(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], *, dangling_symlink: bool
+) -> None:
+    monkeypatch.syspath_prepend(str(SCRIPT.parent))
+    adapter = importlib.import_module("stage_tags")
+    inputs = release_inputs(tmp_path, "0.1.0", "0.1.0")
+    staged = tmp_path / "missing directory" / "staged.json"
+    if dangling_symlink:
+        staged = tmp_path / "staged.json"
+        staged.symlink_to(tmp_path / "missing.json")
+    monkeypatch.setattr(
+        sys, "argv", [str(SCRIPT), "stage", *map(str, inputs), str(staged), "--url", "http://127.0.0.1:1"]
+    )
+    monkeypatch.setattr(adapter, "stage", lambda *_args: pytest.fail("PyST was called before reserving the output"))
+    assert adapter.main() == (1 if dangling_symlink else 3)
+    assert ("staged manifest already exists" if dangling_symlink else "missing directory") in capsys.readouterr().err
+    assert not staged.exists()
+
+
+def test_round_trip_checks_concepts_before_writing(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.syspath_prepend(str(SCRIPT.parent))
+    runner = importlib.import_module("round_trip")
+    graph = Graph()
+    scheme = URIRef(f"{BASE}materials/")
+    concept = URIRef(f"{scheme}m9001")
+    for predicate, value in [
+        (RDF.type, SKOS.ConceptScheme),
+        (SKOS.prefLabel, Literal("Replay materials", lang="en")),
+        (SKOS.definition, Literal("Synthetic fixture", lang="en")),
+        (BIBO.status, ACCEPTED),
+        (DCTERMS.creator, URIRef("https://example.org/creator")),
+        (DCTERMS.created, Literal("2026-11-28")),
+        (OWL.versionInfo, Literal("0.1.0")),
+    ]:
+        graph.add((scheme, predicate, value))
+    graph.add((concept, RDF.type, SKOS.Concept))
+    graph.add((concept, SKOS.inScheme, scheme))
+    graph.add((concept, BIBO.status, ACCEPTED))
+    monkeypatch.setattr(runner, "call", lambda *_args: pytest.fail("PyST was called before checking the concepts"))
+    with pytest.raises(ValueError, match=r"missing .*prefLabel"):
+        runner.load(graph, "http://127.0.0.1:1")
+
+
+def test_staging_transport_uses_no_proxy_or_redirect(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("http_proxy", "http://example.org:8080")
+    monkeypatch.delenv("no_proxy", raising=False)
+    monkeypatch.syspath_prepend(str(SCRIPT.parent))
+    runner = importlib.import_module("round_trip")
+    redirects = []
+
+    class RedirectReply(addinfourl):
+        msg = "Found"
+
+    def request(_handler: HTTPHandler, req: Request) -> addinfourl:
+        redirects.append(req.full_url)
+        if len(redirects) > 1:
+            pytest.fail("staging transport followed a redirect")
+        response_headers = Message()
+        response_headers["Location"] = "http://example.org/status"
+        return RedirectReply(BytesIO(b""), response_headers, req.full_url, 302)
+
+    monkeypatch.setattr(HTTPHandler, "http_open", request)
+    assert all(not handler.proxies for handler in runner.OPENER.handlers if isinstance(handler, ProxyHandler))
+    with pytest.raises(runner.PySTRefusedError, match="302"):
+        runner.call("http://127.0.0.1:1", "GET", "/api/v1/status/")
+    assert redirects == ["http://127.0.0.1:1/api/v1/status/"]

@@ -67,6 +67,31 @@ def test_a_product_has_at_most_one_ords_rollup(tmp_path: Path, products: set[str
     assert any("p0007 would roll up to ORDS codes 1 and 2" in error for error in errors)
 
 
+def test_ords_accepts_a_null_broader_for_a_root_leaf(tmp_path: Path):
+    (tmp_path / "products.yaml").write_text(
+        "scheme:\n  slug: products\nconcepts:\n  p0007:\n    label: laptop\n    broader: null\n",
+        encoding="utf-8",
+    )
+    assert ords.product_ids(tmp_path) == {"p0007"}
+
+
+def test_an_ords_category_has_at_most_one_exact_match(tmp_path: Path, products: set[str]):
+    table = tmp_path / "test.csv"
+    table.write_text(
+        ",".join(ords.COLUMNS) + "\n1,p0007,exact,First product.\n1,p0008,exact,Second product.\n",
+        encoding="utf-8",
+    )
+    _, errors = ords.read_review(table, products, {"1"})
+    assert any("ORDS code 1 has multiple exact product matches" in error for error in errors)
+
+
+def test_docking_stations_need_evidence_for_ords_rollup(products: set[str]):
+    review, errors = ords.read_review(ROOT / ords.TABLE, products, ords.category_codes())
+
+    assert errors == []
+    assert [(row.category, row.relation) for row in review if row.product == "p0009"] == [("22", "close")]
+
+
 def test_ords_refuses_a_changed_source_pin(tmp_path: Path):
     path = tmp_path / "codelist.csv"
     path.write_text("product_category_id,product_category\n1,Test fixture\n", encoding="utf-8")

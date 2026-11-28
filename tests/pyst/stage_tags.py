@@ -12,8 +12,8 @@ import hashlib
 import json
 import re
 import sys
+from contextlib import contextmanager
 from dataclasses import asdict, dataclass
-from io import StringIO
 from pathlib import Path
 from tempfile import NamedTemporaryFile
 from typing import TYPE_CHECKING, NoReturn
@@ -24,15 +24,15 @@ from rdflib import OWL, RDF, SKOS, XSD, Graph, Literal, Namespace, URIRef
 from rdflib.compare import to_isomorphic
 from rdflib.exceptions import ParserError
 from rdflib.namespace import DCTERMS
-from round_trip import PySTRefusedError, call, compare, load, node_docs, read_back
+from round_trip import PySTRefusedError, call, compare, load, loopback, node_docs, read_back
 
-from r9lab_vocabulary.checks import NO_TERM, TAG_COLUMNS, TAG_FIELDS, TAG_PREFIX
+from r9lab_vocabulary.checks import NO_TERM, TAG_COLUMNS, TAG_FIELDS, TAG_PREFIX, parse_sssom
 from r9lab_vocabulary.curate import ORCID
 from r9lab_vocabulary.export import ACCEPTED, BIBO
 from r9lab_vocabulary.scheme import BASE, RELATIONS
 
 if TYPE_CHECKING:
-    from collections.abc import Iterator
+    from collections.abc import Generator, Iterator
 
 XKOS = Namespace("http://rdf-vocabulary.ddialliance.org/xkos#")
 VIEW = Namespace(f"{BASE}pyst/")
@@ -104,19 +104,12 @@ def field_iri(field: str) -> URIRef:
 
 
 def read_rows(tags: bytes, version: str) -> tuple[dict, csv.DictReader]:
-    metadata, tsv = [], []
-    for line in tags.decode("utf-8").splitlines(keepends=True):
-        if line.startswith("#"):
-            metadata.append(line[1:])
-        else:
-            tsv.append(line)
-    meta = yaml.safe_load("".join(metadata))
+    meta, rows = parse_sssom(tags.decode("utf-8"), strict=True)
     if not isinstance(meta, dict) or meta.get("mapping_set_version") != version:
         fail("SSSOM mapping_set_version disagrees with the manifest")
     prefixes = meta.get("curie_map")
     if not isinstance(prefixes, dict) or prefixes.get(TAG_PREFIX) != f"{BASE}tags/":
         fail("SSSOM curie_map requires the canonical r9lab-tag prefix")
-    rows = csv.DictReader(StringIO("".join(tsv)), delimiter="\t", restval="", strict=True)
     required = (*TAG_COLUMNS, "reviewer_id")
     columns = rows.fieldnames or []
     if not set(required) <= set(columns) or len(set(columns)) != len(columns):
@@ -286,6 +279,7 @@ def fingerprint(vocabulary: Graph, associations: Graph, release: Release, endpoi
 
 
 def stage(graph: Graph, view: Graph, release: Release, base: str) -> dict[str, object]:
+    base = loopback(base)
     for resource in ("concept_schemes", "concepts", "correspondences", "associations"):
         if call(base, "GET", f"/api/v1/{resource}/") != []:
             fail("staging requires an empty PyST snapshot")
@@ -329,28 +323,22 @@ def stage(graph: Graph, view: Graph, release: Release, base: str) -> dict[str, o
     }
 
 
-def loopback(value: str) -> str:
-    url = urlsplit(value)
-    if url.scheme != "http" or url.hostname != "127.0.0.1" or url.port is None or url.netloc != f"127.0.0.1:{url.port}":
-        msg = "use an HTTP endpoint on 127.0.0.1 with an explicit port"
-        raise argparse.ArgumentTypeError(msg)
-    if url.path not in {"", "/"} or url.query or url.fragment:
-        msg = "use the PyST base URL"
-        raise argparse.ArgumentTypeError(msg)
-    return value.rstrip("/")
-
-
-def write_manifest(path: Path, data: dict, *, replace: bool) -> None:
+@contextmanager
+def manifest_output(path: Path, *, replace: bool) -> Generator[Path]:
     with NamedTemporaryFile(mode="w", encoding="utf-8", dir=path.parent, delete=False) as file:
         temporary = Path(file.name)
     try:
-        temporary.write_text(json.dumps(data, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+        yield temporary
         if replace:
             temporary.replace(path)
         else:
             path.hardlink_to(temporary)
     finally:
         temporary.unlink(missing_ok=True)
+
+
+def write_manifest(data: dict, path: Path) -> None:
+    path.write_text(json.dumps(data, indent=2, sort_keys=True) + "\n", encoding="utf-8")
 
 
 def activate_snapshot(staged_manifest: Path, active_manifest: Path) -> None:
@@ -366,7 +354,8 @@ def activate_snapshot(staged_manifest: Path, active_manifest: Path) -> None:
         or len(records) != data.get("association_count")
     ):
         fail("snapshot endpoint no longer matches the staged manifest")
-    write_manifest(active_manifest, data, replace=True)
+    with manifest_output(active_manifest, replace=True) as file:
+        write_manifest(data, file)
 
 
 def main() -> int:
@@ -390,17 +379,14 @@ def main() -> int:
 
     try:
         if args.command == "stage":
-            if args.staged_manifest.exists():
+            if args.staged_manifest.exists(follow_symlinks=False):
                 fail("staged manifest already exists")
             release = Release.parse(json.loads(args.release_manifest.read_text(encoding="utf-8")))
             graph = Graph().parse(data=checked_bytes(args.graph, release.graph_sha256), format="turtle")
             view = prepare(graph, checked_bytes(args.tags, release.tags_sha256), release)
-            result = stage(graph, view, release, args.url)
-            write_manifest(
-                args.staged_manifest,
-                asdict(release) | result | {"endpoint": args.url},
-                replace=False,
-            )
+            with manifest_output(args.staged_manifest, replace=False) as file:
+                result = stage(graph, view, release, args.url)
+                write_manifest(asdict(release) | result | {"endpoint": args.url}, file)
         else:
             activate_snapshot(args.staged_manifest, args.active_manifest)
     except (

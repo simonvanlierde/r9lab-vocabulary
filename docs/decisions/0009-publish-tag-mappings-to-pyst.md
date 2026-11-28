@@ -76,8 +76,10 @@ the versioned SSSOM asset URL and SHA-256. Keep the preceding endpoint and
 manifest available for rollback. Each endpoint serves one snapshot, so a
 client can keep using the same release throughout a lookup.
 
-A retry can rebuild the same snapshot from the same assets. A revised snapshot
-has only the eligible rows from its release, so withdrawn rows fall away.
+After a failed stage, discard the candidate database volume and retry with
+a fresh one. PyST can leave relationships behind after concept deletion. A
+revised snapshot has only the eligible rows from its release, so withdrawn
+rows fall away.
 If the host cannot stage and switch snapshots, keep serving the versioned
 SSSOM until an operator has verified an update and recovery path.
 
@@ -97,7 +99,16 @@ The [local staging prototype](../../tests/pyst/stage_tags.py) checks both asset
 digests and the release versions before it writes to PyST. Its input
 `release.json` has `version` (without `v`), `graph_sha256`, `tags_sha256`, and
 the versioned `tags_url`. Take the digests from the release files you intend
-to stage. Start a fresh disposable PyST at the endpoint supplied to `stage`.
+to stage. Start the two disposable PyST instances with distinct projects,
+fresh database volumes, and different loopback ports.
+
+```sh
+PYST_PORT=8741 docker compose -f tests/pyst/compose.yaml -p tmp-pyst-old up --build --detach --wait
+PYST_PORT=8742 docker compose -f tests/pyst/compose.yaml -p tmp-pyst-new up --detach --wait
+```
+
+Stage each release against its own endpoint. Keep its staged manifest under
+a distinct name.
 
 ```sh
 uv run python tests/pyst/stage_tags.py stage r9lab-vocabulary.ttl r9lab-tags.sssom.tsv release.json staged.json --url http://127.0.0.1:8741
@@ -107,9 +118,15 @@ uv run python tests/pyst/stage_tags.py activate staged.json active.json
 The staged manifest appears only after the vocabulary, correspondence
 membership, and field-qualified lookups agree with the input. `activate`
 recomputes the fingerprint from the stored release metadata, endpoint URL
-and live graph before it replaces the local pointer. Keep both staged manifests and their servers running during a
-local rollback rehearsal. Pass the earlier staged manifest to `activate` to
-restore it. The prototype uses loopback and the disposable stack's token.
+and live graph before it replaces the local pointer. Keep both staged manifests
+and their servers running for rollback. Pass the earlier staged manifest to
+`activate` to restore it. The prototype uses loopback and the disposable stack's
+token.
+
+Run `just pyst-replay` to rehearse this with synthetic release files. It creates
+two isolated stacks on Docker-assigned loopback ports, checks failure after a
+partial load, promotes a changed snapshot and rolls back. It removes both
+disposable stacks and their volumes on exit.
 
 Before publishing, agree on the host, switch and rollback procedure. Rehearse
 a failed load and a rollback through the real client-facing endpoint.

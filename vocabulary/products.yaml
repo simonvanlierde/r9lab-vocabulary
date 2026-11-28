@@ -229,9 +229,11 @@ concepts:
     source: https://www.wikidata.org/wiki/Q815738
     example: [a desk lamp, a ceiling light, a floor lamp, an LED panel light]
     note: 'Not LED lamp: a replaceable lamp taken out of the fitting is a lamp of its own.'
-    editorial_note: Both UNU-KEY editions distinguish household (0506) and professional (0507) luminaires.
+    editorial_note: >-
+      Both UNU-KEY editions distinguish household (0506) and professional (0507) luminaires.
+      Annex III separates luminaires into categories 4 and 5 at an external dimension of 50 cm.
     broader: [p0004]
-    mappings: {exact: ['wd:Q815738'], broad: ['cpc:4653', 'weee6:5'], related: ['cpv:31521000']}
+    mappings: {exact: ['wd:Q815738'], broad: ['cpc:4653'], related: ['cpv:31521000']}
   p0025:
     label: electric kettle
     definition: Electric appliance that boils water in a jug with a built-in heating element.

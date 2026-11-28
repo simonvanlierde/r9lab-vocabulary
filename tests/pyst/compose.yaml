@@ -6,7 +6,6 @@ name: tmp-pyst
 
 services:
   db:
-    container_name: tmp-pyst-db
     image: postgres:17-alpine@sha256:f9cf3e1f0066f0eb0c48707d864f0ac5941e9ff454a072077d97a4d278d07d73
     environment:
       POSTGRES_USER: pyst
@@ -18,7 +17,6 @@ services:
       retries: 30
 
   pyst:
-    container_name: tmp-pyst-app
     build:
       # PyST 0.4.4, pinned by commit; its dependencies are resolved as of that date.
       dockerfile_inline: |

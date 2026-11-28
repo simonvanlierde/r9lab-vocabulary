@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import argparse
 import csv
 import sys
 from hashlib import sha256
@@ -13,6 +12,7 @@ import yaml
 from rdflib import OWL, RDF, Graph, URIRef
 
 from r9lab_vocabulary import scheme
+from r9lab_vocabulary._cli import ProposalParser, write_result
 
 if TYPE_CHECKING:
     from collections.abc import Iterable, Mapping
@@ -121,10 +121,13 @@ def _check_source(path: Path, expected: str, known: set[str]) -> list[str]:
 
 def main(argv: list[str] | None = None) -> int:
     """Run the proposal check. Exit 1 for findings, 2 for usage, or 3 for I/O errors."""
-    parser = argparse.ArgumentParser(
+    parser = ProposalParser(
         prog="python -m r9lab_vocabulary.dpp",
         description="Check the draft CIRPASS-2 crosswalk.",
-        epilog="Example: uv run python -m r9lab_vocabulary.dpp",
+        epilog=(
+            "Exit with 0 for a valid table, 1 for findings, 2 for command-line usage errors, "
+            "and 3 for I/O errors. For example, run uv run python -m r9lab_vocabulary.dpp."
+        ),
         allow_abbrev=False,
     )
     parser.add_argument("--electronics", type=Path, help="verify the Hub Electronics Turtle file at PATH")
@@ -142,8 +145,7 @@ def main(argv: list[str] | None = None) -> int:
     if errors:
         sys.stderr.writelines(f"error: {error}\n" for error in errors)
         return 1
-    sys.stdout.write(f"Checked CIRPASS-2 component and material dispositions in {CROSSWALK}.\n")
-    return 0
+    return write_result(f"Checked CIRPASS-2 component and material dispositions in {CROSSWALK}.\n")
 
 
 if __name__ == "__main__":

@@ -1,8 +1,8 @@
 """Load the built SKOS graph into a running PyST and check that every statement comes back.
 
 Usage: `python tests/pyst/round_trip.py dist/r9lab-vocabulary.ttl [--url http://127.0.0.1:8741]`.
-`just pyst-round-trip` starts the PyST in `compose.yaml`, runs this and stops it. Exits 1 on a
-round-trip mismatch, 2 when PyST refuses a write.
+`just pyst-round-trip` starts the PyST in `compose.yaml`, runs this and stops it. Exits 1 on
+invalid input or a round-trip mismatch, 2 when PyST refuses a write.
 
 PyST takes no file: a scheme, each concept and the relationships are separate API calls,
 in that order. Two PyST rules need a reshape on the way in, which the read back undoes:
@@ -26,8 +26,10 @@ import urllib.error
 import urllib.parse
 import urllib.request
 
-from rdflib import RDF, SKOS, BNode, Graph, Literal, Namespace
+from rdflib import OWL, RDF, SKOS, BNode, Graph, Literal, Namespace
 from rdflib.namespace import DCTERMS
+
+from r9lab_vocabulary.export import BIBO
 
 TOKEN = "round-trip"  # noqa: S105 -- PyST_auth_token of the throwaway PyST in compose.yaml
 RELATIONS = [SKOS[p] for p in ("broader", "exactMatch", "closeMatch", "broadMatch", "narrowMatch", "relatedMatch")]
@@ -37,15 +39,41 @@ class PySTRefusedError(Exception):
     pass
 
 
+class RefuseRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, *_args: object, **_kwargs: object) -> None:
+        return None
+
+
+OPENER = urllib.request.build_opener(urllib.request.ProxyHandler({}), RefuseRedirect())
+
+
+def loopback(value: str) -> str:
+    url = urllib.parse.urlsplit(value)
+    if url.scheme != "http" or url.hostname != "127.0.0.1" or url.port is None or url.netloc != f"127.0.0.1:{url.port}":
+        msg = "use an HTTP endpoint on 127.0.0.1 with an explicit port"
+        raise argparse.ArgumentTypeError(msg)
+    if url.path not in {"", "/"} or url.query or url.fragment:
+        msg = "use the PyST base URL"
+        raise argparse.ArgumentTypeError(msg)
+    return f"http://127.0.0.1:{url.port}"
+
+
 def call(base: str, method: str, path: str, body: object = None) -> object:
     data = None if body is None else json.dumps(body).encode()
     headers = {"Content-Type": "application/json", "X-PyST-Auth-Token": TOKEN}
+    try:
+        base = loopback(base)
+    except argparse.ArgumentTypeError, ValueError:
+        open_request = urllib.request.urlopen
+    else:
+        open_request = OPENER.open
     req = urllib.request.Request(base + path, data, headers, method=method)  # noqa: S310 -- base is --url
     try:
-        with urllib.request.urlopen(req, timeout=10) as resp:  # noqa: S310
+        with open_request(req, timeout=10) as resp:
             return json.load(resp)
     except urllib.error.HTTPError as err:
-        msg = f"{method} {path}: {err.code} {err.read().decode()[:2000]}"
+        with err:
+            msg = f"{method} {path}: {err.code} {err.read().decode()[:2000]}"
         raise PySTRefusedError(msg) from err
 
 
@@ -54,32 +82,58 @@ def node_docs(g: Graph) -> dict[str, dict]:
     return {d["@id"]: d for d in json.loads(g.serialize(format="json-ld"))}
 
 
+def require_fields(doc: dict, *predicates: object) -> None:
+    missing = [str(predicate) for predicate in predicates if not doc.get(str(predicate))]
+    if missing:
+        msg = f"{doc['@id']} is missing {', '.join(missing)}"
+        raise ValueError(msg)
+
+
+def concept_doc(doc: dict, schemes: dict[str, dict], scheme_iri: str) -> dict:
+    skip = {str(SKOS.narrower), *map(str, RELATIONS)}
+    doc = {key: value for key, value in doc.items() if key not in skip}
+    require_fields(doc, SKOS.prefLabel, SKOS.inScheme, BIBO.status)
+    scheme_iris = {node.get("@id") for node in doc[str(SKOS.inScheme)]}
+    if not scheme_iris <= schemes.keys():
+        msg = f"{doc['@id']} has an unknown concept scheme"
+        raise ValueError(msg)
+    labels = {label.get("@value") for label in doc[str(SKOS.prefLabel)]}
+    if None in labels:
+        msg = f"{doc['@id']} has a non-literal prefLabel"
+        raise ValueError(msg)
+    # PyST refuses a notation equal to a prefLabel. The check reports such a notation lost.
+    notations = [node for node in doc.pop(str(SKOS.notation), []) if node.get("@value") not in labels]
+    if notations:
+        doc[str(SKOS.notation)] = notations
+    if notes := doc.get(str(SKOS.editorialNote)):
+        scheme = schemes[scheme_iri]
+        require_fields(scheme, DCTERMS.modified)
+        doc[str(SKOS.editorialNote)] = [
+            {
+                str(RDF.value): [note],
+                str(DCTERMS.creator): scheme[str(DCTERMS.creator)],
+                str(DCTERMS.issued): scheme[str(DCTERMS.modified)],
+            }
+            for note in notes
+        ]
+    return doc
+
+
 def load(g: Graph, base: str) -> None:
     docs = node_docs(g)
-    schemes = sorted(g.subjects(RDF.type, SKOS.ConceptScheme), key=str)
-    for scheme in schemes:
-        doc = docs[str(scheme)]
+    schemes = {str(scheme): docs[str(scheme)] for scheme in sorted(g.subjects(RDF.type, SKOS.ConceptScheme), key=str)}
+    for doc in schemes.values():
+        require_fields(
+            doc, SKOS.prefLabel, SKOS.definition, BIBO.status, DCTERMS.creator, DCTERMS.created, OWL.versionInfo
+        )
         doc.pop(str(SKOS.hasTopConcept), None)
+    concepts = [
+        concept_doc(docs[str(concept)], schemes, str(g.value(concept, SKOS.inScheme)))
+        for concept in sorted(g.subjects(RDF.type, SKOS.Concept), key=str)
+    ]
+    for doc in schemes.values():
         call(base, "POST", "/api/v1/concept_schemes/", doc)
-
-    skip = {str(SKOS.narrower), *map(str, RELATIONS)}
-    for concept in sorted(g.subjects(RDF.type, SKOS.Concept), key=str):
-        doc = {k: v for k, v in docs[str(concept)].items() if k not in skip}
-        scheme = docs[str(g.value(concept, SKOS.inScheme))]
-        # PyST refuses a notation equal to a prefLabel. It is left out, so the check reports it lost.
-        labels = {label["@value"] for label in doc[str(SKOS.prefLabel)]}
-        notations = [n for n in doc.pop(str(SKOS.notation), []) if n["@value"] not in labels]
-        if notations:
-            doc[str(SKOS.notation)] = notations
-        if notes := doc.get(str(SKOS.editorialNote)):
-            doc[str(SKOS.editorialNote)] = [
-                {
-                    str(RDF.value): [note],
-                    str(DCTERMS.creator): scheme[str(DCTERMS.creator)],
-                    str(DCTERMS.issued): scheme[str(DCTERMS.modified)],
-                }
-                for note in notes
-            ]
+    for doc in concepts:
         call(base, "POST", "/api/v1/concepts/", doc)
 
     # One relationship per object: PyST refuses an object holding two.
@@ -233,6 +287,9 @@ def main() -> int:
     except PySTRefusedError as err:
         sys.stderr.write(f"PyST refused: {err}\n")
         return 2
+    except ValueError as err:
+        sys.stderr.write(f"invalid PyST input: {err}\n")
+        return 1
 
     lost, added = compare(g, back)
     for label, rows in (("lost", lost), ("added", added)):

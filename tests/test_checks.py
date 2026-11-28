@@ -12,6 +12,31 @@ if TYPE_CHECKING:
     from pathlib import Path
 
 
+@pytest.mark.parametrize("newline", ["\n", "\r\n"])
+def test_read_sssom_preserves_multiline_notes(tmp_path: Path, newline: str):
+    path = tmp_path / "mapping.sssom.tsv"
+    path.write_bytes(
+        newline.join(
+            [
+                "#mapping_set_title: Draft",
+                "subject_id\tcomment",
+                'products:p0007\t"First line.',
+                '# Second line: still part of the note."',
+                "products:p0008",
+                "",
+            ]
+        ).encode("utf-8")
+    )
+
+    metadata, rows = checks.read_sssom(path)
+
+    assert metadata == {"mapping_set_title": "Draft"}
+    assert list(rows) == [
+        {"subject_id": "products:p0007", "comment": f"First line.{newline}# Second line: still part of the note."},
+        {"subject_id": "products:p0008", "comment": ""},
+    ]
+
+
 def test_check_tag_mappings_catches(schemes: Schemes, tmp_path: Path):
     path = tmp_path / "t.sssom.tsv"
     j = "semapv:AgentBasedMatching"

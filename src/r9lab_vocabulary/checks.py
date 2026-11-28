@@ -9,6 +9,7 @@
 from __future__ import annotations
 
 import csv
+import io
 import re
 from datetime import date, datetime
 from typing import TYPE_CHECKING, Any
@@ -370,9 +371,19 @@ TAG_COLUMNS = ("subject_id", "subject_label", "predicate_id", "object_id", "obje
 
 def read_sssom(path: Path) -> tuple[dict[str, Any], csv.DictReader[str]]:
     """An SSSOM TSV file's `#` metadata block and its rows; a short row's missing fields are empty."""
-    lines = path.read_text(encoding="utf-8").splitlines()
-    meta = yaml.safe_load("\n".join(line[1:] for line in lines if line.startswith("#"))) or {}
-    return meta, csv.DictReader((line for line in lines if not line.startswith("#")), delimiter="\t", restval="")
+    return parse_sssom(path.read_text(encoding="utf-8", newline=""))
+
+
+def parse_sssom(text: str, *, strict: bool = False) -> tuple[dict[str, Any], csv.DictReader[str]]:
+    """Read the leading YAML comments, then parse TSV records with embedded line breaks intact."""
+    stream = io.StringIO(text, newline="")
+    metadata = []
+    offset = 0
+    while (line := stream.readline()).startswith("#"):
+        metadata.append(line[1:])
+        offset = stream.tell()
+    stream.seek(offset)
+    return yaml.safe_load("".join(metadata)) or {}, csv.DictReader(stream, delimiter="\t", restval="", strict=strict)
 
 
 def check_tag_mappings(schemes: dict[str, Scheme], path: Path) -> list[str]:

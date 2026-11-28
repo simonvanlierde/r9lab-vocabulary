@@ -1,7 +1,7 @@
 # This repo's own recipes; copier updates never touch this file.
 
 # Check vocabulary/*.yaml against itself and the pinned sources, then write dist/ (Turtle, JSON-LD, SHACL shapes, name matches). Needs `just pipeline` first.
-rdf: crosswalk-check
+rdf:
     uv run r9lab-vocabulary rdf
 
 # Print every name each `names` pattern matches, as scheme/id, source, pattern, name. `--source bafu-2026-v1` for one source, `--summary` for counts.
@@ -74,7 +74,11 @@ local-check: crosswalk-check
 pyst-round-trip port="8741":
     #!/usr/bin/env bash
     set -euo pipefail
-    compose=(docker compose --progress quiet -f tests/pyst/compose.yaml)
+    compose=(docker compose --progress quiet -p "r9lab-pyst-round-trip-{{ port }}" -f tests/pyst/compose.yaml)
     trap '"${compose[@]}" down --volumes --remove-orphans >/dev/null 2>&1' EXIT
     PYST_PORT={{ port }} "${compose[@]}" up --build --detach --wait
     uv run python tests/pyst/round_trip.py dist/r9lab-vocabulary.ttl --url http://127.0.0.1:{{ port }}
+
+# Rehearse staging, activation and rollback with two disposable local PyST stacks.
+pyst-replay:
+    uv run --locked python tests/pyst/replay_staging.py

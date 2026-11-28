@@ -22,7 +22,7 @@ when joining ORDS records. A `no_match` leaves the product ID blank.
 
 Run the offline check from the repository root. It checks the table against
 the 40 pinned codes and IDs of live leaf product types. It allows one
-exact or broad rollup per product type.
+exact or broad rollup per product type and one exact product match per ORDS category.
 
 ```sh
 uv run --locked python -m r9lab_vocabulary.ords
@@ -37,6 +37,9 @@ curl --fail --location --max-time 30 --output data/raw/ords-v0.3-eee.csv \
   https://media.githubusercontent.com/media/openrepair/data/2af16342c751f56e28e2f62d018f051e7f22aed0/OpenRepairData_v0.3_Product_Categories_eee.csv &&
 uv run --locked python -m r9lab_vocabulary.ords --codelist data/raw/ords-v0.3-eee.csv
 ```
+
+Exit status is 0 for a valid table, 1 for findings, 2 for command-line
+usage errors, and 3 for I/O errors.
 
 ## Before publication
 

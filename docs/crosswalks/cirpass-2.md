@@ -30,6 +30,9 @@ the checked-in index of 203 named OWL classes from Hub Electronics v1.
 uv run python -m r9lab_vocabulary.dpp
 ```
 
+The checker exits with 0 for a valid table, 1 for findings, 2 for command-line
+usage errors, and 3 for I/O errors.
+
 Download the two pinned Turtle files from the table above to check the original
 bytes and confirm that the Electronics graph still produces the same class index.
 
@@ -56,7 +59,10 @@ class and ICT device relationship. MAT supplies the composition declaration,
 scheme and code. The local profile links the component and the MAT declaration
 using `r9lab:materialDeclaration` and records the component concept under
 `schema:additionalType`. The [local SHACL shapes](../../shapes/dpp-exchange.shacl.ttl)
-check these fields on explicit triples, with OWL inference disabled.
+check structure and identifier syntax on explicit triples, with OWL inference
+disabled. The profile requires one direct component per device because RePlanIT
+declares `hasComponent` functional. Resolve IDs against the named vocabulary
+release and consult the review table for candidate alignments.
 
 ```shell
 just py-test tests/test_dpp.py
