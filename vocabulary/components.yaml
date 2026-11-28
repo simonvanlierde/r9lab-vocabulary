@@ -282,7 +282,7 @@ concepts:
     definition: A fan's blades and their hub, which move air as they turn.
     source: https://unstats.un.org/unsd/classifications/unsdclassifications/cpcv21.pdf
     example: [a moulded axial fan impeller, a centrifugal blower wheel]
-    note: A fan recorded with its motor and housing is a whole fan. A grille only guards the blades.
+    note: Use this class for a detached impeller even if some blades broke off during disassembly. A fan recorded with its motor and housing is a whole fan. A grille guards the blades.
     mappings: {broad: ['cpc:43253']}
   c0031:
     label: keyboard module
@@ -462,6 +462,26 @@ concepts:
     example: [a phone linear resonant actuator, an eccentric-mass motor in a game controller]
     note: Use this class for a tactile feedback unit. A motor in a fan or drive mechanism has a different function.
     mappings: {related: ['cpc:46111', 'cpc:46960']}
+  c0056:
+    label: internal circuit cover
+    definition: A cover or plate fitted inside equipment over a circuit board or its components to protect them.
+    source: https://www.laird.com/products/pcb-component-emi-shielding-grounding-contacts/board-level-shields
+    example: [a removable cover over a board shield, a protection plate above a motherboard, a metal cover over a power circuit]
+    note: Use the outer housing class for a panel that closes the equipment. Record an EMI function only when the design or documentation establishes it. A frame that supports a board has its own class.
+    mappings: {related: ['cpc:45290']}
+  c0057:
+    label: electromagnetic winding
+    definition: A conductor arranged in turns for producing or responding to a magnetic field, recorded as a separate part.
+    source: https://technav.ieee.org/topic/machine-windings/
+    example: [a detached motor winding, a removed transformer winding, a separate loudspeaker voice coil]
+    note: Use the complete component class when the winding is still part of a motor, stator, transformer or driver recorded as one item. Wire unwound into loose strands can be sorted by material.
+    mappings: {related: ['cpc:46131', 'cpc:46132']}
+  c0058:
+    label: protective viewing window
+    definition: A transparent cover that protects a display or visible instrument face while allowing it to be read.
+    source: https://www.corning.com/worldwide/en/products/display-glass/display-views-blog/the-glass-stack.html
+    example: [a detached phone display cover, a clear clock face cover, a plastic cover over a small display]
+    note: Use display for the image-producing panel and optical lens for an element that directs or focuses light. Verify whether a touch-sensing layer is part of the record.
   c0059:
     label: antenna
     definition: Conductor shaped to send or receive radio waves, as a part of its own such as a wire, a metal leaf or copper traces on a small board.

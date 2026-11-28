@@ -9,8 +9,8 @@ against the vocabulary before release.
 | brushless motor stator | Check each record. Use electric motor stator (c0027) for a stator or electric motor (c0022) for a complete motor. | `motor_transformer` for a complete motor or qualifying wound assembly. Check material for a stripped core. |
 | camera module | Camera module (c0028). Use the host product for a complete standalone camera. | `electronics` |
 | electrical motor part | Keep unresolved at tag level. Complete DC motor → c0022. A rotor or other verified internal part → c0026. A haptic vibration actuator goes to c0055. | `motor_transformer` for a qualifying motor or wound assembly. Inspect other records. |
-| electronic foil | Use flexible printed circuit (c0029) only when the record confirms printed tracks. Shielding foil and flat cables take their own classification. | `electronics` for a printed circuit. |
-| fan blades | Use fan blade assembly (c0030) for the blades or internal electric fan assembly (c0054) when the motor and blades are together. | `plastic` for moulded plastic blades, or the measured material key. |
+| electronic foil | Use flexible printed circuit (c0029) when the record confirms printed tracks on the sheet. A ribbon tail may be part of the sheet. Check shielding foil and flat cables separately. | `electronics` for a printed circuit. |
+| fan blades | Use fan blade assembly (c0030) for the hub and blades, including a damaged impeller. Use internal electric fan assembly (c0054) when the motor and blades are together. | `plastic` for moulded plastic blades, or the measured material key. |
 | keyboard module | Keyboard module (c0031). A loose keycap or membrane is a separate part. | Check the assembly. Separately recorded boards use `electronics`. |
 | lightbulb | Electric light bulb (c0032). Use a more specific class when the technology and product scope are known. | `display_glass` for a glass bulb as specified in the pilot, otherwise inspect. |
 | microphone module | Microphone module (c0033). | `electronics` |

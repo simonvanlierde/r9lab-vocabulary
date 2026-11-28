@@ -240,6 +240,9 @@ KEYLESS = {
     "components:c0053",
     "components:c0054",
     "components:c0055",
+    "components:c0056",
+    "components:c0057",
+    "components:c0058",
 }
 
 

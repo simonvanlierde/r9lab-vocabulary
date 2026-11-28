@@ -23,7 +23,7 @@ graph:
 | Scheme | Concepts | Scope |
 | --- | --- | --- |
 | [Material classes](vocabulary/materials.yaml) | 59 | Ashby's six material families: metal, polymer, elastomer, glass, ceramic, hybrid |
-| [Component classes](vocabulary/components.yaml) | 56 | Batteries, circuit boards, electronic modules, display, cable, magnet, motor, teardown hardware and internal assemblies |
+| [Component classes](vocabulary/components.yaml) | 59 | Batteries, circuit boards, electronic modules, display, cable, magnet, motor, teardown hardware and internal assemblies |
 | [Product types](vocabulary/products.yaml) | 33 | Six product families over 27 types, a first cut from the R9lab lab corpus |
 | [Pilot classes](vocabulary/pilot-classes.yaml) | 11 | The eleven coarse material classes a pilot study sorts photographed parts into, kept as a `skos:Collection` |
 
@@ -154,6 +154,8 @@ a rater follows.
 
 The [export tag proposals](docs/tag-concept-proposals.md) describe which gaps
 can be mapped by tag and which require a decision for each record.
+The [component scope notes](docs/component-scope-follow-up.md) show how to
+check records for internal covers, windings and viewing windows.
 
 ### Write a concept's text
 
