@@ -5,11 +5,12 @@ from __future__ import annotations
 import re
 import threading
 import time
+from shutil import copytree
 from types import SimpleNamespace
 from typing import TYPE_CHECKING
 
 import pytest
-from conftest import tsv
+from conftest import ROOT, tsv
 from fastapi import FastAPI, HTTPException
 from fastapi.testclient import TestClient
 
@@ -538,3 +539,30 @@ def test_the_page_will_not_start_with_a_weak_secret(
     monkeypatch.setattr("uvicorn.run", lambda *_, **__: pytest.fail("the server started"))
     assert main([]) == 2
     assert ".review-secret" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize(
+    ("crosswalk", "heading", "source_id"),
+    [("ords", "ORDS v0.3", "ords-v0.3/"), ("cirpass", "CIRPASS-2", "electronics-v1/")],
+)
+def test_crosswalk_card_records_a_separate_blind_verdict(
+    tmp_path: Path, crosswalk: str, heading: str, source_id: str
+) -> None:
+    root = make_root(tmp_path)
+    copytree(ROOT / "vocabulary", root / "vocabulary", dirs_exist_ok=True)
+    copytree(ROOT / "docs" / "crosswalks", root / "docs" / "crosswalks")
+    path = "mappings/ords-v0.3-eee.csv"
+    (root / path).write_bytes((ROOT / path).read_bytes())
+    app = create_app(root, [RATER], SECRET, crosswalk=crosswalk)
+    c = signed_in(app, RATER)
+    html = c.get("/").text
+    assert heading in html
+    assert "semapv:" not in html
+    assert "Confirm pack and bare-cell scope" not in html
+    result = c.post("/verdict", data=form(html) | {"verdict": "agree"})
+    assert result.status_code == 200
+    assert not curate.read(root / curate.REVIEWS)[2]
+    rows = curate.read(root / "mappings" / f".{crosswalk}-reviews.tsv")[2]
+    assert len(rows) == 1
+    assert rows[0]["subject_id"].startswith(source_id)
+    assert rows[0]["reviewer_agreement"] == "1"

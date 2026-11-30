@@ -43,6 +43,7 @@ usage errors, and 3 for I/O errors.
 
 ## Before publication
 
+Use the [blind crosswalk review](../review-protocol.md#review-a-draft-crosswalk) to judge positive proposals.
 Review the close matches, the boundary between ORDS 9 and 39 for hair
 dryers, and the foot-file and docking-station proposals. The CSV preserves
 relation grades and unresolved categories for review. It stays separate from

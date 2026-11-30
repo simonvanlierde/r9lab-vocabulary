@@ -7,7 +7,7 @@ removed three UNU-KEY links after checking the product scope.
 
 Compared the 54 v1 and 57 v2 entries in `FIXED_CODES` with 2018 Table 1 and
 2026 Table 2. Both sets agree with their sources. The original 27 leaf product types had
-one valid code per edition. The reviewed mappings have 26 v1 and 25 v2 links.
+one valid code per edition. The reviewed mappings have 25 v1 and 24 v2 links.
 The six navigation families have no code. Compared the original pairs with 2026 Annex 2, Table 19, and used Annexes 3 and
 4 for product-specific exceptions. The following groups account for all 27
 types. Source labels and descriptions stay in the publishers' files.
@@ -17,11 +17,12 @@ types. Source labels and descriptions stay in the publishers' files.
 | R9lab product IDs | Reviewed v1 | Reviewed v2 | Scope check |
 | --- | --- | --- | --- |
 | `p0007–p0008` | 0303 | 0303 | Table descriptions cover both. |
-| `p0009`, `p0012–p0013`, `p0017` | 0301 | 0301 | The descriptions cover mice, keyboards and routers. Docking stations fit the accessory scope. The 2018 table also lists professional routers under 0307. The 0301 link follows the named examples for consumer routers and home gateways. |
-| `p0010–p0011` | 0301 | 0301 | Review use as reporting codes for internal parts. Annex 4 places CPC 45281 under both 0301 and 0305. The curatorial choice of 0301 for graphics cards stands. The internal power supply has weaker support. |
-| `p0014`, `p0028–p0030` | 0201 | 0201 | Descriptions support adapters, clothes irons and small ventilators. Review passive power strips before reporting. For fans, 2026 Annex 3 places HS 841451 under 0201 and HS 841459 under 0601. Verify the item is a small domestic fan before rollup. |
+| `p0009`, `p0012–p0013` | 0301 | 0301 | The descriptions cover mice and keyboards. Docking stations fit the accessory scope. |
+| `p0010–p0011` | 0301 | 0301 | The UNU links are reference proxies. Annex 4 places graphics-card CPC 45281 under both 0301 and 0305. The type-level WEEE links are omitted because an internal part needs independent function to qualify when sold separately for repair or assembly. |
+| `p0014`, `p0028–p0030` | 0201 | 0201 | Descriptions support adapters, clothes irons and small ventilators. The coarse CPC 46122 and HS 850440 links lead to 0705. Use the direct description for laptop adapters. Review passive power strips before reporting. For fans, 2026 Annex 3 places HS 841451 under 0201 and HS 841459 under 0601. Verify the item is a small domestic fan before rollup. |
 | `p0015` | 0306 | 0306 | Cellular phones. |
 | `p0016` | 0305 | 0305 | Fixed and IP telephones. |
+| `p0017` | — | — | The type includes consumer and professional routers. The consumer examples fit 0301. Annex 2 splits part of v1 0301 into v2 0307, and Annex 4 classifies CPC 47223 under 0305. Use item evidence. |
 | `p0018` | 0402 | 0402 | Navigation equipment is in the description and 2026 Annex 3. |
 | `p0019`, `p0022` | 0401 | 0401 | The descriptions cover headphones and remotes. The CPC heading for remotes also covers navigation equipment, so prefer the product description. |
 | `p0020` | 0405 | 0405 | The speaker description and enclosed loudspeaker trade rows support the link. |
@@ -44,6 +45,8 @@ panel and a desk lamp measuring 30 cm at its longest side fall in different
 categories, so the vocabulary leaves the WEEE link off `p0024`.
 [Annex III](https://eur-lex.europa.eu/eli/dir/2012/19/oj/eng/pdf) ·
 [Ceiling panel dimensions](https://www.lighting.philips.com/content/signify-multibrand/aa/en/product/product-detail-page.911401890785_EU.html)
+
+[European Commission WEEE FAQ, §3.6](https://ec.europa.eu/environment/pdf/waste/weee/faq.pdf) explains the independent-function criterion for repair components.
 
 ## BAFU
 

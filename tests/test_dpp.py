@@ -156,3 +156,13 @@ def test_dpp_cli_checks_the_proposal_and_optional_source(
     assert "SHA-256" in capsys.readouterr().err
     assert dpp.main(["--mat", str(tmp_path / "missing.ttl")]) == 3
     assert "missing.ttl" in capsys.readouterr().err
+
+
+def test_dpp_local_profile_rejects_a_component_without_its_device(sample: Graph, shapes: Graph) -> None:
+    device = next(sample.subjects(RP.hasComponent))
+    sample.remove((device, None, None))
+
+    conforms, _, report = validate(sample, shacl_graph=shapes)
+
+    assert not conforms
+    assert "attached to an ICT device" in str(report)

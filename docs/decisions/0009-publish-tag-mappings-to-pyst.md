@@ -118,7 +118,7 @@ uv run python tests/pyst/stage_tags.py activate staged.json active.json
 The staged manifest appears only after the vocabulary, correspondence
 membership, and field-qualified lookups agree with the input. `activate`
 recomputes the fingerprint from the stored release metadata, endpoint URL
-and live graph before it replaces the local pointer. Keep both staged manifests
+and live graph. It checks field-qualified lookups again before replacing the local pointer. Keep both staged manifests
 and their servers running for rollback. Pass the earlier staged manifest to
 `activate` to restore it. The prototype uses loopback and the disposable stack's
 token.

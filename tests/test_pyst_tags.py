@@ -192,3 +192,62 @@ def test_staging_transport_uses_no_proxy_or_redirect(monkeypatch: pytest.MonkeyP
     with pytest.raises(runner.PySTRefusedError, match="302"):
         runner.call("http://127.0.0.1:1", "GET", "/api/v1/status/")
     assert redirects == ["http://127.0.0.1:1/api/v1/status/"]
+
+
+def test_stage_refuses_an_extra_scheme(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.syspath_prepend(str(SCRIPT.parent))
+    adapter = importlib.import_module("stage_tags")
+    graph = Graph()
+    other_scheme = URIRef(f"{BASE}unexpected/")
+    actual = Graph().add((other_scheme, RDF.type, SKOS.ConceptScheme))
+    monkeypatch.setattr(adapter, "call", lambda *_args: [])
+    monkeypatch.setattr(adapter, "load", lambda *_args: None)
+    monkeypatch.setattr(adapter, "load_associations", lambda *_args: None)
+    monkeypatch.setattr(adapter, "read_back", lambda _base: actual)
+    monkeypatch.setattr(adapter, "read_associations", lambda _base: (Graph(), [], []))
+    release = adapter.Release("0.1.0", "0" * 64, "1" * 64, "https://example.org/releases/v0.1.0/r9lab-tags.sssom.tsv")
+    with pytest.raises(adapter.StageError, match="vocabulary differs"):
+        adapter.stage(graph, graph, release, "http://127.0.0.1:1")
+
+
+def test_activate_preserves_pointer_when_filtered_lookup_breaks(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.syspath_prepend(str(SCRIPT.parent))
+    adapter = importlib.import_module("stage_tags")
+    tag = adapter.tag_iri("pc")
+    assoc = URIRef(f"{BASE}pyst/association")
+    correspondence = URIRef(f"{BASE}pyst/correspondence")
+    target = URIRef(f"{BASE}materials/m0026")
+    vocabulary = Graph().add((tag, SKOS.inScheme, adapter.VIEW["strings/"]))
+    associations = Graph()
+    associations.add((assoc, adapter.XKOS.sourceConcept, tag))
+    associations.add((assoc, adapter.XKOS.sourceConcept, adapter.field_iri("material")))
+    associations.add((assoc, adapter.XKOS.targetConcept, target))
+    records = [{"@id": str(assoc)}]
+    correspondences = [{"@id": str(correspondence)}]
+    monkeypatch.setattr(adapter, "read_back", lambda _base: vocabulary)
+    monkeypatch.setattr(adapter, "read_associations", lambda _base: (associations, correspondences, records))
+    monkeypatch.setattr(adapter, "lookup", lambda *_args: None)
+    endpoint = "http://127.0.0.1:1"
+    metadata = {
+        "version": "0.1.0",
+        "tags_url": "https://example.org/releases/v0.1.0/r9lab-tags.sssom.tsv",
+        "graph_sha256": "0" * 64,
+        "tags_sha256": "1" * 64,
+    }
+    manifest = metadata | {
+        "endpoint": endpoint,
+        "correspondences": [str(correspondence)],
+        "association_count": 1,
+        "snapshot_fingerprint": adapter.fingerprint(
+            vocabulary, associations, adapter.Release.parse(metadata), endpoint
+        ),
+    }
+    staged = tmp_path / "staged.json"
+    active = tmp_path / "active.json"
+    staged.write_text(json.dumps(manifest), encoding="utf-8")
+    active.write_text("previous snapshot\n", encoding="utf-8")
+    with pytest.raises(adapter.StageError, match="field-qualified lookup"):
+        adapter.activate_snapshot(staged, active)
+    assert active.read_text(encoding="utf-8") == "previous snapshot\n"

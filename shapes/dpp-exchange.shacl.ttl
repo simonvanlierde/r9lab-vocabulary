@@ -21,6 +21,12 @@ profile:HardwareComponentExchangeShape a sh:NodeShape ;
     sh:targetSubjectsOf profile:materialDeclaration ;
     sh:class rp:HardwareComponent ;
     sh:property [
+        sh:path [ sh:inversePath rp:hasComponent ] ;
+        sh:minCount 1 ;
+        sh:class rp:ICTDevice ;
+        sh:message "The component must be attached to an ICT device."
+    ] ;
+    sh:property [
         sh:path schema:additionalType ;
         sh:qualifiedValueShape [
             sh:nodeKind sh:IRI ;

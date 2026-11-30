@@ -147,16 +147,14 @@ def load(g: Graph, base: str) -> None:
 def read_back(base: str) -> Graph:
     docs = call(base, "GET", "/api/v1/concept_schemes/")
     assert isinstance(docs, list)
-    for scheme in [d["@id"] for d in docs]:
-        q = urllib.parse.urlencode({"concept_scheme_iri": scheme})
-        concepts = call(base, "GET", f"/api/v1/concepts/?{q}")
-        assert isinstance(concepts, list)
-        docs += concepts
-        for concept in concepts:
-            q = urllib.parse.urlencode({"iri": concept["@id"]})
-            rels = call(base, "GET", f"/api/v1/relationships/?{q}")
-            assert isinstance(rels, list)
-            docs += rels
+    concepts = call(base, "GET", "/api/v1/concepts/")
+    assert isinstance(concepts, list)
+    docs += concepts
+    for concept in concepts:
+        q = urllib.parse.urlencode({"iri": concept["@id"]})
+        rels = call(base, "GET", f"/api/v1/relationships/?{q}")
+        assert isinstance(rels, list)
+        docs += rels
     back = Graph().parse(data=json.dumps(docs), format="json-ld")
 
     for s, note in list(back.subject_objects(SKOS.editorialNote)):
@@ -252,7 +250,12 @@ def check_conditional_associations(base: str) -> bool:
 
 def compare(g: Graph, back: Graph) -> tuple[set, set]:
     """The statements about schemes and concepts lost and added on the way through PyST."""
-    subjects = set(g.subjects(RDF.type, SKOS.ConceptScheme)) | set(g.subjects(RDF.type, SKOS.Concept))
+    subjects = {
+        subject
+        for graph in (g, back)
+        for cls in (SKOS.ConceptScheme, SKOS.Concept)
+        for subject in graph.subjects(RDF.type, cls)
+    }
 
     def about(graph: Graph) -> set:
         return {(s, p, norm(o)) for s, p, o in graph if s in subjects}

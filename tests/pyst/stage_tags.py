@@ -278,6 +278,20 @@ def fingerprint(vocabulary: Graph, associations: Graph, release: Release, endpoi
     return hashlib.sha256(json.dumps(record, sort_keys=True).encode()).hexdigest()
 
 
+def check_lookups(view: Graph, base: str, correspondence_ids: list[str]) -> None:
+    for tag in view.subjects(SKOS.inScheme, VIEW["strings/"]):
+        for field in TAG_FIELDS:
+            field_id = field_iri(field)
+            expected_targets = [
+                view.value(association, XKOS.targetConcept)
+                for association in view.subjects(XKOS.sourceConcept, tag)
+                if (association, XKOS.sourceConcept, field_id) in view
+            ]
+            expected_target = expected_targets[0] if expected_targets else None
+            if not isinstance(tag, URIRef) or lookup(base, tag, field_id, correspondence_ids) != expected_target:
+                fail("PyST field-qualified lookup differs from the release")
+
+
 def stage(graph: Graph, view: Graph, release: Release, base: str) -> dict[str, object]:
     base = loopback(base)
     for resource in ("concept_schemes", "concepts", "correspondences", "associations"):
@@ -305,17 +319,7 @@ def stage(graph: Graph, view: Graph, release: Release, base: str) -> dict[str, o
         fail("staged PyST associations or membership differ from the release")
 
     correspondence_ids = sorted(record["@id"] for record in correspondences)
-    for tag in view.subjects(SKOS.inScheme, VIEW["strings/"]):
-        for field in TAG_FIELDS:
-            field_id = field_iri(field)
-            expected_targets = [
-                view.value(association, XKOS.targetConcept)
-                for association in view.subjects(XKOS.sourceConcept, tag)
-                if (association, XKOS.sourceConcept, field_id) in view
-            ]
-            expected_target = expected_targets[0] if expected_targets else None
-            if not isinstance(tag, URIRef) or lookup(base, tag, field_id, correspondence_ids) != expected_target:
-                fail("staged PyST field-qualified lookup differs from the release")
+    check_lookups(view, base, correspondence_ids)
     return {
         "association_count": len(associations),
         "correspondences": correspondence_ids,
@@ -348,12 +352,15 @@ def activate_snapshot(staged_manifest: Path, active_manifest: Path) -> None:
         fail("activation requires a manifest from a successful stage")
     endpoint = loopback(data["endpoint"])
     associations, correspondences, records = read_associations(endpoint)
+    vocabulary = read_back(endpoint)
+    correspondence_ids = sorted(record["@id"] for record in correspondences)
     if (
-        fingerprint(read_back(endpoint), associations, release, endpoint) != data["snapshot_fingerprint"]
-        or sorted(record["@id"] for record in correspondences) != data.get("correspondences")
+        fingerprint(vocabulary, associations, release, endpoint) != data["snapshot_fingerprint"]
+        or correspondence_ids != data.get("correspondences")
         or len(records) != data.get("association_count")
     ):
         fail("snapshot endpoint no longer matches the staged manifest")
+    check_lookups(vocabulary + associations, endpoint, correspondence_ids)
     with manifest_output(active_manifest, replace=True) as file:
         write_manifest(data, file)
 

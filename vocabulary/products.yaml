@@ -105,7 +105,7 @@ concepts:
     note: 'Not populated printed circuit board: a card that arrives on its own is this product, but one taken out of a PC during a teardown is a populated printed circuit board.'
     editorial_note: UNU-KEY counts final goods only and no key names parts, so 0301 (small IT) is the nearest key.
     broader: [p0001]
-    mappings: {exact: ['wd:Q4308'], broad: ['cpc:45290', 'unu1:0301', 'unu2:0301', 'weee6:6'], close: ['cpv:30237130']}
+    mappings: {exact: ['wd:Q4308'], broad: ['cpc:45281', 'unu1:0301', 'unu2:0301'], close: ['cpv:30237130']}
   p0011:
     label: computer power supply
     definition: Power supply unit fitted inside a desktop computer that turns mains power into the low DC voltages its parts use.
@@ -114,7 +114,7 @@ concepts:
     note: 'Not laptop charger: an external adapter in its own case with a cable is a laptop charger.'
     broader: [p0001]
     editorial_note: An internal part; as for p0010, 0301 (small IT) is the nearest UNU-KEY.
-    mappings: {exact: ['wd:Q3972'], broad: ['cpc:46122', 'unu1:0301', 'unu2:0301', 'weee6:6']}
+    mappings: {exact: ['wd:Q3972'], broad: ['cpc:46122', 'unu1:0301', 'unu2:0301']}
   p0012:
     label: computer mouse
     definition: Hand-held pointing device that moves a pointer on a computer display, wired or wireless.
@@ -166,9 +166,9 @@ concepts:
     source: https://www.wikidata.org/wiki/Q5318
     example: [a Wi-Fi router, a DSL home gateway, a cable modem router, a mesh Wi-Fi node]
     note: 'Not desk phone: a gateway with phone ports is still a router.'
-    editorial_note: UNU-KEY files routers under 0301 with computer mice and keyboards, not with telephones.
+    editorial_note: Consumer routers and home gateways fit UNU-KEY 0301. Professional routers need separate classification.
     broader: [p0002]
-    mappings: {exact: ['wd:Q5318'], broad: ['cpc:47223', 'unu1:0301', 'unu2:0301', 'weee6:6'], close: ['cpv:32413100']}
+    mappings: {exact: ['wd:Q5318'], broad: ['cpc:47223'], close: ['cpv:32413100']}
   p0018:
     label: GPS navigation device
     definition: Device that works out its position from satellite signals and shows it on a map, usually with route directions.

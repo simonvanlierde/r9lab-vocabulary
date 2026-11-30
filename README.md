@@ -32,7 +32,7 @@ Each concept maps (`skos:exactMatch`, `closeMatch`, `broadMatch`, `narrowMatch`,
 PMDco v3.1.2, Wikidata and EU CPV codes. The CPV code is the one R9lab stores, padded to its 8
 digits (R9lab's 302131 is `cpv:30213100`). The graph records UNU-KEY codes as typed literals
 such as `r9lab:unuKey "0303"^^r9lab:UNUKEYv1`. Some codes are proxies that need item evidence
-before reporting, including internal PC parts, routers, fans and passive power strips.
+before reporting, including internal PC parts, fans and passive power strips. Routers need item evidence before assigning a UNU-KEY.
 See the [source checks](docs/crosswalks/source-checks.md#unu-key) and
 [ADR 0007](docs/decisions/0007-outside-codes-without-iris.md).
 

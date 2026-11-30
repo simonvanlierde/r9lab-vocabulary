@@ -31,5 +31,8 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Mark docking stations as a close ORDS match for PC accessories and reject competing exact matches. The ORDS checker accepts root products without a parent.
 - Preserve multiline notes when reading SSSOM tables. Crosswalk checkers report output failures as I/O errors.
 - Run draft crosswalk checks through `just check` and `just crosswalk-check`. RDF builds use the release vocabulary inputs.
+- Review positive ORDS and CIRPASS-2 proposals on the blind review page. Each crosswalk keeps its own verdict log.
+- Check the full PyST snapshot and verify field-qualified lookup again before activating it.
+- Correct the graphics-card CPC link and leave item-dependent WEEE and router reporting codes unassigned.
 
 [Unreleased]: https://github.com/simonvanlierde/r9lab-vocabulary/commits/HEAD
