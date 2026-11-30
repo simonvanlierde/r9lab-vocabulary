@@ -70,3 +70,22 @@ verdict counts as no vote:
   as a proposal.
 
 Agreement between raters is computed from the latest verdict per rater per mapping.
+
+## Review a draft crosswalk
+
+Set `R9LAB_RATERS` as for the tag review. Start the page for one crosswalk at a time from the repository root.
+
+```sh
+uv run --extra review python -m r9lab_vocabulary.review --crosswalk ords
+```
+
+Use `--crosswalk cirpass` for the Electronics class proposals. The card shows
+the source concept, proposed relation and publisher's target. Open the target
+link to check its scope. For an Electronics card marked “with item evidence”,
+judge whether the source can take that type when you know the device or part
+context. Use **Unsure** if the target scope or evidence is unclear.
+
+Each mode stores verdicts in its own ignored TSV under `mappings/`
+(`.ords-reviews.tsv` or `.cirpass-reviews.tsv`). Keep that file with the draft
+you review. The crosswalk mode does not write to the tag review log. Use the
+verdicts when curating the drafts before publication.

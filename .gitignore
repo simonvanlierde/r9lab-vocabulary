@@ -46,3 +46,7 @@ data/processed/*
 
 # The review page's link secret (src/r9lab_vocabulary/review/__main__.py).
 .review-secret
+
+# Private verdicts on draft crosswalks.
+/mappings/.ords-reviews.tsv
+/mappings/.cirpass-reviews.tsv

@@ -3,12 +3,13 @@
 <form method="post" action="/verdict" hx-post="/verdict" hx-target="#card" hx-swap="outerHTML" hx-disable="find button" aria-labelledby="card-tag">
   {#- Focus goes to the tag after each card, never to a button: a focused button would look preselected. #}
   <h1 class="tag" id="card-tag" tabindex="-1">{% if card.field %}<span class="field">{{ card.field }}:</span> {% endif %}{{ card.tag }}</h1>
+  {% if card.subject_definition %}<p class="definition">{{ card.subject_definition }}</p>{% endif %}
   {% if card.no_term %}
   <p class="relation">has no concept in the vocabulary</p>
   <p class="hint">Agree: no concept fits this tag. Disagree: some concept does.</p>
   {% else %}
   <p class="relation">{{ card.relation }}</p>
-  <p class="concept">{{ card.concept }} <small>{{ card.concept_id }}</small></p>
+  <p class="concept">{% if card.source_url %}<a href="{{ card.source_url }}" target="_blank" rel="noopener">{{ card.concept }}</a>{% else %}{{ card.concept }}{% endif %} <small>{{ card.concept_id }}</small></p>
   {% if card.definition %}<p class="definition">{{ card.definition }}</p>{% endif %}
   {% if card.note %}<p class="note">{{ card.note }}</p>{% endif %}
   {% endif %}
@@ -22,7 +23,7 @@
   </div>
 </form>
 {% else %}
-<p class="done" id="card-tag" tabindex="-1">You have judged every card ({{ s.progress()[s.reviewer] }}). The maintainer rebuilds the published file when the page stops.</p>
+<p class="done" id="card-tag" tabindex="-1">You have judged every card ({{ s.progress()[s.reviewer] }}). {% if s.crosswalk %}Your verdicts are saved.{% else %}The maintainer rebuilds the published file when the page stops.{% endif %}</p>
 {% endif %}
 {% if s.last %}
 <form class="last" method="post" action="/undo" hx-post="/undo" hx-target="#card" hx-swap="outerHTML">

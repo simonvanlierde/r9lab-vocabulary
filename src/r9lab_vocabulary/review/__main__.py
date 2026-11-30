@@ -10,6 +10,7 @@ import sys
 from pathlib import Path
 
 from r9lab_vocabulary import curate
+from r9lab_vocabulary.review import crosswalks
 
 # Gitignored. Deleting it gives every rater a new link at the next start.
 KEY_FILE = Path(".review-secret")
@@ -32,6 +33,15 @@ def split_list(value: str) -> list[str]:
     return [item for item in re.split(r"[\s,]+", value) if item]
 
 
+def tag_log_error(log: Path) -> str:
+    """Return the startup error for a missing or unwritable tag review log."""
+    if not log.is_file() or log.stat().st_size == 0:
+        return f"{log} is missing or empty; restore it from git, run from the repository root"
+    if not os.access(log, os.W_OK):
+        return f"{log} is not writable by this user, so no verdict could be saved"
+    return ""
+
+
 def main(argv: list[str] | None = None) -> int:
     """Serve the page for the raters in `R9LAB_RATERS`; 2 without valid ORCID CURIEs or a review log.
 
@@ -41,6 +51,7 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="r9lab_vocabulary.review", description=__doc__)
     parser.add_argument("--host", default="127.0.0.1", help="address to listen on (default 127.0.0.1)")
     parser.add_argument("--port", type=int, default=8740, help="port to listen on (default 8740)")
+    parser.add_argument("--crosswalk", choices=crosswalks.CHOICES, help="review a draft crosswalk in a separate log")
     args = parser.parse_args(argv)
     raters = split_list(os.environ.get("R9LAB_RATERS", ""))
     if not raters or not all(curate.ORCID.fullmatch(r) for r in raters):
@@ -49,12 +60,8 @@ def main(argv: list[str] | None = None) -> int:
             " separated by commas or spaces\n"
         )
         return 2
-    log = Path(curate.REVIEWS)
-    if not log.is_file() or log.stat().st_size == 0:
-        sys.stderr.write(f"error: {log} is missing or empty; restore it from git, run from the repository root\n")
-        return 2
-    if not os.access(log, os.W_OK):
-        sys.stderr.write(f"error: {log} is not writable by this user, so no verdict could be saved\n")
+    if not args.crosswalk and (message := tag_log_error(Path(curate.REVIEWS))):
+        sys.stderr.write(f"error: {message}\n")
         return 2
     import uvicorn  # noqa: PLC0415 - the review extra; the rest of the package runs without it
 
@@ -70,6 +77,11 @@ def main(argv: list[str] | None = None) -> int:
     if len(secret) < 32:
         sys.stderr.write(f"error: {KEY_FILE} holds no usable key; delete it to make a new one\n")
         return 2
+    try:
+        app = create_app(Path(), raters, secret, hosts, crosswalk=args.crosswalk)
+    except (OSError, ValueError) as e:
+        sys.stderr.write(f"error: {e}\n")
+        return 3
     sys.stdout.write(
         "Send each rater their own link: the page's address, such as"
         f" http://127.0.0.1:{args.port} or the proxy's, followed by their path.\n"
@@ -77,7 +89,6 @@ def main(argv: list[str] | None = None) -> int:
     for rater in raters:
         sys.stdout.write(f"  {rater}: /r/{rater_token(secret, rater)}\n")
     sys.stdout.flush()
-    app = create_app(Path(), raters, secret, hosts)
     # The progress stream stays open; without a timeout, stopping the server waits on it forever.
     uvicorn.run(app, host=args.host, port=args.port, timeout_graceful_shutdown=2)
     return 0

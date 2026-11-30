@@ -31,6 +31,7 @@ from fastapi.templating import Jinja2Templates
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from r9lab_vocabulary import checks, curate, scheme
+from r9lab_vocabulary.review import crosswalks
 
 if TYPE_CHECKING:
     from collections.abc import AsyncIterator
@@ -45,6 +46,7 @@ RELATION_WORDS = {
     "skos:broadMatch": "is a kind of",
     "skos:narrowMatch": "is broader than",
     "skos:relatedMatch": "is related to",
+    "contextual": "can be typed as, with item evidence",
 }
 # Escape every template: tags are user-typed text, and the default escapes only `.html` names.
 # The page must not be framed by another site, which could trick a click on a verdict, and loads
@@ -68,12 +70,23 @@ TEMPLATES = Jinja2Templates(env=jinja2.Environment(loader=jinja2.FileSystemLoade
 class Session:
     """One rater's queue over the log: proposals they have not judged, in an order seeded by their ORCID."""
 
-    def __init__(self, root: Path, reviewer: str, lock: threading.Lock | None = None, csrf: str = "") -> None:
+    def __init__(
+        self,
+        root: Path,
+        reviewer: str,
+        lock: threading.Lock | None = None,
+        csrf: str = "",
+        *,
+        crosswalk: str | None = None,
+        proposals: list[dict[str, str]] | None = None,
+    ) -> None:
         self.root, self.reviewer = root, reviewer
         # The form token; `create_app` derives it from the link secret, so an open page still posts after a restart.
         self.csrf = csrf or secrets.token_urlsafe(24)
         self.shown_at: dict[tuple[str, str, str], float] = {}
-        _, _, self.predictions = curate.read(root / curate.PREDICTIONS)
+        self.crosswalk = crosswalk
+        self.log = crosswalks.log_path(root, crosswalk)
+        self.predictions = curate.read(root / curate.PREDICTIONS)[2] if proposals is None else proposals
         self.concepts = {
             f"{slug}:{cid}": c for slug, s in scheme.load(root / "vocabulary").items() for cid, c in s.concepts.items()
         }
@@ -93,7 +106,7 @@ class Session:
 
     def reviews(self) -> list[dict[str, str]]:
         """Every rater's verdicts, read from the log each time, so another rater's page shows up."""
-        return curate.read(self.root / curate.REVIEWS)[2]
+        return curate.read(self.log)[2]
 
     def queue(self) -> list[tuple[str, str, str]]:
         """Keys of the proposals this rater has not judged yet, in their order."""
@@ -114,8 +127,10 @@ class Session:
         concept = self.concepts.get(row["object_id"], {})
         return {
             "card": self.card_id(key),
-            "field": tag_field(row["subject_id"]),
+            "field": "" if self.crosswalk else tag_field(row["subject_id"]),
             "tag": row["subject_label"],
+            "subject_definition": row.get("subject_definition", ""),
+            "source_url": row.get("source_url", ""),
             "relation": RELATION_WORDS.get(row["predicate_id"], row["predicate_id"]),
             "no_term": row["object_id"] == checks.NO_TERM,
             "concept": row["object_label"],
@@ -127,7 +142,7 @@ class Session:
     def tag_text(self, key: tuple[str, str, str]) -> str:
         """The tag of the proposal under `key` with its field, as in "Material: pc"."""
         row = self.proposed[key]
-        field = tag_field(row["subject_id"])
+        field = "" if self.crosswalk else tag_field(row["subject_id"])
         return f"{field}: {row['subject_label']}" if field else row["subject_label"]
 
     def progress(self) -> dict[str, int]:
@@ -151,13 +166,17 @@ class Session:
             shown = self.shown_at.get(key)
             seconds = "" if shown is None else f"{max(time.monotonic() - shown - away, 0):.1f}"
             try:
-                curate.append_review(self.root, {
+                verdict_row = {
                     **{c: row[c] for c in (*curate.KEY, "mapping_justification")},
                     "reviewer_id": self.reviewer,
                     "reviewer_agreement": VERDICTS[verdict],
                     "review_seconds": seconds,
                     "review_date": dt.datetime.now(tz=dt.UTC).date().isoformat(),
-                })  # fmt: skip
+                }
+                if self.crosswalk:
+                    curate.append_review_file(self.log, verdict_row)
+                else:
+                    curate.append_review(self.root, verdict_row)
             except ValueError as e:
                 raise HTTPException(500, str(e)) from e
             self.shown_at.pop(key, None)  # only now: a failed write keeps the time for the retry
@@ -255,7 +274,7 @@ async def progress_stream(request: Request, session: Session) -> AsyncIterator[s
     seen = None
     try:
         while not await request.is_disconnected():
-            stat = (session.root / curate.REVIEWS).stat()
+            stat = session.log.stat()
             if (stat.st_mtime_ns, stat.st_size) != seen:  # size too: two appends can share an mtime tick
                 seen = stat.st_mtime_ns, stat.st_size
                 yield progress_event(session)
@@ -265,7 +284,12 @@ async def progress_stream(request: Request, session: Session) -> AsyncIterator[s
 
 
 def create_app(
-    root: Path, reviewers: list[str], secret: bytes, allowed_hosts: tuple[str, ...] = LOCAL_HOSTS
+    root: Path,
+    reviewers: list[str],
+    secret: bytes,
+    allowed_hosts: tuple[str, ...] = LOCAL_HOSTS,
+    *,
+    crosswalk: str | None = None,
 ) -> FastAPI:
     """The review page for the log under `root`, for `reviewers` (ORCID CURIEs) who sign in with their links.
 
@@ -273,7 +297,13 @@ def create_app(
     server gets a 400, so add only the names the page is served under.
     """
     lock = threading.Lock()
-    sessions = {rater_token(secret, r): Session(root, r, lock, rater_token(secret, f"csrf:{r}")) for r in reviewers}
+    proposals = crosswalks.load(root, crosswalk) if crosswalk else None
+    sessions = {
+        rater_token(secret, r): Session(
+            root, r, lock, rater_token(secret, f"csrf:{r}"), crosswalk=crosswalk, proposals=proposals
+        )
+        for r in reviewers
+    }
 
     app = FastAPI(title="R9lab tag mapping review", docs_url=None, redoc_url=None, openapi_url=None)
     app.state.sessions = sessions

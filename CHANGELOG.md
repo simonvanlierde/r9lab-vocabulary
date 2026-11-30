@@ -9,8 +9,11 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- Validate the ORDS and CIRPASS-2 review tables with `just crosswalk-check`. The DPP proposal includes a SHACL-checked exchange example.
+- Run `just pyst-replay` to check candidate staging, activation and rollback against two disposable local PyST snapshots.
+- Review drafts for the ORDS and CIRPASS-2 crosswalks, PyST tag publication and the vocabulary toolkit, with [UNU-KEY and BAFU source checks](docs/crosswalks/source-checks.md).
 - Four SKOS concept schemes: 59 material classes under Ashby's six families, 59 component classes, 33 product types, and the eleven coarse material classes of a pilot study as a collection. Concept ids are stable: a concept that goes away is deprecated with `replaced_by`, never deleted. Misspellings that records use are hidden labels (`skos:hiddenLabel`), found by search but never shown. See [What is in it](README.md#what-is-in-it).
-- Typed crosswalks from each concept to CPC 2.1, PMDco v3.1.2, Wikidata and EU CPV codes, and from each product type to its WEEE Directive category and its UNU-KEY v1 and v2 codes ([ADR 0007](docs/decisions/0007-outside-codes-without-iris.md)). Materials and components also carry patterns for BAFU activity names, checked against BAFU:2025 v2 and BAFU:2026 v1.
+- Typed crosswalks from each concept to CPC 2.1, PMDco v3.1.2, Wikidata and EU CPV codes, and from product types to WEEE Directive categories and applicable UNU-KEY v1 and v2 codes ([ADR 0007](docs/decisions/0007-outside-codes-without-iris.md)). Materials and components also carry patterns for BAFU activity names, checked against BAFU:2025 v2 and BAFU:2026 v1.
 - Every concept in use has a definition with its source, examples and a scope note; the README lists the [sorting rules](README.md#sort-a-part) the notes follow.
 - Each GitHub release carries the SKOS graph as Turtle and JSON-LD, every mapping as SSSOM, the vocabulary's SHACL shapes, and `labels.json` and `labels.md`, each concept's text and pilot keys for model prompts. See [Usage](README.md#usage).
 - Each scheme and the vocabulary as a whole carry who made them, when, and which release they are, with a version IRI such as `https://w3id.org/r9lab/vocabulary/0.1.0/materials/` ([ADR 0004](docs/decisions/0004-versioned-iris-and-scheme-dates.md)).
@@ -20,5 +23,16 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - `just rdf` and `just check` refuse a broken vocabulary before anything is written: an unknown link, a cycle, a duplicate label or notation, a code missing from the pinned source files, a mapping to a deprecated concept, or a concept in use without its texts.
 - `just pyst-round-trip` loads the built graph into a throwaway [PyST](https://github.com/cauldron/py-semantic-taxonomy) in Docker and fails on any scheme or concept statement that does not come back.
 - `just names` prints what each BAFU pattern matches, `just wikidata` lists each Wikidata link beside the item's current label, and `just diff <tag>` lists what changed since a release and fails when a concept id was deleted.
+
+### Fixed
+
+- Leave UNU-KEY links out where one key cannot cover the product type. This affects the radio in v2 and the luminaire in both editions.
+- Omit the WEEE category for luminaires because the category depends on the item's dimensions.
+- Mark docking stations as a close ORDS match for PC accessories and reject competing exact matches. The ORDS checker accepts root products without a parent.
+- Preserve multiline notes when reading SSSOM tables. Crosswalk checkers report output failures as I/O errors.
+- Run draft crosswalk checks through `just check` and `just crosswalk-check`. RDF builds use the release vocabulary inputs.
+- Review positive ORDS and CIRPASS-2 proposals on the blind review page. Each crosswalk keeps its own verdict log.
+- Check the full PyST snapshot and verify field-qualified lookup again before activating it.
+- Correct the graphics-card CPC link and leave item-dependent WEEE and router reporting codes unassigned.
 
 [Unreleased]: https://github.com/simonvanlierde/r9lab-vocabulary/commits/HEAD

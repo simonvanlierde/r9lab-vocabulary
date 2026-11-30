@@ -8,8 +8,8 @@ date: 2026-11-26
 ## Context and Problem Statement
 
 Product types link (`broadMatch`) to the six categories of Annex III to Directive
-2012/19/EU (WEEE). Neither the EU Publications Office nor anyone else publishes an IRI per
-category, and the Official Journal text has a single `anx_III` anchor for the whole annex.
+2012/19/EU (WEEE). The Official Journal text has a single `anx_III` anchor for the whole annex.
+We found no official IRI for each legal category. [Eionet's waste codelist](https://dd.eionet.europa.eu/vocabulary/eurostat/waste/view) identifies Eurostat reporting categories.
 The `weee6` prefix still needs IRIs that name one category each and that a reader can
 follow to the law.
 

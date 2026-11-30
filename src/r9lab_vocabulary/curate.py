@@ -207,11 +207,16 @@ def append_review(root: Path, row: dict[str, str]) -> None:
 
     Refuses an empty log: a row appended there would have no header, and `build` would reject the file.
     """
-    if (root / REVIEWS).stat().st_size == 0:
-        msg = f"{REVIEWS} is empty; restore its header from git before reviewing"
+    append_review_file(root / REVIEWS, row)
+
+
+def append_review_file(path: Path, row: dict[str, str]) -> None:
+    """Append a verdict to an existing log with a header."""
+    if path.stat().st_size == 0:
+        msg = f"{path} is empty; restore its header from git before reviewing"
         raise ValueError(msg)
-    ends_line = (root / REVIEWS).read_bytes().endswith(b"\n")  # a row added by hand may lack its newline
-    with (root / REVIEWS).open("a", encoding="utf-8", newline="") as f:
+    ends_line = path.read_bytes().endswith(b"\n")  # a row added by hand may lack its newline
+    with path.open("a", encoding="utf-8", newline="") as f:
         if not ends_line:
             f.write("\n")
         csv.writer(f, delimiter="\t", lineterminator="\n").writerow([row.get(c, "") for c in REVIEW_COLUMNS])
