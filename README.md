@@ -155,9 +155,8 @@ address for raters elsewhere. [`docs/review-protocol.md`](docs/review-protocol.m
 a rater follows.
 
 The [export tag proposals](docs/tag-concept-proposals.md) describe which gaps
-can be mapped by tag and which require a decision for each record.
-The [component scope notes](docs/component-scope-follow-up.md) show how to
-check records for internal covers, windings and viewing windows.
+can be mapped by tag and which require a decision for each record, and which pilot key a part
+without one takes.
 
 ### Write a concept's text
 

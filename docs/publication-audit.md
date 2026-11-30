@@ -18,7 +18,6 @@ features enabled.
 ```sh
 just rdf
 uv run --locked pyshacl -a -s validator.ttl -f turtle dist/r9lab-vocabulary.ttl
-R9LAB_VOCPUB_SHAPES=validator.ttl uv run --locked pytest -q tests/test_shacl.py -k vocpub
 ```
 
 The validator SHA-256 is
@@ -39,10 +38,10 @@ The SKOS pass checked S9, S13, S14, S27, S35, S37 and S46 on the merged graph
 and W3C schema after OWL RL inference. That covers disjoint classes and
 labels, preferred labels per language, association versus hierarchy,
 ordered collection membership lists, and exact mappings that also assert
-incompatible relations. The existing SHACL test also runs SkoHub's shapes.
-Its collection rule treats the subject of `skos:inScheme` as a concept or
-scheme. SKOS leaves that property's subject unconstrained. The test removes
-that trigger and the local shapes check S37 against the actual types.
+incompatible relations. The existing SHACL test also runs SkoHub's shapes
+unchanged. The pilot collection links to its scheme with `rdfs:isDefinedBy`,
+not `skos:inScheme`, which SkoHub's S37 rule reads as a concept or scheme.
+The local shapes check S37 for every collection.
 [W3C SKOS Reference][skos]
 
 ## Ten FAIR vocabulary rules

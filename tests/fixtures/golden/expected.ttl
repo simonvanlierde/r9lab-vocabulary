@@ -25,13 +25,11 @@
     owl:versionIRI <https://w3id.org/r9lab/vocabulary/1.0.0/> ;
     owl:versionInfo "1.0.0" ;
     dcat:landingPage <https://example.org/r9lab-vocabulary> ;
-    schema:codeRepository "https://example.org/r9lab-vocabulary"^^xsd:anyURI ;
     schema:name "R9lab reference vocabulary"@en .
 
 r9-parts:collection a skos:Collection ;
     rdfs:isDefinedBy r9-parts: ;
     skos:definition "Fasteners, to pin what the build writes."@en ;
-    skos:inScheme r9-parts: ;
     skos:member r9-parts:p01,
         r9-parts:p02 ;
     skos:prefLabel "Fasteners a pilot counts"@en .
@@ -110,27 +108,6 @@ r9-parts:p02 a skos:Concept,
 <https://orcid.org/0000-0002-1825-0097> a schema:Person ;
     schema:name "Josiah Carberry" .
 
-r9-tools: a skos:ConceptScheme,
-        schema:DefinedTermSet ;
-    dcterms:created "2026-01-01"^^xsd:date ;
-    dcterms:creator <https://orcid.org/0000-0002-1825-0097> ;
-    dcterms:description "Hand tools, to pin what the build writes."@en ;
-    dcterms:language <http://id.loc.gov/vocabulary/iso639-1/en> ;
-    dcterms:license <https://creativecommons.org/publicdomain/zero/1.0/> ;
-    dcterms:modified "2026-02-01"^^xsd:date ;
-    dcterms:publisher <https://orcid.org/0000-0002-1825-0097> ;
-    dcterms:title "Workshop tools"@en ;
-    bibo:status <http://purl.org/ontology/bibo/status/accepted> ;
-    owl:versionIRI <https://w3id.org/r9lab/vocabulary/1.0.0/tools/> ;
-    owl:versionInfo "1.0.0" ;
-    skos:definition "Hand tools, to pin what the build writes."@en ;
-    skos:hasTopConcept r9-tools:t01 ;
-    skos:prefLabel "Workshop tools"@en ;
-    dcat:landingPage <https://example.org/r9lab-vocabulary> ;
-    prov:wasDerivedFrom <https://example.org/r9lab-vocabulary> ;
-    schema:codeRepository "https://example.org/r9lab-vocabulary"^^xsd:anyURI ;
-    schema:name "Workshop tools"@en .
-
 r9-parts: a skos:ConceptScheme,
         schema:DefinedTermSet ;
     dcterms:created "2026-01-02"^^xsd:date ;
@@ -150,6 +127,25 @@ r9-parts: a skos:ConceptScheme,
     skos:prefLabel "Fasteners"@en ;
     dcat:landingPage <https://example.org/r9lab-vocabulary> ;
     prov:wasDerivedFrom <https://example.org/r9lab-vocabulary> ;
-    schema:codeRepository "https://example.org/r9lab-vocabulary"^^xsd:anyURI ;
     schema:name "Fasteners"@en .
+
+r9-tools: a skos:ConceptScheme,
+        schema:DefinedTermSet ;
+    dcterms:created "2026-01-01"^^xsd:date ;
+    dcterms:creator <https://orcid.org/0000-0002-1825-0097> ;
+    dcterms:description "Hand tools, to pin what the build writes."@en ;
+    dcterms:language <http://id.loc.gov/vocabulary/iso639-1/en> ;
+    dcterms:license <https://creativecommons.org/publicdomain/zero/1.0/> ;
+    dcterms:modified "2026-02-01"^^xsd:date ;
+    dcterms:publisher <https://orcid.org/0000-0002-1825-0097> ;
+    dcterms:title "Workshop tools"@en ;
+    bibo:status <http://purl.org/ontology/bibo/status/accepted> ;
+    owl:versionIRI <https://w3id.org/r9lab/vocabulary/1.0.0/tools/> ;
+    owl:versionInfo "1.0.0" ;
+    skos:definition "Hand tools, to pin what the build writes."@en ;
+    skos:hasTopConcept r9-tools:t01 ;
+    skos:prefLabel "Workshop tools"@en ;
+    dcat:landingPage <https://example.org/r9lab-vocabulary> ;
+    prov:wasDerivedFrom <https://example.org/r9lab-vocabulary> ;
+    schema:name "Workshop tools"@en .
 

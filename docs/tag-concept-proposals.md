@@ -27,3 +27,13 @@ CPC classes that mix parts and other goods are broad or related mappings.
 A search of the two pinned BAFU releases found finished keyboards, so the
 keyboard module has no BAFU activity mapping. The other entries likewise
 have no verified equivalent activity.
+
+## Parts without a pilot key
+
+Hardware, assemblies, controls, covers and windings (c0036 to c0058) carry no pilot key, because
+the part's material or assembly scope decides it. Check that the named part is the item recorded,
+then give it the key of its measured material: `ferrous` for steel, `non_ferrous` for brass,
+aluminium or copper, `plastic`, `rubber`, or `display_glass` for glass. Keep a fan's blade material
+off a whole fan, which contains a motor, and confirm a haptic actuator's build before using
+`motor_transformer`. When a part has its own record inside an assembly, check which items the
+measured mass includes before adding masses.

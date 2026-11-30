@@ -100,7 +100,6 @@ class About:
             g.add((node, DCTERMS.publisher, URIRef(self.orcids[0])))
         if self.landing:
             g.add((node, DCAT.landingPage, URIRef(self.landing)))
-            g.add((node, SDO.codeRepository, Literal(self.landing, datatype=XSD.anyURI)))
 
 
 def to_graph(schemes: dict[str, Scheme], about: About) -> Graph:
@@ -155,7 +154,6 @@ def _add_scheme(g: Graph, scheme: Scheme, schemes: dict[str, Scheme], about: Abo
         coll = URIRef(f"{scheme.iri}collection")
         g.add((coll, RDF.type, SKOS.Collection))
         g.add((coll, SKOS.prefLabel, Literal(collection, lang=LANG)))
-        g.add((coll, SKOS.inScheme, s))
         g.add((coll, RDFS.isDefinedBy, s))
         if desc:
             g.add((coll, SKOS.definition, Literal(desc.strip(), lang=LANG)))

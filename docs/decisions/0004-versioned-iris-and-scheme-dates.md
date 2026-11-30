@@ -39,8 +39,7 @@ per-release rule is a follow-up once the first release is tagged.
 * `dct:creator` and `dct:publisher` are the ORCID iDs of the authors in `CITATION.cff`, and
   `dcat:landingPage` its `repository-code`, so the build repeats no fact `CITATION.cff` holds.
   The publisher is the first author only. Each creator is also typed `schema:Person` with its
-  name from `CITATION.cff`, and the scheme has `prov:wasDerivedFrom` and `schema:codeRepository`
-  set to the same repository. Each concept and the pilot collection point to their scheme with
+  name from `CITATION.cff`, and the scheme has `prov:wasDerivedFrom` set to the same repository. Each concept and the pilot collection point to their scheme with
   `rdfs:isDefinedBy`.
 * Each also carries `dct:title` and `dct:language`, is typed `schema:DefinedTermSet` with its
   title as `schema:name` for dataset search, and, for PyST, has a `skos:definition` and
