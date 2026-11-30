@@ -1,7 +1,11 @@
 """Pins that live in more than one file and that no hook compares."""
 
 import re
+import subprocess
+from fnmatch import fnmatch
 from pathlib import Path
+
+import pytest
 
 ROOT = Path(__file__).parent.parent
 
@@ -42,3 +46,18 @@ def test_review_port_agrees_between_image_compose_and_server():
 def test_review_image_python_agrees_with_python_version():
     image = pins(r"(?m)^FROM \S+-python([\d.]+)-", "docker/review/Dockerfile")
     assert image == {(ROOT / ".python-version").read_text().strip()}
+
+
+def test_compose_files_publish_on_loopback_by_default():
+    review = pins(r'(?m)^\s+- "\$\{R9LAB_PUBLISH:-([\d.]+):\d+\}:\d+"$', "docker/review/compose.yaml")
+    pyst = pins(r'(?m)^\s+- "([\d.]+):\$\{PYST_PORT:-\d+\}:\d+"$', "tests/pyst/compose.yaml")
+    assert review == pyst == {"127.0.0.1"}
+
+
+@pytest.mark.parametrize("secret", [".review-secret", ".env"])
+def test_secrets_stay_out_of_git_and_the_review_image(secret: str):
+    # --no-index: a rule that only works because the file is untracked still counts as missing.
+    subprocess.run(["git", "check-ignore", "-q", "--no-index", secret], cwd=ROOT, check=True)  # noqa: S603, S607
+    rules = (ROOT / "docker/review/Dockerfile.dockerignore").read_text().split()
+    assert rules[0] == "*"
+    assert not [r for r in rules if r.startswith("!") and fnmatch(secret, r[1:].rstrip("/"))]
