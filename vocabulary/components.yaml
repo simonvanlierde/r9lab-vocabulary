@@ -243,7 +243,7 @@ concepts:
     editorial_note: Wikidata has no item for the module; wd:Q321098 is the laser diode inside it. No BAFU dataset.
     broader: [c0007]
     mappings: {related: ['wd:Q321098']}
-  c0026:
+  c0059:
     label: antenna
     definition: Conductor shaped to send or receive radio waves, as a part of its own such as a wire, a metal leaf or copper traces on a small board.
     source: https://www.wikidata.org/wiki/Q131214
