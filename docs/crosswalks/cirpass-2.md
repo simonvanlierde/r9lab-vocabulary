@@ -15,7 +15,7 @@ defines the same material type properties used below.
 
 The [v1 review table](cirpass-2-crosswalk-v1.tsv) records one disposition per
 R9lab concept in each applicable Hub module. MAT covers all 59 material
-concepts. Electronics covers the same materials and all 25 component concepts.
+concepts. Electronics covers the same materials and all 59 component concepts.
 Use the [blind crosswalk review](../review-protocol.md#review-a-draft-crosswalk) to judge positive proposals. A blank target with `no-match` records a gap. Add the applicable table
 rows when a release adds a material or component concept. `broad` and `close`
 describe the proposed scope from R9lab to Electronics. `contextual` needs
