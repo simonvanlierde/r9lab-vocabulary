@@ -91,6 +91,9 @@ def test_the_build_describes_vocabulary_resources():
     g = export.to_graph(
         scheme.load(ROOT / "vocabulary"), export.About("test", list(authors), landing, author_names=authors)
     )
+    assert set(g.subjects(RDF.type, SKOS.ConceptScheme))
+    assert set(g.subjects(RDF.type, SKOS.Collection))
+    assert any(isinstance(o, URIRef) for o in g.objects(None, DCTERMS.source))
     for s in g.subjects(RDF.type, SKOS.ConceptScheme):
         assert g.value(s, SDO.codeRepository)
         assert g.value(s, PROV.wasDerivedFrom) == URIRef(landing)

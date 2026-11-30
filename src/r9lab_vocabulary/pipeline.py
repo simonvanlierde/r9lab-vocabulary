@@ -229,7 +229,10 @@ def _commit_time() -> str | None:
 
 
 def citation(path: Path = CITATION) -> tuple[dict[str, str], str | None]:
-    """The names keyed by ORCID iD in citation order, and the code repository from CITATION.cff."""
+    """The names keyed by ORCID iD in citation order, and the code repository from CITATION.cff.
+
+    ValueError if no author has an iD.
+    """
     try:
         cff = yaml.safe_load(path.read_text(encoding="utf-8"))
     except FileNotFoundError:

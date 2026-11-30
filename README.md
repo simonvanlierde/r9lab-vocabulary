@@ -49,7 +49,9 @@ in the name (`re.search`).
 URL-encoded tag (`r9lab-tag:material/pc%2Babs`, under `https://w3id.org/r9lab/vocabulary/tags/`), so
 "pc" as a material and as a product keyword are two tags ([ADR 0008](docs/decisions/0008-tag-ids-carry-their-field.md)).
 A tag that could be one of several concepts, such as "rubber", maps with `broadMatch` to the concept
-over all of them. Joined on `concept` with `dist/name-matches.csv`, it gives each
+over all of them. A tag whose concept depends on the record, such as "fan blades", maps to
+`sssom:NoTermFound` until each record is sorted; [the tag proposals](docs/tag-concept-proposals.md)
+say how. Joined on `concept` with `dist/name-matches.csv`, it gives each
 tag its BAFU activity names.
 
 `just curate` builds that file from a review log in [`mappings/r9lab-tags/`](mappings/r9lab-tags/):

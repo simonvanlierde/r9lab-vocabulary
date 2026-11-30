@@ -50,7 +50,7 @@ concepts:
     label: bare printed circuit board
     definition: 'Printed circuit board without mounted components: the insulating board with its conductive tracks.'
     source: https://www.wikidata.org/wiki/Q173350
-    example: [an unpopulated FR-4 board, a flexible printed circuit without parts, a board with every part desoldered]
+    example: [an unpopulated FR-4 board, a board with every part desoldered]
     note: 'Not populated printed circuit board: a board that still carries components is populated. Not FR-4 laminate, which is the board''s material.'
     broader: [c0034]
     mappings: {close: ['cpc:47130']}
@@ -311,7 +311,7 @@ concepts:
     source: https://www.wikidata.org/wiki/Q173350
     example: [an unidentified circuit board removed from a device, a recorded board whose population state is unknown]
     note: Use the bare or populated class when the population state can be established.
-    mappings: {exact: ['wd:Q173350'], related: ['cpc:47130']}
+    mappings: {exact: ['wd:Q173350'], narrow: ['cpc:47130']}
   c0035:
     label: touchpad module
     definition: A touch-sensitive pointing surface and its electronics assembled for installation in a host device.
@@ -417,7 +417,7 @@ concepts:
     definition: The exposed part that transmits a finger press to a device's switch or sensor.
     source: https://unstats.un.org/unsd/classifications/unsdclassifications/cpcv21.pdf
     example: [a plastic power button cap, a side button plunger, a rubber control button mat]
-    note: Use electrical switch when the record includes the contacts. A computer keycap is recorded as a keyboard part.
+    note: Use electrical switch when the record includes the contacts. Use keyboard keycap for a computer keycap.
     mappings: {related: ['cpc:46220']}
   c0050:
     label: mouse scroll wheel

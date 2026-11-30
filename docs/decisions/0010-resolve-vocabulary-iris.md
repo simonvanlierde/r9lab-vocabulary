@@ -5,7 +5,7 @@ date: 2026-11-27
 
 # Publish resolvable concept IRIs and per-scheme release files
 
-## Context
+## Context and Problem Statement
 
 The current w3id redirect reaches the repository for both `Accept: text/html`
 and `Accept: text/turtle`. A request for a concept, a scheme, or a version reaches
@@ -17,14 +17,17 @@ one scheme per vocabulary file. The existing combined graph is useful to PyST
 and to readers that use cross-scheme mappings in a single load. [ADR 0004][versions]
 sets the persistent and versioned IRI patterns.
 
-## Considered options
+## Considered Options
 
 - Publish one bundle and a repository landing page.
 - Add per-scheme RDF release assets and a resolver with distinct RDF and HTML
   representations. Retain the bundle for existing clients.
 - Run a vocabulary service as the authoritative store and route public IRIs to it.
 
-## Proposed decision
+## Decision Outcome
+
+Chosen option: per-scheme release files and a resolver, because a client can
+fetch one scheme or one concept without the bundle. Not built yet.
 
 Build one RDF file per scheme from the same YAML and keep the combined download
 as the dataset distribution. Keep all existing scheme and concept IRIs. Put the
@@ -46,7 +49,7 @@ concept, a deprecated concept, a missing IRI, and both HTML and RDF Accept
 headers. Agree who owns the resolver, catalogue entry and redirect updates.
 The publishing contract matters even if the serving platform later changes.
 
-## Consequences
+### Consequences
 
 - Readers can load a single scheme and resolve stable and archived identifiers.
 - Release checks cover both standalone files and the combined graph.
