@@ -26,7 +26,7 @@ version as a group, can send the whole prefix to that release's files. The versi
 path segment right after the base, where scheme slugs also sit. A version starts with a digit and
 `just rdf` refuses a slug that does not start with a lower-case letter, so the two never collide.
 
-That rule does not exist yet. The pending w3id rule sends everything under the base to the
+The version-specific rule is pending. The registered w3id rule sends everything under the base to the
 repository, so a version IRI resolves to the repository, not to its release. Adding the
 per-release rule is a follow-up once the first release is tagged.
 
@@ -38,7 +38,9 @@ per-release rule is a follow-up once the first release is tagged.
   because the shapes require the date.
 * `dct:creator` and `dct:publisher` are the ORCID iDs of the authors in `CITATION.cff`, and
   `dcat:landingPage` its `repository-code`, so the build repeats no fact `CITATION.cff` holds.
-  The publisher is the first author only.
+  The publisher is the first author only. Each creator is also typed `schema:Person` with its
+  name from `CITATION.cff`, and the scheme has `prov:wasDerivedFrom` set to the same repository. Each concept and the pilot collection point to their scheme with
+  `rdfs:isDefinedBy`.
 * Each also carries `dct:title` and `dct:language`, is typed `schema:DefinedTermSet` with its
   title as `schema:name` for dataset search, and, for PyST, has a `skos:definition` and
   `bibo:status` accepted, as every concept does.
