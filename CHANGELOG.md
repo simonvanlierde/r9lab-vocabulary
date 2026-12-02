@@ -7,6 +7,8 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-03
+
 The first release. The schemes are experimental: concept ids are stable from here on, but labels,
 mappings and the product types may still change.
 
@@ -30,4 +32,5 @@ rater.
 - `just names` prints what each BAFU pattern matches, `just wikidata` lists each Wikidata link beside the item's current label, and `just diff <tag>` lists what changed since a release and fails when a concept id was deleted.
 - Draft crosswalks to the Open Repair Data Standard and the CIRPASS-2 product passport, with [UNU-KEY and BAFU source checks](docs/crosswalks/source-checks.md). They are proposals for review and are not part of the release files. `just crosswalk-check` validates them.
 
-[Unreleased]: https://github.com/simonvanlierde/r9lab-vocabulary/commits/HEAD
+[Unreleased]: https://github.com/simonvanlierde/r9lab-vocabulary/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/simonvanlierde/r9lab-vocabulary/releases/tag/v0.1.0
