@@ -57,7 +57,9 @@ def test_compose_files_publish_on_loopback_by_default():
 @pytest.mark.parametrize("secret", [".review-secret", ".env"])
 def test_secrets_stay_out_of_git_and_the_review_image(secret: str):
     # --no-index: a rule that only works because the file is untracked still counts as missing.
-    subprocess.run(["git", "check-ignore", "-q", "--no-index", secret], cwd=ROOT, check=True)  # noqa: S603, S607
+    # core.excludesFile=/dev/null: only the repo's own rules count, not a global ignore file.
+    git = ["git", "-c", "core.excludesFile=/dev/null", "check-ignore", "-q", "--no-index", secret]
+    subprocess.run(git, cwd=ROOT, check=True)  # noqa: S603
     rules = (ROOT / "docker/review/Dockerfile.dockerignore").read_text().split()
     assert rules[0] == "*"
     assert not [r for r in rules if r.startswith("!") and fnmatch(secret, r[1:].rstrip("/"))]
