@@ -7,6 +7,8 @@ from pathlib import Path
 
 import pytest
 
+from r9lab_vocabulary.review import crosswalks
+
 ROOT = Path(__file__).parent.parent
 
 
@@ -54,7 +56,10 @@ def test_compose_files_publish_on_loopback_by_default():
     assert review == pyst == {"127.0.0.1"}
 
 
-@pytest.mark.parametrize("secret", [".review-secret", ".env"])
+# The crosswalk verdict logs hold raters' private verdicts; every crosswalk the page offers needs its rule.
+@pytest.mark.parametrize(
+    "secret", [".review-secret", ".env", *(str(crosswalks.log_path(Path(), c)) for c in crosswalks.CHOICES)]
+)
 def test_secrets_stay_out_of_git_and_the_review_image(secret: str):
     # --no-index: a rule that only works because the file is untracked still counts as missing.
     # core.excludesFile=/dev/null: only the repo's own rules count, not a global ignore file.
