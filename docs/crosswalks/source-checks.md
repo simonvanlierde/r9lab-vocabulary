@@ -1,20 +1,20 @@
 # UNU-KEY and BAFU source checks
 
-Checked 2026-11-27 against the vocabulary at `45be82a`. The review on 2026-11-28
-removed three UNU-KEY links after checking the product scope.
+Checked 2026-11-27 against the vocabulary at `45be82a`. A scope check against the
+guidelines on 2026-11-28 removed three UNU-KEY links.
 
 ## UNU-KEY
 
 Compared the 54 v1 and 57 v2 entries in `FIXED_CODES` with 2018 Table 1 and
 2026 Table 2. Both sets agree with their sources. The original 27 leaf product types had
-one valid code per edition. The reviewed mappings have 25 v1 and 24 v2 links.
+one valid code per edition. The links kept after that check are 25 v1 and 24 v2.
 The six navigation families have no code. Compared the original pairs with 2026 Annex 2, Table 19, and used Annexes 3 and
 4 for product-specific exceptions. The following groups account for all 27
 types. Source labels and descriptions stay in the publishers' files.
 [2018 guidelines](https://digitallibrary.un.org/record/4099628) ·
 [2026 guidelines and annexes](https://doi.org/10.5281/zenodo.18328494)
 
-| R9lab product IDs | Reviewed v1 | Reviewed v2 | Scope check |
+| R9lab product IDs | Kept v1 | Kept v2 | Scope check |
 | --- | --- | --- | --- |
 | `p0007–p0008` | 0303 | 0303 | Table descriptions cover both. |
 | `p0009`, `p0012–p0013` | 0301 | 0301 | The descriptions cover mice and keyboards. Docking stations fit the accessory scope. |

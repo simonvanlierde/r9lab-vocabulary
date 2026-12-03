@@ -12,9 +12,11 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 The first release. The schemes are experimental: concept ids are stable from here on, but labels,
 mappings and the product types may still change.
 
-The mappings are not validated. Software proposed them and the maintainer merged them. Each
-outside code and id is checked against a pinned copy of its source, but no mapping has been
-checked against item records or by a second person. None of the 411 crosswalk rows has a
+The mappings are not validated. Software proposed them and the maintainer merged them. CPC 2.1
+and PMDco ids are checked against pinned copies of their sources, UNU-KEY and WEEE codes against
+fixed code lists, and CPV codes for their shape only. `just wikidata` checks the Wikidata items
+live; the build does not run it. No mapping has been checked against item records or by a second
+person. None of the 411 crosswalk rows has a
 verdict of its own. Of the 100 rows in `mappings/r9lab-tags.sssom.tsv`, 32 carry one rater's
 agreement in `reviewer_id`; the other 68 are proposals, 3 of them with only an "unsure" verdict.
 
