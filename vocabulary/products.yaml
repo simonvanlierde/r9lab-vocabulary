@@ -324,14 +324,14 @@ concepts:
     definition: Electric appliance that sucks up dust and dirt with a motor-driven fan and collects it in a bag, bin or tank.
     source: https://www.wikidata.org/wiki/Q101674
     example: [a cylinder vacuum cleaner, an upright vacuum cleaner, a cordless stick vacuum, a robot vacuum cleaner]
-    note: 'Not electric fan: a fan moves air but collects nothing. Not a built-in central vacuum system, which is part of the building.'
+    note: 'Not electric fan: a fan moves air but collects nothing. Not a built-in central vacuum system, which is part of the building. Not a leaf vacuum or blower-vac, which is a garden power tool.'
     editorial_note: >
       Added from Open Repair Data coverage: ORDS category 34 held 34,840 repair records to July
       2026 and no type covered it. Not yet adjudicated. UNU-KEY v2 puts household vacuum cleaners
       in 0204, in the small household group with WEEE category 5, so the type sits under small
       household appliance. UNU-KEY, CPC and WEEE links await the source check in
-      docs/crosswalks/source-checks.md. Wikidata's vacuum cleaner also covers central, industrial
-      and leaf vacuums, so it maps as broader.
+      docs/crosswalks/source-checks.md. Wikidata's vacuum cleaner also covers central and leaf
+      vacuums, so it maps as broader.
     broader: [p0005]
     mappings: {broad: ['wd:Q101674']}
   p0035:
@@ -365,7 +365,7 @@ concepts:
     definition: Computer peripheral that puts text or images onto paper.
     source: https://www.wikidata.org/wiki/Q82
     example: [an inkjet printer, a laser printer, a multifunction printer with a scanner, a dot-matrix printer]
-    note: Not a standalone scanner, which reads paper but does not print. Not a 3D printer, which builds objects. Not a handheld label maker, which works without a computer.
+    note: Not a standalone scanner, which reads paper but does not print. Not a 3D printer, which builds objects. Not a handheld label maker, a self-contained device with its own keyboard.
     editorial_note: >
       Added from Open Repair Data coverage: ORDS category 25 (printers and scanners) held 7,269
       repair records to July 2026. Not yet adjudicated. UNU-KEY, CPC and WEEE links await the
