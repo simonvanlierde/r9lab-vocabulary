@@ -28,10 +28,10 @@ concepts:
     note: 'Not separating, which removes material. Not primary shaping, which starts from shapeless material.'
   f0003:
     label: separating
-    definition: Changing the shape of a part by removing material or cutting it apart.
+    definition: Changing the shape of a part by breaking the cohesion of its material at a place, by cutting, removing material or taking joined parts apart.
     source: DIN 8580:2022-12, main group 3
-    example: [punching a hole, turning a shaft, etching copper off a board]
-    note: 'Not disassembly at end of life: separating here makes a part. Not forming, which keeps all the material.'
+    example: [punching a hole, turning a shaft, etching copper off a board, unscrewing a cover]
+    note: 'Not forming, which keeps all the material. Includes taking a product apart, at end of life too; this list has no single process for that yet.'
   f0004:
     label: joining
     definition: Connecting two or more parts, or a part and a shapeless material, so that they stay together.
@@ -109,21 +109,21 @@ concepts:
     source: https://www.wikidata.org/wiki/Q25377580
     example: [a motor stator winding, a hair-dryer heating coil, a loudspeaker voice coil, a transformer winding]
     note: 'Not wire drawing, which makes the wire. Not joining: the coil is one part, even when it is later fixed to its core.'
-    editorial_note: DIN 8580 has no group named for coil winding. It is placed under forming here because the wire is bent into shape; a reviewer may place it elsewhere.
+    editorial_note: DIN 8580 has no group named for coil winding. It is placed under forming here because the wire is bent into shape. A reviewer may place it under bending (f0012), or under joining, as DIN 8593-5 joins parts by forming wire.
     broader: [f0002]
   f0014:
     label: punching
     definition: Separating in which a punch shears a hole or an outline out of a sheet against a die.
-    source: DIN 8588, shearing
+    source: DIN 8588:2013-08, shearing
     example: [the holes of a metal grate, a stamped steel bracket blank, a laptop shielding plate]
     note: 'Not machining, which cuts with a tool that makes chips. Not bending: a stamped part is often punched and then bent, which are two processes.'
     broader: [f0003]
   f0015:
     label: machining
     definition: Separating in which a cutting tool with a defined edge removes material as chips, as in turning, milling and drilling.
-    source: DIN 8589-0
+    source: DIN 8589-0:2003-09
     example: [a threaded steel pipe, a turned metal pin, a milled aluminium frame]
-    note: 'Not punching, which shears without chips. Not etching, which removes material chemically.'
+    note: 'Not punching, which shears without chips. Not etching, which removes material chemically. Not grinding, whose abrasive grains have no defined edge.'
     editorial_note: Only turning has BAFU datasets; milling and drilling have none.
     broader: [f0003]
     names:
@@ -142,12 +142,13 @@ concepts:
     source: DIN 8593-7:2003-09
     example: [the components of a populated circuit board, a wire soldered to a switch, a surface-mounted chip]
     note: 'Not welding, which melts the parts themselves. Includes surface-mount and through-hole mounting.'
+    editorial_note: The BAFU names are for mounting components on a board, which covers placing them as well as soldering.
     broader: [f0004]
     names:
       bafu: ['^mounting, (surface mount|through-hole) technology, ']
   f0018:
     label: welding
-    definition: Joining metal parts by melting or pressing them together at the joint, with or without a filler metal.
+    definition: Joining parts, usually of metal or thermoplastic, by melting or pressing them together at the joint, with or without a filler.
     source: DIN 8593-6:2003-09
     example: [a lamp's welded steel frame, a battery's welded tab, a welded steel bracket]
     note: 'Not soldering: in welding the parts themselves melt.'
@@ -193,17 +194,15 @@ concepts:
     source: DIN 8580:2022-12, main group 5
     example: [a zinc-plated steel screw, the copper plating in the holes of a circuit board, a nickel-plated connector]
     note: 'Not hot-dip galvanising, where the part is dipped in molten zinc. Not anodising, which grows an oxide from the part''s own metal.'
-    editorial_note: Whether BAFU's "Tin plating, pieces" is electrolytic was not checked.
+    editorial_note: BAFU's "Tin plating, pieces" may fit; whether it is electrolytic was not checked, so no pattern is given.
     broader: [f0005]
-    names:
-      bafu: ['^tin plating, pieces$']
   f0024:
     label: anodising
     definition: Growing a thicker oxide layer on an aluminium part by electrolysis, often dyed for colour.
     source: https://www.wikidata.org/wiki/Q567502
     example: [an anodised aluminium laptop casing, a coloured aluminium button]
     note: 'Not electroplating, which deposits another metal. Not painting.'
-    editorial_note: Placed under coating here; whether DIN 8580 puts it under coating or changing material properties was not checked.
+    editorial_note: Placed under coating, as surface-technology texts list it among coating processes. But the oxide grows from the part's own metal, which does not fit coating's definition here and fits main group 6, which DIN 8580 describes as including chemical reactions. Which group the standard uses was not checked in the standard itself.
     broader: [f0005]
     names:
       bafu: ['^anodising, aluminium sheet$']
@@ -213,6 +212,7 @@ concepts:
     source: DIN 8580:2022-12, main group 6
     example: [a hardened steel screw, an annealed copper wire, a tempered spring]
     note: 'Not coating. Not the heat a forming or moulding process uses on its way.'
+    editorial_note: The BAFU names are the heat treatment steps of impact extrusion, a narrower route than the screws and wires in the examples.
     broader: [f0006]
     names:
       bafu: ['^heat treatment, (cold|hot) impact extrusion, ']

@@ -20,6 +20,8 @@ Wikidata, PMDco, EMMO and BAFU, so that a part can later be linked to how it was
 - The BAFU name patterns are in `names`, like those of the materials and components, so `just rdf`
   checks that each one matches a live name in BAFU:2025 v2 and BAFU:2026 v1. They are proposals
   too.
+- Once a release has published the scheme, its ids follow the same rule as every other id: review
+  can deprecate a concept, but not delete or renumber it.
 
 ## Which processes, and why
 
@@ -59,15 +61,15 @@ Of the 25 processes:
 | Target | Processes with a link | Of which exact | Missing |
 | --- | --- | --- | --- |
 | Wikidata | 23 | 16 | changing material properties, screwing |
-| PMDco v3.1.2 | 23 | 12 | coil winding, anodising |
+| PMDco v3.1.2 | 23 | 13 | coil winding, anodising |
 | EMMO (served file, version 1.0.3) | 22 | 19 | wire drawing, coil winding, anodising |
-| BAFU activity names | 12 | (patterns, not ids) | the six main groups, bending, coil winding, punching, etching, adhesive bonding, screwing, painting |
+| BAFU activity names | 11 | (patterns, not ids) | the six main groups, bending, coil winding, punching, etching, adhesive bonding, screwing, painting, electroplating |
 
 | Id | Process | Wikidata | PMDco | EMMO | BAFU name pattern |
 | --- | --- | --- | --- | --- | --- |
-| f0001 | primary shaping | close Q1651044 | exact primary shaping | exact ArchetypeManufacturing | none |
+| f0001 | primary shaping | related Q1651044 | exact primary shaping | exact ArchetypeManufacturing | none |
 | f0002 | forming | exact Q1363994 | exact forming | exact ReshapeManufacturing | none |
-| f0003 | separating | close Q2451515 | exact separating | exact SeparateManufacturing | none |
+| f0003 | separating | related Q2451515 | exact separating | exact SeparateManufacturing | none |
 | f0004 | joining | exact Q1480529 | exact joining | exact JoinManufacturing | none |
 | f0005 | coating | close Q54834134 | exact coating | exact CoatingManufacturing | none |
 | f0006 | changing material properties | none | exact changing properties of material | exact MaterialTreatment | none |
@@ -79,7 +81,7 @@ Of the 25 processes:
 | f0012 | bending | exact Q196117 | exact forming by bending | exact Bending | none |
 | f0013 | coil winding | close Q25377580 | none | none | none |
 | f0014 | punching | exact Q11750728 | broad dividing | broad ShearCutting | none |
-| f0015 | machining | close Q192047 | close machining geometrically defined | exact Machining | `^turning,` |
+| f0015 | machining | broad Q192047 | exact machining geometrically defined | exact DefinedEdgeCutting | `^turning,` |
 | f0016 | etching | close Q2368605 | broad removing | broad Ablation | none |
 | f0017 | soldering | exact Q211387, narrow Q67131697 | exact joining by soldering | exact Soldering | `^mounting, (surface mount\|through-hole) technology,` |
 | f0018 | welding | exact Q131172 | exact joining by welding | exact Welding | `^welding, (arc\|gas),` |
@@ -87,8 +89,8 @@ Of the 25 processes:
 | f0020 | screwing | none | broad pressing on - in | exact Screwing | none |
 | f0021 | painting | close Q3374341 | broad coating from the liquid state | exact Painting | none |
 | f0022 | powder coating | exact Q445063 | broad coating from the granular or powdery state | exact PowderCoating | `^powder coating, (aluminium sheet\|steel)$` |
-| f0023 | electroplating | exact Q3503392 | broad coating from the ionized state | exact Electroplating | `^tin plating, pieces$` |
-| f0024 | anodising | exact Q567502 | none | none | `^anodising, aluminium sheet$` |
+| f0023 | electroplating | exact Q3503392 | broad coating from the ionized state | exact Electroplating | none |
+| f0024 | anodising | exact Q831962, broad Q567502 | none | none | `^anodising, aluminium sheet$` |
 | f0025 | heat treatment | exact Q1458918 | exact heat treatment | exact HeatTreatment | `^heat treatment, (cold\|hot) impact extrusion,` |
 
 The patterns in the table drop the trailing space some of them end with; the YAML has them exactly.
@@ -98,8 +100,9 @@ What the gaps show:
 
 - **Wikidata** has an item for most single processes. Its items for the DIN 8580 main groups are
   mixed: the item linked to German "Urformen" is described in English as a shaping process that
-  removes material, and the item for "Trennen" is labelled "metal cutting". Changing material
-  properties and screwing have no item.
+  removes material, and the item for "Trennen" is labelled "metal cutting". These two are
+  `relatedMatch` until the items are fixed. No item was found for changing material properties or
+  for screwing.
 - **PMDco** follows DIN 8580 closely at the group level, but below that it has few single
   processes, so most links are broad.
 - **EMMO** has the most single processes, but some classes sit in two places (extrusion under
@@ -135,7 +138,7 @@ content to the repository.
 
 ## From part to process: an illustration, not a mapping
 
-The spike behind this pilot found no open source that says which process made which part. A rule
+A search of Wikidata and of open CAD datasets found no open source that says which process made which part. A rule
 on a part's component or material class could propose one. The table below shows what such a rule
 might say for the classes in the five teardowns. **Each row is an assumption that needs a human
 rater.** It is not a mapping set, and nothing reads it.
@@ -159,8 +162,11 @@ rater.** It is not a mapping set, and nothing reads it.
 
 ## Next steps
 
-- A person reviews the 69 proposed links and the 12 patterns. The review page's crosswalk mode
+- A person reviews the 70 proposed links and the 11 patterns. The review page's crosswalk mode
   covers only ORDS and CIRPASS-2 so far, so this review is by hand.
+- Before an EMMO link can be promoted into `mappings`, add an `emmo` prefix to the build and pin an
+  EMMO release as a source: the build rejects a prefix it does not know.
+- Check in DIN 8580 itself where anodising belongs (coating or changing material properties).
 - Decide the classes that have no process yet (cold heading, glass shaping, rubber moulding,
   die casting).
 - Rate the illustrative table on the weighed parts, with a second rater, before any rule uses it.

@@ -10,13 +10,13 @@
 #  PMDco and EMMO, before review
 #license: https://creativecommons.org/publicdomain/zero/1.0/
 subject_id	subject_label	predicate_id	object_id	object_label	comment	mapping_justification	mapping_date
-processes:f0001	primary shaping	skos:closeMatch	wd:Q1651044	shaping process	German sitelink is Urformen, but the English description says it includes material removal.	semapv:LLMBasedMatching	2026-12-03
+processes:f0001	primary shaping	skos:relatedMatch	wd:Q1651044	shaping process	The item mixes two meanings: its only sitelink is German Urformen, but its English label and description are shaping in general, with material removal. Related until the item is fixed.	semapv:LLMBasedMatching	2026-12-03
 processes:f0001	primary shaping	skos:exactMatch	pmdco:PMD_0000899	primary shaping		semapv:LLMBasedMatching	2026-12-03
 processes:f0001	primary shaping	skos:exactMatch	emmo:EMMO_e9244742_c185_4c50_b455_c57654852582	ArchetypeManufacturing		semapv:LLMBasedMatching	2026-12-03
 processes:f0002	forming	skos:exactMatch	wd:Q1363994	forming process		semapv:LLMBasedMatching	2026-12-03
 processes:f0002	forming	skos:exactMatch	pmdco:PMD_0000646	forming		semapv:LLMBasedMatching	2026-12-03
 processes:f0002	forming	skos:exactMatch	emmo:EMMO_2b4783a6_36ad_48c8_8f5d_fe7c05ad298b	ReshapeManufacturing		semapv:LLMBasedMatching	2026-12-03
-processes:f0003	separating	skos:closeMatch	wd:Q2451515	metal cutting	German sitelink is Trennen (Fertigungstechnik); the English label says metal cutting.	semapv:LLMBasedMatching	2026-12-03
+processes:f0003	separating	skos:relatedMatch	wd:Q2451515	metal cutting	The item mixes two meanings: its German sitelink is Trennen (Fertigungstechnik), the main group, but its English label is metal cutting, a narrower process. Related until the item is fixed.	semapv:LLMBasedMatching	2026-12-03
 processes:f0003	separating	skos:exactMatch	pmdco:PMD_0000927	separating		semapv:LLMBasedMatching	2026-12-03
 processes:f0003	separating	skos:exactMatch	emmo:EMMO_90589553_5625_4074_8f0d_0532fd7eb42b	SeparateManufacturing		semapv:LLMBasedMatching	2026-12-03
 processes:f0004	joining	skos:exactMatch	wd:Q1480529	joining		semapv:LLMBasedMatching	2026-12-03
@@ -48,9 +48,9 @@ processes:f0013	coil winding	skos:closeMatch	wd:Q25377580	coil-winding technolog
 processes:f0014	punching	skos:exactMatch	wd:Q11750728	punching		semapv:LLMBasedMatching	2026-12-03
 processes:f0014	punching	skos:broadMatch	pmdco:PMD_0000614	dividing		semapv:LLMBasedMatching	2026-12-03
 processes:f0014	punching	skos:broadMatch	emmo:EMMO_1d6b63d5_9938_483c_ad62_a09ac34153c9	ShearCutting		semapv:LLMBasedMatching	2026-12-03
-processes:f0015	machining	skos:closeMatch	wd:Q192047	machining	The item may include grinding, which has no defined cutting edge.	semapv:LLMBasedMatching	2026-12-03
-processes:f0015	machining	skos:closeMatch	pmdco:PMD_0000822	machining geometrically defined		semapv:LLMBasedMatching	2026-12-03
-processes:f0015	machining	skos:exactMatch	emmo:EMMO_bfce8136_8f58_4ea5_ab3a_1734170c5d92	Machining		semapv:LLMBasedMatching	2026-12-03
+processes:f0015	machining	skos:broadMatch	wd:Q192047	machining	The item is German Zerspanen, which also includes grinding, cutting without a defined edge.	semapv:LLMBasedMatching	2026-12-03
+processes:f0015	machining	skos:exactMatch	pmdco:PMD_0000822	machining geometrically defined		semapv:LLMBasedMatching	2026-12-03
+processes:f0015	machining	skos:exactMatch	emmo:EMMO_8679c7d3_fd5d_49ba_bc1f_1bb820a1f73f	DefinedEdgeCutting	EMMO's Machining is a subclass of this class, with milling, drilling, sawing and planing below it.	semapv:LLMBasedMatching	2026-12-03
 processes:f0016	etching	skos:closeMatch	wd:Q2368605	etching	The item is etching in microfabrication; circuit-board etching is the same principle at a coarser scale.	semapv:LLMBasedMatching	2026-12-03
 processes:f0016	etching	skos:broadMatch	pmdco:PMD_0000914	removing		semapv:LLMBasedMatching	2026-12-03
 processes:f0016	etching	skos:broadMatch	emmo:EMMO_1a2cbca8_3d3b_4e2c_9a71_e39273937786	Ablation		semapv:LLMBasedMatching	2026-12-03
@@ -75,7 +75,8 @@ processes:f0022	powder coating	skos:exactMatch	emmo:EMMO_658b8bca_203a_49a6_920b
 processes:f0023	electroplating	skos:exactMatch	wd:Q3503392	electroplating		semapv:LLMBasedMatching	2026-12-03
 processes:f0023	electroplating	skos:broadMatch	pmdco:PMD_0000571	coating from the ionized state		semapv:LLMBasedMatching	2026-12-03
 processes:f0023	electroplating	skos:exactMatch	emmo:EMMO_30e3edb5_0977_4b9b_9aed_5a4d16c1c07c	Electroplating		semapv:LLMBasedMatching	2026-12-03
-processes:f0024	anodising	skos:exactMatch	wd:Q567502	anodizing		semapv:LLMBasedMatching	2026-12-03
+processes:f0024	anodising	skos:exactMatch	wd:Q831962	eloxalation	Electrolytic oxidation of aluminium, a subclass of Q567502.	semapv:LLMBasedMatching	2026-12-03
+processes:f0024	anodising	skos:broadMatch	wd:Q567502	anodizing	Anodising of any metal; the concept is aluminium.	semapv:LLMBasedMatching	2026-12-03
 processes:f0025	heat treatment	skos:exactMatch	wd:Q1458918	heat treatment		semapv:LLMBasedMatching	2026-12-03
 processes:f0025	heat treatment	skos:exactMatch	pmdco:PMD_0000779	heat treatment		semapv:LLMBasedMatching	2026-12-03
 processes:f0025	heat treatment	skos:exactMatch	emmo:EMMO_dacfc7dc_5ddb_4f67_986b_dcd01d649d60	HeatTreatment		semapv:LLMBasedMatching	2026-12-03
