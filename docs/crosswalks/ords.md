@@ -59,7 +59,7 @@ all `no_match` dispositions.
 uv run --locked python -m r9lab_vocabulary.ords --sssom > ords-v0.3-eee.draft.sssom.tsv
 ```
 
-The pinned `sssom-py` 0.4.22 validates this TSV. A TSV-to-TSV conversion
+`sssom-py` 0.4.22 validated this TSV. A TSV-to-TSV conversion
 preserved all 20 proposals, including the relation and source version.
 Use the TSV for SSSOM exchange. The default RDF conversion drops the target
 type and codelist source, so a production RDF representation still needs
