@@ -29,7 +29,9 @@ graph:
 | [Manufacturing processes](vocabulary/processes.yaml) | 25 | A draft: the six DIN 8580 main groups and 19 processes the parts of five teardowns need ([pilot notes](docs/process-pilot.md)) |
 
 A scheme marked `status: draft` has not been reviewed. The build marks it and its concepts
-`bibo:status` draft, where the others are accepted.
+`bibo:status` draft, where the others are accepted, and the label tables give its status. A
+draft concept's id still follows the id rules below once a release has published it: review
+can deprecate it, but not delete or renumber it.
 
 Each concept maps (`skos:exactMatch`, `closeMatch`, `broadMatch`, `narrowMatch`,
 `relatedMatch`) to the CPC 2.1 subclasses on [vocab.sentier.dev](https://vocab.sentier.dev),
@@ -113,7 +115,7 @@ tag is gone: deprecate a concept with `replaced_by`, never delete it.
   with sssom-py. Mappings from or to a deprecated concept are left out; the SKOS graph keeps
   them. The file has no `mapping_date` column, because the YAML records no date per mapping.
   A UNU-KEY row is an SSSOM 1.0 literal mapping, with the code in `object_label` and no `object_id`.
-- `dist/labels.json` and `dist/labels.md`: per scheme, each non-deprecated concept by id with
+- `dist/labels.json` and `dist/labels.md`: per scheme, its status (`draft` or `accepted`) and each non-deprecated concept by id with
   its IRI, label, label path from its top concept, definition, and the keys of the pilot
   classes it falls under (`pilot`), plus the keys of every concept below it (`pilot_any`). A model prompt can quote them. `labels.json` also carries
   each scope note and example; the editorial note stays out. Evaluation answers are not kept

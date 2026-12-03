@@ -326,7 +326,9 @@ def _pilot_keys(schemes: dict[str, Scheme]) -> tuple[dict[tuple[str, str], set[s
 
 
 def labels(schemes: dict[str, Scheme]) -> list[dict[str, Any]]:
-    """Per scheme, each live concept by id: IRI, label, path, definition, scope note, examples, pilot keys.
+    """Per scheme, its status and each live concept by id: IRI, label, path, definition, note, examples, pilot keys.
+
+    The status is the scheme's `bibo:status`, `draft` or `accepted`.
 
     The editorial note and the hidden labels stay out: one is for curators, the other holds misspellings.
 
@@ -366,7 +368,8 @@ def labels(schemes: dict[str, Scheme]) -> list[dict[str, Any]]:
                     "pilot_any": sorted(set().union(*(pilot[d] for d in below))),
                 }
             )
-        out.append({"slug": slug, "title": s.meta["title"], "iri": s.iri, "concepts": concepts})
+        status = str(_status(s)).rsplit("/", 1)[-1]
+        out.append({"slug": slug, "title": s.meta["title"], "iri": s.iri, "status": status, "concepts": concepts})
     return out
 
 
@@ -380,7 +383,10 @@ def write_labels(schemes: dict[str, Scheme], version: str, out: Path) -> list[Pa
     )
     lines = [f"# R9lab vocabulary labels {version}"]
     for s in data:
-        lines += ["", f"## {s['title']}", "", "| id | label | path | definition | pilot |", "|---|---|---|---|---|"]
+        lines += ["", f"## {s['title']}"]
+        if s["status"] == DRAFT_STATUS:
+            lines += ["", "Status: draft, not reviewed."]
+        lines += ["", "| id | label | path | definition | pilot |", "|---|---|---|---|---|"]
         for c in s["concepts"]:
             cells = (c["id"], c["label"], " > ".join(c["path"]), c["definition"] or "", ", ".join(c["pilot"]))
             lines.append("| " + " | ".join(v.replace("|", "\\|").replace("\n", " ") for v in cells) + " |")
