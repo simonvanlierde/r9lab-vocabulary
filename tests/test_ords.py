@@ -99,9 +99,11 @@ def test_docking_stations_need_evidence_for_ords_rollup(products: set[str]):
         ("p0035", [("36", "exact")]),
         ("p0036", [("4", "exact")]),
         ("p0037", [("25", "broad")]),
+        ("p0016", [("19", "close")]),
+        ("p0022", [("33", "close")]),
     ],
 )
-def test_repair_data_types_have_their_ords_category(products: set[str], product: str, expected: list[tuple[str, str]]):
+def test_repair_data_links_have_their_ords_category(products: set[str], product: str, expected: list[tuple[str, str]]):
     review, errors = ords.read_review(ROOT / ords.TABLE, products, ords.category_codes())
 
     assert errors == []

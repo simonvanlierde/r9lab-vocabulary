@@ -47,8 +47,12 @@ Use the [blind crosswalk review](../review-protocol.md#review-a-draft-crosswalk)
 Review the close matches, the boundary between ORDS 9 and 39 for hair
 dryers, and the foot-file and docking-station proposals. Also review the
 four types added for repair data (ORDS 4, 25, 34 and 36) and the desk phone
-and remote control links. Providers file many landline phones under ORDS 28,
-so the desk phone link needs item evidence too. The CSV preserves
+and remote control links. Notes about where providers file items, and the
+record counts in the product notes, come from the
+[ORDS v0.3 EEE export](https://github.com/openrepair/data/tree/d1b2ab5a7b05c96645f5d4afec7951fc912639e1)
+with data to the end of July 2026 (416,282 records). In that export most
+landline phones sit under ORDS 28, so the desk phone link to 19 stays close
+and needs item evidence. The CSV preserves
 relation grades and unresolved categories for review. It stays separate from
 the vocabulary's production RDF and SSSOM exports.
 

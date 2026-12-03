@@ -2,7 +2,7 @@ product_category_id,r9lab_product_id,relation,review_note
 1,,no_match,No climate-control type.
 2,p0014,broad,Adapters include laptop chargers alongside other chargers and batteries.
 3,,no_match,Product use determines this group. The luminaire type spans other uses.
-4,p0036,exact,Same whole desktop computer. Its parts keep their own types.
+4,p0036,exact,Same whole desktop computer. Providers file all-in-ones here too. Its parts keep their own types.
 5,,no_match,No camera type.
 6,,no_match,No camera type.
 7,p0029,broad,The ORDS scope includes fan heaters.
@@ -19,7 +19,7 @@ product_category_id,r9lab_product_id,relation,review_note
 17,,no_match,No type for larger household equipment such as lawnmowers.
 18,,no_match,This catch-all category needs item-level evidence.
 19,p0015,broad,ORDS includes other handheld telecommunications devices.
-19,p0016,broad,The ORDS notes name other telecommunications devices. Some providers file landline phones under 28 instead.
+19,p0016,close,ORDS scopes this group to hand-held devices. Providers file most landline phones under 28.
 20,,no_match,No powered instrument type.
 21,,no_match,No paper shredder type.
 22,p0009,close,PC docks overlap with this category. Phone-only docks need item evidence.
