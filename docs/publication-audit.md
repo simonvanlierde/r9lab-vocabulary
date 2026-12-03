@@ -4,7 +4,8 @@
 
 The 2026-11-27 audit used Turtle built by `just rdf` from commit `45be82a`.
 The baseline had four schemes and 128 concepts. The consolidated rerun on
-2026-11-28 kept four schemes and had 161 concepts.
+2026-11-28 kept four schemes and had 161 concepts. Release 0.1.0 has 162; the
+VocPub and FAIR results below were not rerun on it.
 
 | Check | Before | After |
 | --- | --- | --- |
