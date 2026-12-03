@@ -210,6 +210,10 @@ suggests never goes there. It goes in a separate SSSOM file under `suggestions/`
 tool's own justification (such as `semapv:LLMBasedMatching`), which the build does not read. A
 person promotes a suggestion by checking it and copying it into `mappings:`.
 
+The 0.1.0 crosswalks do not meet this rule yet. Software drafted their entries and the
+maintainer merged them without checking each one, but the SSSOM file still labels every row
+`semapv:ManualMappingCuration`. The [changelog](CHANGELOG.md) says what was checked.
+
 ### Add a version of a name list
 
 A source whose id is `<family>-<version>` is one version of a name list, such as

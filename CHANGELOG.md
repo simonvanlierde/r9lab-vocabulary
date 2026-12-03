@@ -14,9 +14,9 @@ mappings and the product types may still change.
 
 The mappings are not validated. Software proposed them and the maintainer merged them. Each
 outside code and id is checked against a pinned copy of its source, but no mapping has been
-checked against item records or by a second person. Of the 100 rows in
-`mappings/r9lab-tags.sssom.tsv`, 68 have no human verdict, and the other 32 have the verdict of one
-rater.
+checked against item records or by a second person. None of the 411 crosswalk rows has a
+verdict of its own. Of the 100 rows in `mappings/r9lab-tags.sssom.tsv`, 32 carry one rater's
+agreement in `reviewer_id`; the other 68 are proposals, 3 of them with only an "unsure" verdict.
 
 ### Added
 
