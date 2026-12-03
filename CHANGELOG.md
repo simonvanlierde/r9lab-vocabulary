@@ -7,32 +7,32 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-03
+
+The first release. The schemes are experimental: concept ids are stable from here on, but labels,
+mappings and the product types may still change.
+
+The mappings are not validated. Software proposed them and the maintainer merged them. CPC 2.1
+and PMDco ids are checked against pinned copies of their sources, UNU-KEY and WEEE codes against
+fixed code lists, and CPV codes for their shape only. `just wikidata` checks the Wikidata items
+live; the build does not run it. No mapping has been checked against item records or by a second
+person. None of the 411 crosswalk rows has a verdict of its own. Of the 100 rows in
+`mappings/r9lab-tags.sssom.tsv`, 32 carry one rater's agreement in `reviewer_id`; the other 68
+are proposals, 3 of them with only an "unsure" verdict.
+
 ### Added
 
-- Validate the ORDS and CIRPASS-2 review tables with `just crosswalk-check`. The DPP proposal includes a SHACL-checked exchange example.
-- Run `just pyst-replay` to check candidate staging, activation and rollback against two disposable local PyST snapshots.
-- Review drafts for the ORDS and CIRPASS-2 crosswalks, PyST tag publication and the vocabulary toolkit, with [UNU-KEY and BAFU source checks](docs/crosswalks/source-checks.md).
-- Four SKOS concept schemes: 59 material classes under Ashby's six families, 59 component classes, 33 product types, and the eleven coarse material classes of a pilot study as a collection. Concept ids are stable: a concept that goes away is deprecated with `replaced_by`, never deleted. Misspellings that records use are hidden labels (`skos:hiddenLabel`), found by search but never shown. See [What is in it](README.md#what-is-in-it).
-- Typed crosswalks from each concept to CPC 2.1, PMDco v3.1.2, Wikidata and EU CPV codes, and from product types to WEEE Directive categories and applicable UNU-KEY v1 and v2 codes ([ADR 0007](docs/decisions/0007-outside-codes-without-iris.md)). Materials and components also carry patterns for BAFU activity names, checked against BAFU:2025 v2 and BAFU:2026 v1.
-- Every concept in use has a definition with its source, examples and a scope note; the README lists the [sorting rules](README.md#sort-a-part) the notes follow.
-- Each GitHub release carries the SKOS graph as Turtle and JSON-LD, every mapping as SSSOM, the vocabulary's SHACL shapes, and `labels.json` and `labels.md`, each concept's text and pilot keys for model prompts. See [Usage](README.md#usage).
-- Each scheme and the vocabulary as a whole carry who made them, when, and which release they are, with a version IRI such as `https://w3id.org/r9lab/vocabulary/0.1.0/materials/` ([ADR 0004](docs/decisions/0004-versioned-iris-and-scheme-dates.md)).
-- Each concept and collection names the scheme that defines it (`rdfs:isDefinedBy`), creators are typed `schema:Person` with their names, and sources are also given as schema.org citations. The SHACL shapes check that a collection is never also a concept or a scheme. The citation metadata describes the tag mapping and its review log.
-- `mappings/r9lab-tags.sssom.tsv` maps the R9lab material and keyword tags, typos included, to concepts. A tag's id carries the field it was typed in, so "pc" as a material and as a product keyword can map apart ([ADR 0008](docs/decisions/0008-tag-ids-carry-their-field.md)). It is built from a [review log](docs/decisions/0005-mapping-review-log.md) of machine proposals and raters' verdicts, by `just curate`.
-- `just review` serves a page for rating the tag mappings one blind card at a time, following the [review protocol](docs/review-protocol.md). Each rater signs in with their own link, and `just review-stack` runs the page in Docker for a proxy of your choice to serve.
-- `just rdf` and `just check` refuse a broken vocabulary before anything is written: an unknown link, a cycle, a duplicate label or notation, a code missing from the pinned source files, a mapping to a deprecated concept, or a concept in use without its texts.
+- Four SKOS concept schemes: 59 material classes under Ashby's six families, 59 component classes, 33 product types, and the eleven coarse material classes of a pilot study as a collection. A concept that goes away is deprecated with `replaced_by`, never deleted. Misspellings that records use are hidden labels (`skos:hiddenLabel`), found by search but never shown. See [What is in it](README.md#what-is-in-it).
+- Typed crosswalks, 411 in all, from each concept to CPC 2.1, PMDco v3.1.2, Wikidata and EU CPV codes, and from product types to WEEE Directive categories and UNU-KEY v1 and v2 codes ([ADR 0007](docs/decisions/0007-outside-codes-without-iris.md)). A product type that one UNU-KEY or WEEE category cannot cover, such as the luminaire, has no link to it. Materials and components also carry patterns for BAFU activity names, checked against BAFU:2025 v2 and BAFU:2026 v1.
+- Every concept has a definition with its source, examples and a scope note. The README lists the [sorting rules](README.md#sort-a-part) the notes follow.
+- Each GitHub release carries the SKOS graph as Turtle and JSON-LD, every crosswalk as SSSOM, the vocabulary's SHACL shapes, the tag mappings, and `labels.json` and `labels.md`, each concept's text and pilot keys for model prompts. See [Usage](README.md#usage).
+- Each scheme and the vocabulary as a whole say who made them, when, and which release they are, with a version IRI such as `https://w3id.org/r9lab/vocabulary/0.1.0/materials/` ([ADR 0004](docs/decisions/0004-versioned-iris-and-scheme-dates.md)). Each concept names the scheme that defines it (`rdfs:isDefinedBy`).
+- `mappings/r9lab-tags.sssom.tsv` maps the R9lab material and keyword tags, typos included, to concepts. A tag's id carries the field it was typed in, so "pc" as a material and as a product keyword can map apart ([ADR 0008](docs/decisions/0008-tag-ids-carry-their-field.md)). `just curate` builds it from a [review log](docs/decisions/0005-mapping-review-log.md) of proposals and raters' verdicts. Machine proposals carry the SEMAPV justification `semapv:AgentBasedMatching`, and both SSSOM files pass `sssom validate` with sssom-py 0.4.23.
+- `just review` serves a page for rating the tag mappings one blind card at a time, following the [review protocol](docs/review-protocol.md). Each rater signs in with their own link. `just review-stack` runs the page in Docker.
+- `just rdf` and `just check` refuse a broken vocabulary before anything is written: an unknown link, a cycle, a duplicate label or notation, a code missing from the pinned source files, a mapping to a deprecated concept, or a concept without its texts.
 - `just pyst-round-trip` loads the built graph into a throwaway [PyST](https://github.com/cauldron/py-semantic-taxonomy) in Docker and fails on any scheme or concept statement that does not come back.
 - `just names` prints what each BAFU pattern matches, `just wikidata` lists each Wikidata link beside the item's current label, and `just diff <tag>` lists what changed since a release and fails when a concept id was deleted.
+- Draft crosswalks to the Open Repair Data Standard and the CIRPASS-2 product passport, with [UNU-KEY and BAFU source checks](docs/crosswalks/source-checks.md). They are proposals for review and are not part of the release files. `just crosswalk-check` validates them.
 
-### Fixed
-
-- Leave UNU-KEY links out where one key cannot cover the product type. This affects the radio in v2 and the luminaire in both editions.
-- Omit the WEEE category for luminaires because the category depends on the item's dimensions.
-- Mark docking stations as a close ORDS match for PC accessories and reject competing exact matches. The ORDS checker accepts root products without a parent.
-- Preserve multiline notes when reading SSSOM tables. Crosswalk checkers report output failures as I/O errors.
-- Run draft crosswalk checks through `just check` and `just crosswalk-check`. RDF builds use the release vocabulary inputs.
-- Review positive ORDS and CIRPASS-2 proposals on the blind review page. Each crosswalk keeps its own verdict log.
-- Check the full PyST snapshot and verify field-qualified lookup again before activating it.
-- Correct the graphics-card CPC link and leave item-dependent WEEE and router reporting codes unassigned.
-
-[Unreleased]: https://github.com/simonvanlierde/r9lab-vocabulary/commits/HEAD
+[Unreleased]: https://github.com/simonvanlierde/r9lab-vocabulary/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/simonvanlierde/r9lab-vocabulary/releases/tag/v0.1.0

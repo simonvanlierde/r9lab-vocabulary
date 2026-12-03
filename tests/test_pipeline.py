@@ -4,8 +4,10 @@ from __future__ import annotations
 
 import io
 import json
+import re
 import sqlite3
 import tarfile
+import tomllib
 import zipfile
 from datetime import date
 from pathlib import Path
@@ -13,7 +15,7 @@ from typing import TYPE_CHECKING, Never
 
 import pytest
 import rdflib
-from rdflib import DCTERMS
+from rdflib import DCTERMS, OWL
 
 from r9lab_vocabulary import _bafu_cache, pipeline, scheme
 
@@ -51,6 +53,48 @@ def test_rdf_writes_the_vocabulary(monkeypatch: pytest.MonkeyPatch, tmp_path: Pa
     assert (tmp_path / "r9lab.shacl.ttl").read_bytes() == Path("shapes/r9lab.shacl.ttl").read_bytes()
     header = (tmp_path / "name-matches.csv").read_text(encoding="utf-8").splitlines()[0]
     assert header == "concept,label,source,pattern,matches"
+
+
+def release_assets() -> list[str]:
+    """The files release.yml attaches to a GitHub release, as repo paths."""
+    text = Path(".github/workflows/release.yml").read_text(encoding="utf-8")
+    block = re.search(r"ASSETS: >-\n(( +)\S.*\n(?:\2\S.*\n)*)", text)
+    assert block, "release.yml has no ASSETS block"
+    return block[1].split()
+
+
+def sssom_version(path: Path) -> str | None:
+    lines = path.read_text(encoding="utf-8").splitlines()
+    return next((line.split(": ", 1)[1] for line in lines if line.startswith("#mapping_set_version: ")), None)
+
+
+# rdflib's JSON-LD parser builds a ConjunctiveGraph internally whatever the caller passes.
+@pytest.mark.filterwarnings("ignore:ConjunctiveGraph is deprecated:DeprecationWarning")
+def test_rdf_writes_every_release_asset_at_the_project_version(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, stub_sources: Callable[..., None]
+):
+    stub_sources()
+    monkeypatch.setenv("SOURCE_DATE_EPOCH", "1767225600")
+    assert pipeline.main(["rdf", "--out", str(tmp_path)]) == 0
+    project = tomllib.loads(Path("pyproject.toml").read_text(encoding="utf-8"))["project"]["version"]
+    built = [tmp_path / Path(a).name for a in release_assets() if a.startswith("dist/")]
+    assert [p.name for p in built if not p.is_file()] == []
+    for path in built:
+        match path.suffix:
+            case ".ttl" | ".jsonld":
+                assert len(rdflib.Graph().parse(path)) > 0, path.name
+            case ".json":
+                assert json.loads(path.read_text(encoding="utf-8"))["version"] == project
+            case ".tsv":
+                assert sssom_version(path) == project
+            case _:
+                assert path.read_text(encoding="utf-8").strip(), path.name
+    g = rdflib.Graph().parse(tmp_path / "r9lab-vocabulary.ttl")
+    assert g.value(rdflib.URIRef(scheme.BASE), OWL.versionInfo) == rdflib.Literal(project)
+    # The tag file is committed, not built: `just curate` writes its header.
+    tags = [a for a in release_assets() if not a.startswith("dist/")]
+    assert tags == ["mappings/r9lab-tags.sssom.tsv"]
+    assert sssom_version(Path(tags[0])) == project
 
 
 def test_commit_date_takes_source_date_epoch_first(monkeypatch: pytest.MonkeyPatch):

@@ -40,7 +40,9 @@ well in review and carry comments; the build adds the inverse links (`narrower`,
 
 ### Consequences
 
-* Good: every outside id in a release has been checked against a named version of its source.
+* Good: every CPC and PMDco id in a release has been checked against a named version of its
+  source, and every UNU-KEY and WEEE code against a fixed list. CPV codes are checked for their
+  shape only, and Wikidata items live by `just wikidata`.
 * Good: PyST, sensebank and the app read the same built files.
 * Bad: nobody can edit the vocabulary in a SKOS editor and round-trip it; edits go through the YAML.
 * Bad: until the w3id redirect is registered, the concept IRIs do not resolve.

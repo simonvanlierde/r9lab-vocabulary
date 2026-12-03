@@ -35,9 +35,10 @@ each mapping in one file, so they hold one verdict, and its accept rewrites the 
 * Good: a verdict never overwrites a proposal or another rater's verdict, so agreement between
   raters and acceptance per proposer can be counted from the files.
 * Good: with no reviews, the built file is byte-identical to the hand-made one it replaces.
-* Bad: sssom-py 0.4.22 reads `reviewer_agreement` and `review_date` but drops the
-  `review_seconds` extension, and its schema does not yet list `semapv:AgentBasedMatching`, so
-  `sssom validate` reports every machine row. The log's own rules run in `just check` instead.
+* Bad: sssom-py reads `reviewer_agreement` and `review_date` but drops the `review_seconds`
+  extension. The log's own rules run in `just check`. `semapv:AgentBasedMatching` is in SEMAPV
+  from its 2026-06-02 release; sssom-py 0.4.22 rejected it and 0.4.23 accepts it, so
+  `just sssom-validate` checks the published tag file too.
 * Bad: the published file is generated, so a hand edit to it fails `just check`.
 * Bad: a rejection takes the tag out of the published file, so `just check` fails until the tag
   gets a new proposal. The old proposal's verdicts stay in the log, unused, with a warning.

@@ -51,6 +51,8 @@ in the name (`re.search`).
 `sssom:NoTermFound`. Each tag's `subject_id` is `r9lab-tag:`, the field it was typed in, and the
 URL-encoded tag (`r9lab-tag:material/pc%2Babs`, under `https://w3id.org/r9lab/vocabulary/tags/`), so
 "pc" as a material and as a product keyword are two tags ([ADR 0008](docs/decisions/0008-tag-ids-carry-their-field.md)).
+A tag id is the tag text, so a tag the lab respells gets a new id: the promise that ids stay
+stable covers concept ids only.
 A tag that could be one of several concepts, such as "rubber", maps with `broadMatch` to the concept
 over all of them. A tag whose concept depends on the record, such as "fan blades", maps to
 `sssom:NoTermFound` until each record is sorted; [the tag proposals](docs/tag-concept-proposals.md)
@@ -109,6 +111,8 @@ tag is gone: deprecate a concept with `replaced_by`, never delete it.
   with sssom-py. Mappings from or to a deprecated concept are left out; the SKOS graph keeps
   them. The file has no `mapping_date` column, because the YAML records no date per mapping.
   A UNU-KEY row is an SSSOM 1.0 literal mapping, with the code in `object_label` and no `object_id`.
+  This file names the curator in `author_id`; the tag file names its raters in `reviewer_id`
+  instead, so the two files have different columns.
 - `dist/labels.json` and `dist/labels.md`: per scheme, each non-deprecated concept by id with
   its IRI, label, label path from its top concept, definition, and the keys of the pilot
   classes it falls under (`pilot`), plus the keys of every concept below it (`pilot_any`). A model prompt can quote them. `labels.json` also carries
@@ -205,6 +209,10 @@ Every entry under `mappings:` is curated by a person, and the SSSOM file says so
 suggests never goes there. It goes in a separate SSSOM file under `suggestions/`, with the
 tool's own justification (such as `semapv:LLMBasedMatching`), which the build does not read. A
 person promotes a suggestion by checking it and copying it into `mappings:`.
+
+The 0.1.0 crosswalks do not meet this rule yet. Software drafted their entries and the
+maintainer merged them without checking each one, but the SSSOM file still labels every row
+`semapv:ManualMappingCuration`. The [changelog](CHANGELOG.md) says what was checked.
 
 ### Add a version of a name list
 

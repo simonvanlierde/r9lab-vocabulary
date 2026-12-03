@@ -46,6 +46,16 @@ jobs:
           enable-cache: false
           version: "0.13.6"
       - run: uv sync --locked
+      # The version IRIs, both SSSOM headers and labels.json carry pyproject's version, not the tag.
+      - name: refuse a tag that is not the project version
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |-
+          project=$(uv version --short)
+          if [ "v$project" != "$TAG" ]; then
+            echo "pyproject.toml says $project but the tag is $TAG: bump the version and run just curate first" >&2
+            exit 1
+          fi
       - run: uv run r9lab-vocabulary fetch
       - run: uv run r9lab-vocabulary build
       - run: uv run r9lab-vocabulary rdf
@@ -54,7 +64,7 @@ jobs:
         env:
           TAG: ${{ github.ref_name }}
           GH_TOKEN: ${{ github.token }}
-          # The README's "Use the vocabulary" names these files.
+          # The README's "Usage" section names these files.
           ASSETS: >-
             dist/r9lab-vocabulary.ttl dist/r9lab-vocabulary.jsonld dist/r9lab-vocabulary.sssom.tsv
             dist/r9lab.shacl.ttl dist/labels.json dist/labels.md mappings/r9lab-tags.sssom.tsv

@@ -14,6 +14,16 @@
   ],
   "codeRepository": "https://github.com/simonvanlierde/r9lab-vocabulary",
   "issueTracker": "https://github.com/simonvanlierde/r9lab-vocabulary/issues",
+  "keywords": [
+    "SKOS",
+    "controlled vocabulary",
+    "SSSOM",
+    "linked data",
+    "life cycle assessment",
+    "e-waste",
+    "repair",
+    "materials"
+  ],
   "license": ["https://spdx.org/licenses/Apache-2.0"],
   "programmingLanguage": "Python"
 }
