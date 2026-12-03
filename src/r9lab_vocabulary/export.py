@@ -21,6 +21,7 @@ from r9lab_vocabulary.scheme import (
     BASE,
     CC0,
     CODE_LISTS,
+    DRAFT_STATUS,
     PREFIXES,
     RELATIONS,
     SOURCE,
@@ -45,6 +46,8 @@ TITLE = "R9lab reference vocabulary"
 BIBO = Namespace("http://purl.org/ontology/bibo/")
 # PyST accepts only draft, accepted and rejected; deprecation is owl:deprecated, so a deprecated concept stays accepted.
 ACCEPTED = URIRef("http://purl.org/ontology/bibo/status/accepted")
+# A scheme with `status: draft` has not been reviewed; it and its concepts carry this instead.
+DRAFT = URIRef("http://purl.org/ontology/bibo/status/draft")
 LIST = "@list"  # the JSON-LD array whose order is its meaning
 UNU_KEY_COMMENT = (
     "The UNU-KEY the product type falls under, from the E-waste Statistics Guidelines. The datatype names the "
@@ -141,7 +144,7 @@ def _add_scheme(g: Graph, scheme: Scheme, schemes: dict[str, Scheme], about: Abo
     s = URIRef(scheme.iri)
     g.add((s, RDF.type, SKOS.ConceptScheme))
     g.add((s, SKOS.prefLabel, Literal(scheme.meta["title"], lang=LANG)))
-    g.add((s, BIBO.status, ACCEPTED))
+    g.add((s, BIBO.status, _status(scheme)))
     g.add((s, DCTERMS.license, CC0))
     if about.landing:
         g.add((s, PROV.wasDerivedFrom, URIRef(about.landing)))
@@ -166,6 +169,10 @@ def _add_scheme(g: Graph, scheme: Scheme, schemes: dict[str, Scheme], about: Abo
             _add_mapping(g, node, relation, prefix, local, schemes)
 
 
+def _status(scheme: Scheme) -> URIRef:
+    return DRAFT if scheme.meta.get("status") == DRAFT_STATUS else ACCEPTED
+
+
 def _add_mapping(g: Graph, node: URIRef, relation: str, prefix: str, local: str, schemes: dict[str, Scheme]) -> None:
     if prefix in CODE_LISTS:
         datatype = URIRef(TERMS + CODE_LISTS[prefix][0])
@@ -180,7 +187,7 @@ def _add_concept(g: Graph, node: URIRef, c: dict[str, Any], scheme: Scheme) -> N
     g.add((node, RDF.type, SDO.DefinedTerm))
     g.add((node, SKOS.inScheme, s))
     g.add((node, RDFS.isDefinedBy, s))
-    g.add((node, BIBO.status, ACCEPTED))
+    g.add((node, BIBO.status, _status(scheme)))
     g.add((node, SKOS.prefLabel, Literal(c["label"], lang=LANG)))
     _add_concept_text(g, node, c)
     if (notation := c.get("notation")) is not None:
@@ -319,7 +326,9 @@ def _pilot_keys(schemes: dict[str, Scheme]) -> tuple[dict[tuple[str, str], set[s
 
 
 def labels(schemes: dict[str, Scheme]) -> list[dict[str, Any]]:
-    """Per scheme, each live concept by id: IRI, label, path, definition, scope note, examples, pilot keys.
+    """Per scheme, its status and each live concept by id: IRI, label, path, definition, note, examples, pilot keys.
+
+    The status is the scheme's `bibo:status`, `draft` or `accepted`.
 
     The editorial note and the hidden labels stay out: one is for curators, the other holds misspellings.
 
@@ -359,7 +368,8 @@ def labels(schemes: dict[str, Scheme]) -> list[dict[str, Any]]:
                     "pilot_any": sorted(set().union(*(pilot[d] for d in below))),
                 }
             )
-        out.append({"slug": slug, "title": s.meta["title"], "iri": s.iri, "concepts": concepts})
+        status = str(_status(s)).rsplit("/", 1)[-1]
+        out.append({"slug": slug, "title": s.meta["title"], "iri": s.iri, "status": status, "concepts": concepts})
     return out
 
 
@@ -373,7 +383,10 @@ def write_labels(schemes: dict[str, Scheme], version: str, out: Path) -> list[Pa
     )
     lines = [f"# R9lab vocabulary labels {version}"]
     for s in data:
-        lines += ["", f"## {s['title']}", "", "| id | label | path | definition | pilot |", "|---|---|---|---|---|"]
+        lines += ["", f"## {s['title']}"]
+        if s["status"] == DRAFT_STATUS:
+            lines += ["", "Status: draft, not reviewed."]
+        lines += ["", "| id | label | path | definition | pilot |", "|---|---|---|---|---|"]
         for c in s["concepts"]:
             cells = (c["id"], c["label"], " > ".join(c["path"]), c["definition"] or "", ", ".join(c["pilot"]))
             lines.append("| " + " | ".join(v.replace("|", "\\|").replace("\n", " ") for v in cells) + " |")

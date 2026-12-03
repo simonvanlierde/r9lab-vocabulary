@@ -19,6 +19,7 @@ import yaml
 
 from r9lab_vocabulary.scheme import (
     CODE_LISTS,
+    DRAFT_STATUS,
     FIXED_CODES,
     PREFIXES,
     RELATIONS,
@@ -44,8 +45,9 @@ REQUIRED_TEXTS = ("definition", "example", "note")
 ID = re.compile(r"^[a-z][0-9]{2,4}$")
 # A version path segment (`0.1.0`) starts with a digit, so it never collides with a scheme slug.
 SLUG = re.compile(r"^[a-z]")
-# Path segments under the base that the tag IRIs and the vocabulary's own terms already use.
-RESERVED_SLUGS = {"tags", "terms"}
+# Path segments under the base that other IRIs already use: the tags, the vocabulary's own terms,
+# the suggested mapping sets and the PyST publication (ADR 0009).
+RESERVED_SLUGS = {"tags", "terms", "suggestions", "pyst"}
 # Outside codes checked for their shape only, as no source pins their list: (pattern, what it is).
 CODE_SHAPES = {"cpv": (re.compile(r"^[0-9]{8}$"), "an 8-digit CPV code")}
 LITERAL_RELATION = "broad"
@@ -75,6 +77,8 @@ def _validate_scheme(scheme: Scheme, schemes: dict[str, Scheme], versions: Mappi
         for field in ("title", "description")
         if not _is_text(scheme.meta.get(field))
     ]
+    if scheme.meta.get("status", DRAFT_STATUS) != DRAFT_STATUS:
+        errors.append(f"{scheme.slug}: status can only be draft; leave it out for a reviewed scheme")
     created = scheme.meta.get("created")
     if created is not None and (not isinstance(created, date) or isinstance(created, datetime)):
         errors.append(f"{scheme.slug}: created must be a date (YYYY-MM-DD, unquoted), not {created!r}")

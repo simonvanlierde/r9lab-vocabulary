@@ -14,6 +14,8 @@ the identifiers, except where a concept's own label is the common name of the th
 | The six material families as the top of the material axis | Ashby, *Materials Selection in Mechanical Design*, 5th ed., 2017, section 2.2, Fig. 2.1, ISBN 9780081005996 | Cited, not copied | `vocabulary/materials.yaml` |
 | CPC 2.1 subclass codes and IRIs | UN Statistics Division; IRIs as served by [vocab.sentier.dev](https://vocab.sentier.dev) | UN terms of use | `cpc:` mappings |
 | PMDco term IRIs | [materialdigital/core-ontology](https://github.com/materialdigital/core-ontology) v3.1.2 | CC BY 4.0 | `pmdco:` mappings |
+| The six main groups of manufacturing processes, and the process groups of DIN 8588, DIN 8589-0 and DIN 8593 | DIN 8580:2022-12 and the parts named in each definition | Cited by number, not copied | `vocabulary/processes.yaml` |
+| EMMO class IRIs | [EMMO](https://github.com/emmo-repo/EMMO), the file served at `https://emmo-repo.github.io/emmo.ttl` (version 1.0.3) | CC BY 4.0 | `suggestions/processes.sssom.tsv` |
 | Wikidata item ids | [Wikidata](https://www.wikidata.org) | CC0 1.0 | `wd:` mappings |
 | CPV code IRIs, padded from the codes R9lab stores | European Commission, [Common Procurement Vocabulary](http://data.europa.eu/cpv/cpv) | EU legal data, free reuse; codes only | `cpv:` mappings |
 | WEEE categories 1-6, as fragments on the directive's ELI; product type categories use the UNU-KEY to EU-6 concordance | Directive 2012/19/EU, Annex III; Baldé et al., *The Global E-waste Monitor 2017*, Annexes, UNU, ITU and ISWA, 2017, checked against Table 2 of the 2026 E-waste Statistics Guidelines | EU legal text, free reuse; codes only | `weee6:` mappings |

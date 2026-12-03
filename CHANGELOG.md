@@ -9,6 +9,8 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- A draft fifth scheme of 25 manufacturing processes: the six DIN 8580 main groups and 19 processes that the parts of five teardowns need, with BAFU activity-name patterns for 11. Suggested links to Wikidata, PMDco and EMMO are in `suggestions/processes.sssom.tsv`, unreviewed. See the [pilot notes](docs/process-pilot.md).
+- A scheme can carry `status: draft`; it and its concepts are then published with `bibo:status` draft instead of accepted.
 - Validate the ORDS and CIRPASS-2 review tables with `just crosswalk-check`. The DPP proposal includes a SHACL-checked exchange example.
 - Run `just pyst-replay` to check candidate staging, activation and rollback against two disposable local PyST snapshots.
 - Review drafts for the ORDS and CIRPASS-2 crosswalks, PyST tag publication and the vocabulary toolkit, with [UNU-KEY and BAFU source checks](docs/crosswalks/source-checks.md).
