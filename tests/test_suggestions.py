@@ -34,10 +34,25 @@ def test_suggestions_are_unreviewed_proposals_on_live_process_concepts(schemes: 
         seen.add((r["subject_id"], r["object_id"]))
 
 
-def test_every_suggested_target_has_one_provenance_row():
+def test_suggestion_prefixes_expand_as_the_build_does(schemes: Schemes):
+    curie_map = checks.read_sssom(SSSOM)[0]["curie_map"]
+    assert curie_map["processes"] == schemes["processes"].iri
+    for prefix in curie_map.keys() & scheme.PREFIXES.keys():
+        assert curie_map[prefix] == scheme.PREFIXES[prefix], prefix
+
+
+def test_no_suggestion_is_a_mapping_yet(schemes: Schemes):
+    # A person promotes a suggestion into `mappings`; until then the draft scheme has none.
+    assert not [cid for cid, c in schemes["processes"].concepts.items() if c.get("mappings")]
+
+
+def test_every_suggested_target_has_one_provenance_row_with_the_label_seen():
     with PROVENANCE.open(encoding="utf-8", newline="") as f:
-        provenance = [r["object_id"] for r in csv.DictReader(f) if r["fetched_url"] and r["fetched_date"]]
-    assert sorted(provenance) == sorted({r["object_id"] for r in _rows()})
+        provenance = [r for r in csv.DictReader(f) if r["fetched_url"] and r["fetched_date"]]
+    rows = _rows()
+    assert sorted(p["object_id"] for p in provenance) == sorted({r["object_id"] for r in rows})
+    seen = {p["object_id"]: p["label_seen"] for p in provenance}
+    assert [r["object_id"] for r in rows if r["object_label"] != seen[r["object_id"]]] == []
 
 
 def test_suggested_pmdco_ids_are_in_the_pinned_pmdco():
