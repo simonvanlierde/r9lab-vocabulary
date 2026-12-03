@@ -118,6 +118,11 @@ tag is gone: deprecate a concept with `replaced_by`, never delete it.
   classes it falls under (`pilot`), plus the keys of every concept below it (`pilot_any`). A model prompt can quote them. `labels.json` also carries
   each scope note and example; the editorial note stays out. Evaluation answers are not kept
   in this repository.
+- `dist/site/`: one Turtle file and one HTML page per IRI, at the IRI's path after
+  `https://w3id.org/r9lab/vocabulary/` (`materials/m0002.ttl`, `materials/m0002.html`; a scheme
+  is `materials/index`, the vocabulary `index`). It is not published yet:
+  [ADR 0010](docs/decisions/0010-resolve-vocabulary-iris.md) proposes a host and a redirect
+  that picks the file by the request's `Accept` header.
 
 The shapes require an English `prefLabel` and an `inScheme` on every concept, IRIs as mapping
 targets, a replacement in use for a deprecated concept, and the release metadata above on every

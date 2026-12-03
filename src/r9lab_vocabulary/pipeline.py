@@ -40,7 +40,7 @@ import sourceledger
 import yaml
 from sourceledger import Source
 
-from r9lab_vocabulary import _bafu_cache, checks, export, scheme
+from r9lab_vocabulary import _bafu_cache, checks, export, scheme, site
 from r9lab_vocabulary._bafu_cache import NAME_COLUMNS
 
 if TYPE_CHECKING:
@@ -251,7 +251,7 @@ def citation(path: Path = CITATION) -> tuple[dict[str, str], str | None]:
 
 
 def rdf(out: Path) -> int:
-    """Check the vocabulary against itself and the pinned sources, then write it and its SHACL shapes to `out`."""
+    """Check the vocabulary and its codes in the pinned sources, then write it, its shapes and `site/` to `out`."""
     schemes = scheme.load(VOCABULARY)
     try:
         known = known_codes()
@@ -289,6 +289,9 @@ def rdf(out: Path) -> int:
         export.write_sssom(schemes, about, out),
         *export.write_labels(schemes, about.version, out),
     ]
+    # One page and one Turtle file per IRI, a few hundred files: list the folder, not each file.
+    site.write(export.to_graph(schemes, about), out / "site")
+    paths.append(out / "site")
     sys.stdout.writelines(f"{path}\n" for path in paths)
     return 0
 
