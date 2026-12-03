@@ -361,3 +361,13 @@ def test_two_builds_write_the_same_bytes_whatever_the_hash_seed(tmp_path: Path):
         subprocess.run([sys.executable, "-c", BUILD, ROOT / "vocabulary", out], env=env, check=True)  # noqa: S603
     for name in ("r9lab-vocabulary.ttl", "r9lab-vocabulary.jsonld"):
         assert (tmp_path / "1" / name).read_bytes() == (tmp_path / "2" / name).read_bytes(), name
+
+
+def test_a_draft_scheme_and_its_concepts_are_draft_and_the_rest_accepted(schemes: Schemes):
+    g = export.to_graph(schemes, export.About("test"))
+    for s in schemes.values():
+        want = export.DRAFT if s.meta.get("status") == "draft" else export.ACCEPTED
+        nodes = [URIRef(s.iri)] + [URIRef(s.iri + cid) for cid in s.concepts]
+        assert {o for n in nodes for o in g.objects(n, export.BIBO.status)} == {want}, s.slug
+    assert schemes["processes"].meta["status"] == "draft"
+    assert schemes["materials"].meta.get("status") is None

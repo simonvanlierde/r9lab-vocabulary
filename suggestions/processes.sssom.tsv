@@ -1,0 +1,81 @@
+#curie_map:
+#  emmo: https://w3id.org/emmo#
+#  pmdco: https://w3id.org/pmd/co/
+#  processes: https://w3id.org/r9lab/vocabulary/processes/
+#  semapv: https://w3id.org/semapv/vocab/
+#  skos: http://www.w3.org/2004/02/skos/core#
+#  wd: http://www.wikidata.org/entity/
+#mapping_set_id: https://w3id.org/r9lab/vocabulary/suggestions/processes.sssom.tsv
+#mapping_set_title: Suggested links from the pilot manufacturing processes to Wikidata,
+#  PMDco and EMMO, before review
+#license: https://creativecommons.org/publicdomain/zero/1.0/
+subject_id	subject_label	predicate_id	object_id	object_label	comment	mapping_justification	mapping_date
+processes:f0001	primary shaping	skos:closeMatch	wd:Q1651044	shaping process	German sitelink is Urformen, but the English description says it includes material removal.	semapv:LLMBasedMatching	2026-12-03
+processes:f0001	primary shaping	skos:exactMatch	pmdco:PMD_0000899	primary shaping		semapv:LLMBasedMatching	2026-12-03
+processes:f0001	primary shaping	skos:exactMatch	emmo:EMMO_e9244742_c185_4c50_b455_c57654852582	ArchetypeManufacturing		semapv:LLMBasedMatching	2026-12-03
+processes:f0002	forming	skos:exactMatch	wd:Q1363994	forming process		semapv:LLMBasedMatching	2026-12-03
+processes:f0002	forming	skos:exactMatch	pmdco:PMD_0000646	forming		semapv:LLMBasedMatching	2026-12-03
+processes:f0002	forming	skos:exactMatch	emmo:EMMO_2b4783a6_36ad_48c8_8f5d_fe7c05ad298b	ReshapeManufacturing		semapv:LLMBasedMatching	2026-12-03
+processes:f0003	separating	skos:closeMatch	wd:Q2451515	metal cutting	German sitelink is Trennen (Fertigungstechnik); the English label says metal cutting.	semapv:LLMBasedMatching	2026-12-03
+processes:f0003	separating	skos:exactMatch	pmdco:PMD_0000927	separating		semapv:LLMBasedMatching	2026-12-03
+processes:f0003	separating	skos:exactMatch	emmo:EMMO_90589553_5625_4074_8f0d_0532fd7eb42b	SeparateManufacturing		semapv:LLMBasedMatching	2026-12-03
+processes:f0004	joining	skos:exactMatch	wd:Q1480529	joining		semapv:LLMBasedMatching	2026-12-03
+processes:f0004	joining	skos:exactMatch	pmdco:PMD_0000806	joining		semapv:LLMBasedMatching	2026-12-03
+processes:f0004	joining	skos:exactMatch	emmo:EMMO_6ab555fd_5803_4f03_82e8_127c01aabfea	JoinManufacturing		semapv:LLMBasedMatching	2026-12-03
+processes:f0005	coating	skos:closeMatch	wd:Q54834134	coating	The item is any applying of a layer, not only the manufacturing group.	semapv:LLMBasedMatching	2026-12-03
+processes:f0005	coating	skos:exactMatch	pmdco:PMD_0000563	coating		semapv:LLMBasedMatching	2026-12-03
+processes:f0005	coating	skos:exactMatch	emmo:EMMO_92028373_3a43_4b80_9a69_caca22df3918	CoatingManufacturing		semapv:LLMBasedMatching	2026-12-03
+processes:f0006	changing material properties	skos:exactMatch	pmdco:PMD_0000550	changing properties of material		semapv:LLMBasedMatching	2026-12-03
+processes:f0006	changing material properties	skos:exactMatch	emmo:EMMO_fc859d37_408d_44b6_b345_a0ea0b65121e	MaterialTreatment		semapv:LLMBasedMatching	2026-12-03
+processes:f0007	injection moulding	skos:exactMatch	wd:Q260606	injection molding		semapv:LLMBasedMatching	2026-12-03
+processes:f0007	injection moulding	skos:exactMatch	pmdco:PMD_0200002	injection molding		semapv:LLMBasedMatching	2026-12-03
+processes:f0007	injection moulding	skos:exactMatch	emmo:EMMO_4d5053a7_273e_495b_8098_5aa5c0f3f925	InjectionMolding		semapv:LLMBasedMatching	2026-12-03
+processes:f0008	plastic extrusion	skos:exactMatch	wd:Q2738101	Plastics extrusion		semapv:LLMBasedMatching	2026-12-03
+processes:f0008	plastic extrusion	skos:closeMatch	pmdco:PMD_0200004	extrusion	PMDco's extrusion sits under primary shaping from the plastic state, so it is plastic extrusion.	semapv:LLMBasedMatching	2026-12-03
+processes:f0008	plastic extrusion	skos:broadMatch	emmo:EMMO_c9a2307d_51d0_426b_ae2f_85f5a44934e0	Extrusion	EMMO's extrusion also sits under forming, so it covers metal too.	semapv:LLMBasedMatching	2026-12-03
+processes:f0009	rolling	skos:exactMatch	wd:Q452648	rolling		semapv:LLMBasedMatching	2026-12-03
+processes:f0009	rolling	skos:broadMatch	pmdco:PMD_0000650	forming under compressive conditions		semapv:LLMBasedMatching	2026-12-03
+processes:f0009	rolling	skos:exactMatch	emmo:EMMO_91c2db4b_83e2_4c36_aadf_453acc72e6d2	Rolling		semapv:LLMBasedMatching	2026-12-03
+processes:f0010	wire drawing	skos:exactMatch	wd:Q686261	wire drawing		semapv:LLMBasedMatching	2026-12-03
+processes:f0010	wire drawing	skos:broadMatch	pmdco:PMD_0000649	forming under compressive and tensile conditions		semapv:LLMBasedMatching	2026-12-03
+processes:f0011	deep drawing	skos:exactMatch	wd:Q1068711	deep drawing		semapv:LLMBasedMatching	2026-12-03
+processes:f0011	deep drawing	skos:broadMatch	pmdco:PMD_0000649	forming under compressive and tensile conditions		semapv:LLMBasedMatching	2026-12-03
+processes:f0011	deep drawing	skos:exactMatch	emmo:EMMO_ecf78412_f0ca_4368_9078_559ffe8935d3	DeepDrawing		semapv:LLMBasedMatching	2026-12-03
+processes:f0012	bending	skos:exactMatch	wd:Q196117	bending		semapv:LLMBasedMatching	2026-12-03
+processes:f0012	bending	skos:exactMatch	pmdco:PMD_0000647	forming by bending		semapv:LLMBasedMatching	2026-12-03
+processes:f0012	bending	skos:exactMatch	emmo:EMMO_68ee441e_c89e_4391_93c3_e68fef59fe14	Bending		semapv:LLMBasedMatching	2026-12-03
+processes:f0013	coil winding	skos:closeMatch	wd:Q25377580	coil-winding technology	The item is the technology of making coils, wider than the winding step.	semapv:LLMBasedMatching	2026-12-03
+processes:f0014	punching	skos:exactMatch	wd:Q11750728	punching		semapv:LLMBasedMatching	2026-12-03
+processes:f0014	punching	skos:broadMatch	pmdco:PMD_0000614	dividing		semapv:LLMBasedMatching	2026-12-03
+processes:f0014	punching	skos:broadMatch	emmo:EMMO_1d6b63d5_9938_483c_ad62_a09ac34153c9	ShearCutting		semapv:LLMBasedMatching	2026-12-03
+processes:f0015	machining	skos:closeMatch	wd:Q192047	machining	The item may include grinding, which has no defined cutting edge.	semapv:LLMBasedMatching	2026-12-03
+processes:f0015	machining	skos:closeMatch	pmdco:PMD_0000822	machining geometrically defined		semapv:LLMBasedMatching	2026-12-03
+processes:f0015	machining	skos:exactMatch	emmo:EMMO_bfce8136_8f58_4ea5_ab3a_1734170c5d92	Machining		semapv:LLMBasedMatching	2026-12-03
+processes:f0016	etching	skos:closeMatch	wd:Q2368605	etching	The item is etching in microfabrication; circuit-board etching is the same principle at a coarser scale.	semapv:LLMBasedMatching	2026-12-03
+processes:f0016	etching	skos:broadMatch	pmdco:PMD_0000914	removing		semapv:LLMBasedMatching	2026-12-03
+processes:f0016	etching	skos:broadMatch	emmo:EMMO_1a2cbca8_3d3b_4e2c_9a71_e39273937786	Ablation		semapv:LLMBasedMatching	2026-12-03
+processes:f0017	soldering	skos:exactMatch	wd:Q211387	soldering or brazing	The item covers soldering and brazing, as the concept does.	semapv:LLMBasedMatching	2026-12-03
+processes:f0017	soldering	skos:narrowMatch	wd:Q67131697	soldering	Soft soldering, the kind electronics use.	semapv:LLMBasedMatching	2026-12-03
+processes:f0017	soldering	skos:exactMatch	pmdco:PMD_0000809	joining by soldering		semapv:LLMBasedMatching	2026-12-03
+processes:f0017	soldering	skos:exactMatch	emmo:EMMO_c790c7ff_2d10_4336_94ad_4f4e173109a9	Soldering		semapv:LLMBasedMatching	2026-12-03
+processes:f0018	welding	skos:exactMatch	wd:Q131172	welding		semapv:LLMBasedMatching	2026-12-03
+processes:f0018	welding	skos:exactMatch	pmdco:PMD_0000810	joining by welding		semapv:LLMBasedMatching	2026-12-03
+processes:f0018	welding	skos:exactMatch	emmo:EMMO_06c415dc_ba26_407d_b596_283bd4d9a66f	Welding		semapv:LLMBasedMatching	2026-12-03
+processes:f0019	adhesive bonding	skos:exactMatch	wd:Q352525	adhesive bonding		semapv:LLMBasedMatching	2026-12-03
+processes:f0019	adhesive bonding	skos:exactMatch	pmdco:PMD_0000662	glueing		semapv:LLMBasedMatching	2026-12-03
+processes:f0019	adhesive bonding	skos:exactMatch	emmo:EMMO_ecc10f05_b301_4dcf_8c84_b6f511117234	Gluing		semapv:LLMBasedMatching	2026-12-03
+processes:f0020	screwing	skos:broadMatch	pmdco:PMD_0000895	pressing on - in	Pressing on and in, which DIN 8593-3 puts screwing under.	semapv:LLMBasedMatching	2026-12-03
+processes:f0020	screwing	skos:exactMatch	emmo:EMMO_410b5956_a06d_4370_b7df_b1bd2126fb4b	Screwing		semapv:LLMBasedMatching	2026-12-03
+processes:f0021	painting	skos:closeMatch	wd:Q3374341	painting	The item's German label is Malen, which is the art sense; its English description fits.	semapv:LLMBasedMatching	2026-12-03
+processes:f0021	painting	skos:broadMatch	pmdco:PMD_0000572	coating from the liquid state		semapv:LLMBasedMatching	2026-12-03
+processes:f0021	painting	skos:exactMatch	emmo:EMMO_96c38f8d_fabd_41dc_abda_d15419eb897d	Painting		semapv:LLMBasedMatching	2026-12-03
+processes:f0022	powder coating	skos:exactMatch	wd:Q445063	powder coating		semapv:LLMBasedMatching	2026-12-03
+processes:f0022	powder coating	skos:broadMatch	pmdco:PMD_0000570	coating from the granular or powdery state		semapv:LLMBasedMatching	2026-12-03
+processes:f0022	powder coating	skos:exactMatch	emmo:EMMO_658b8bca_203a_49a6_920b_96b5baf5e199	PowderCoating		semapv:LLMBasedMatching	2026-12-03
+processes:f0023	electroplating	skos:exactMatch	wd:Q3503392	electroplating		semapv:LLMBasedMatching	2026-12-03
+processes:f0023	electroplating	skos:broadMatch	pmdco:PMD_0000571	coating from the ionized state		semapv:LLMBasedMatching	2026-12-03
+processes:f0023	electroplating	skos:exactMatch	emmo:EMMO_30e3edb5_0977_4b9b_9aed_5a4d16c1c07c	Electroplating		semapv:LLMBasedMatching	2026-12-03
+processes:f0024	anodising	skos:exactMatch	wd:Q567502	anodizing		semapv:LLMBasedMatching	2026-12-03
+processes:f0025	heat treatment	skos:exactMatch	wd:Q1458918	heat treatment		semapv:LLMBasedMatching	2026-12-03
+processes:f0025	heat treatment	skos:exactMatch	pmdco:PMD_0000779	heat treatment		semapv:LLMBasedMatching	2026-12-03
+processes:f0025	heat treatment	skos:exactMatch	emmo:EMMO_dacfc7dc_5ddb_4f67_986b_dcd01d649d60	HeatTreatment		semapv:LLMBasedMatching	2026-12-03

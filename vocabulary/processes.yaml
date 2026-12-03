@@ -1,0 +1,218 @@
+# Manufacturing processes, a pilot: the six main groups of DIN 8580:2022-12 as top concepts, and
+# under them the processes the parts of five pilot teardowns need. `status: draft` marks every
+# concept bibo:status draft until a person has reviewed the scheme. docs/process-pilot.md lists
+# the pilot parts behind each process. Links to Wikidata, PMDco and EMMO are proposals in
+# suggestions/processes.sssom.tsv, which the build does not read, so no concept has `mappings`.
+# `names` holds BAFU activity-name patterns as in materials.yaml.
+scheme:
+  slug: processes
+  id_letter: f
+  title: R9lab manufacturing processes (pilot)
+  created: 2026-12-03
+  status: draft
+  description: >
+    A draft list of 25 manufacturing processes, under the six main groups of DIN 8580, chosen
+    for the parts of five pilot teardowns, with candidate BAFU activity names. Not reviewed yet.
+concepts:
+  f0001:
+    label: primary shaping
+    definition: Making a solid part with a defined shape from material that had no fixed shape, such as a melt, a powder or a granulate.
+    source: DIN 8580:2022-12, main group 1
+    example: [moulding a plastic housing, casting a metal part, extruding a cable sheath]
+    note: 'Not forming: forming reshapes a part that is already solid.'
+  f0002:
+    label: forming
+    definition: Changing the shape of a solid part by plastic deformation, while its mass stays the same.
+    source: DIN 8580:2022-12, main group 2
+    example: [rolling a sheet, drawing a wire, bending a bracket]
+    note: 'Not separating, which removes material. Not primary shaping, which starts from shapeless material.'
+  f0003:
+    label: separating
+    definition: Changing the shape of a part by removing material or cutting it apart.
+    source: DIN 8580:2022-12, main group 3
+    example: [punching a hole, turning a shaft, etching copper off a board]
+    note: 'Not disassembly at end of life: separating here makes a part. Not forming, which keeps all the material.'
+  f0004:
+    label: joining
+    definition: Connecting two or more parts, or a part and a shapeless material, so that they stay together.
+    source: DIN 8580:2022-12, main group 4
+    example: [soldering a chip to a board, welding a steel frame, gluing a phone screen, driving a screw]
+    note: 'Not coating: a coating covers a surface, it does not hold two parts together.'
+  f0005:
+    label: coating
+    definition: Putting a layer of shapeless material onto the surface of a part so that it sticks there.
+    source: DIN 8580:2022-12, main group 5
+    example: [painting a housing, powder coating a frame, zinc plating a screw]
+    note: 'Not joining, which holds parts together. Not changing material properties, which changes the part''s own material.'
+  f0006:
+    label: changing material properties
+    definition: Changing the properties of the material a part is made of, such as its hardness, without making it a different shape on purpose.
+    source: DIN 8580:2022-12, main group 6
+    example: [hardening a steel screw, annealing copper wire]
+    note: 'Not coating, which adds a layer of another material.'
+  f0007:
+    label: injection moulding
+    definition: Primary shaping in which molten plastic is pressed into a closed mould, where it cools to the shape of the cavity.
+    source: DIN 8580:2022-12, main group 1
+    example: [a mouse top cover, a laptop keyboard frame, a hair-dryer casing, a phone's plastic frame]
+    note: 'Not die casting, which fills a mould with molten metal. Not plastic extrusion, which makes an endless profile through an open die.'
+    broader: [f0001]
+    names:
+      bafu: ['^injection moulding$']
+  f0008:
+    label: plastic extrusion
+    definition: Primary shaping in which molten plastic is pushed continuously through a die to make a profile, a film, a pipe or a cable sheath.
+    source: DIN 8580:2022-12, main group 1
+    example: [the insulation of a power cord, the sheath of a wire harness, a plastic film]
+    note: 'Not injection moulding, which fills a closed mould. Not metal extrusion, which is forming.'
+    editorial_note: BAFU has no cable-insulation step; its film and pipe extrusion are the nearest names.
+    broader: [f0001]
+    names:
+      bafu: ['^extrusion, plastic (film|pipes)$']
+  f0009:
+    label: rolling
+    definition: Forming in which metal passes between turning rolls that make it thinner or give it a profile.
+    source: DIN 8580:2022-12, main group 2
+    example: [the steel sheet of a back plate, the aluminium sheet of a laptop casing, a steel section bar]
+    note: 'Not bending, which changes a sheet''s shape without making it thinner. Usually made before the part itself, as sheet or bar.'
+    broader: [f0002]
+    names:
+      bafu: ['^(sheet|hot|section bar) rolling, ']
+  f0010:
+    label: wire drawing
+    definition: Forming in which a metal rod or wire is pulled through a die to make it thinner.
+    source: DIN 8580:2022-12, main group 2
+    example: [the copper conductors of a cable, the wire of a heating coil, the steel wire a screw is made from]
+    note: 'Not plastic extrusion: the insulation round the wire is extruded. Not coil winding, which shapes finished wire into a coil.'
+    broader: [f0002]
+    names:
+      bafu: ['^wire drawing, (copper|steel)$']
+  f0011:
+    label: deep drawing
+    definition: Forming in which a punch presses a flat metal sheet into a die to make a hollow shape such as a cup or a tray.
+    source: DIN 8580:2022-12, main group 2
+    example: [a steel back plate with raised edges, a metal fan casing, a battery can]
+    note: 'Not bending, which folds a sheet along straight lines. Not rolling, which makes the sheet.'
+    broader: [f0002]
+    names:
+      bafu: ['^deep drawing, steel']
+  f0012:
+    label: bending
+    definition: Forming in which a sheet, wire or tube is bent along a line or a curve.
+    source: DIN 8580:2022-12, main group 2
+    example: [a steel bracket, a lamp's bent steel frame, a metal mounting bar]
+    note: 'Not deep drawing, which stretches the sheet into a hollow shape. Not coil winding, which bends wire round and round into a coil.'
+    broader: [f0002]
+  f0013:
+    label: coil winding
+    definition: Winding wire, usually enamelled copper, round a core or former to make a coil for a motor, a transformer, an inductor or a heating element.
+    source: https://www.wikidata.org/wiki/Q25377580
+    example: [a motor stator winding, a hair-dryer heating coil, a loudspeaker voice coil, a transformer winding]
+    note: 'Not wire drawing, which makes the wire. Not joining: the coil is one part, even when it is later fixed to its core.'
+    editorial_note: DIN 8580 has no group named for coil winding. It is placed under forming here because the wire is bent into shape; a reviewer may place it elsewhere.
+    broader: [f0002]
+  f0014:
+    label: punching
+    definition: Separating in which a punch shears a hole or an outline out of a sheet against a die.
+    source: DIN 8588, shearing
+    example: [the holes of a metal grate, a stamped steel bracket blank, a laptop shielding plate]
+    note: 'Not machining, which cuts with a tool that makes chips. Not bending: a stamped part is often punched and then bent, which are two processes.'
+    broader: [f0003]
+  f0015:
+    label: machining
+    definition: Separating in which a cutting tool with a defined edge removes material as chips, as in turning, milling and drilling.
+    source: DIN 8589-0
+    example: [a threaded steel pipe, a turned metal pin, a milled aluminium frame]
+    note: 'Not punching, which shears without chips. Not etching, which removes material chemically.'
+    editorial_note: Only turning has BAFU datasets; milling and drilling have none.
+    broader: [f0003]
+    names:
+      bafu: ['^turning, ']
+  f0016:
+    label: etching
+    definition: Separating in which a chemical removes the material that a mask leaves uncovered, such as the copper between the tracks of a printed circuit board.
+    source: https://www.wikidata.org/wiki/Q2368605
+    example: [the copper tracks of a circuit board, the tracks of a printed keyboard foil]
+    note: 'Not machining, which cuts with a tool. Making a circuit board also needs plating and soldering, which are their own processes.'
+    editorial_note: BAFU's only etching dataset is for solar glass, so no pattern is given.
+    broader: [f0003]
+  f0017:
+    label: soldering
+    definition: Joining metal parts with a molten filler metal, the solder, that melts at a lower temperature than the parts, as when electronic components are mounted on a board.
+    source: DIN 8593-7:2003-09
+    example: [the components of a populated circuit board, a wire soldered to a switch, a surface-mounted chip]
+    note: 'Not welding, which melts the parts themselves. Includes surface-mount and through-hole mounting.'
+    broader: [f0004]
+    names:
+      bafu: ['^mounting, (surface mount|through-hole) technology, ']
+  f0018:
+    label: welding
+    definition: Joining metal parts by melting or pressing them together at the joint, with or without a filler metal.
+    source: DIN 8593-6:2003-09
+    example: [a lamp's welded steel frame, a battery's welded tab, a welded steel bracket]
+    note: 'Not soldering: in welding the parts themselves melt.'
+    broader: [f0004]
+    names:
+      bafu: ['^welding, (arc|gas), ']
+  f0019:
+    label: adhesive bonding
+    definition: Joining parts with an adhesive that holds them together after it sets.
+    source: DIN 8593-8:2003-09
+    example: [a phone's glass screen, a phone's glass back panel, a laptop's copper foil, adhesive tape on a battery]
+    note: 'Not coating: an adhesive layer that holds nothing to anything is a coating.'
+    editorial_note: BAFU has adhesives as materials but no bonding step.
+    broader: [f0004]
+  f0020:
+    label: screwing
+    definition: Joining parts with a screw or a bolt, held by its thread.
+    source: DIN 8593-3:2003-09
+    example: [the screws of a mouse, a laptop's Torx screws, a lamp's M4 bolts]
+    note: 'Not making the screw: the screw itself is made by wire drawing, forming and heat treatment.'
+    editorial_note: BAFU has no screwing step.
+    broader: [f0004]
+  f0021:
+    label: painting
+    definition: Coating a part with a liquid paint or lacquer that dries or cures to a solid film.
+    source: DIN 8580:2022-12, main group 5
+    example: [a painted laptop lid, a lacquered metal housing]
+    note: 'Not powder coating, which applies a dry powder.'
+    editorial_note: BAFU's "Coating and curing, general manufacturing" may fit; its scope was not checked, so no pattern is given.
+    broader: [f0005]
+  f0022:
+    label: powder coating
+    definition: Coating a part with a dry powder, usually charged electrostatically, that melts into a film in an oven.
+    source: DIN 8580:2022-12, main group 5
+    example: [a lamp's powder-coated steel frame, a coated metal grate]
+    note: 'Not painting, which uses a liquid.'
+    broader: [f0005]
+    names:
+      bafu: ['^powder coating, (aluminium sheet|steel)$']
+  f0023:
+    label: electroplating
+    definition: Coating a metal part with a thin layer of another metal by electrolysis in a bath.
+    source: DIN 8580:2022-12, main group 5
+    example: [a zinc-plated steel screw, the copper plating in the holes of a circuit board, a nickel-plated connector]
+    note: 'Not hot-dip galvanising, where the part is dipped in molten zinc. Not anodising, which grows an oxide from the part''s own metal.'
+    editorial_note: Whether BAFU's "Tin plating, pieces" is electrolytic was not checked.
+    broader: [f0005]
+    names:
+      bafu: ['^tin plating, pieces$']
+  f0024:
+    label: anodising
+    definition: Growing a thicker oxide layer on an aluminium part by electrolysis, often dyed for colour.
+    source: https://www.wikidata.org/wiki/Q567502
+    example: [an anodised aluminium laptop casing, a coloured aluminium button]
+    note: 'Not electroplating, which deposits another metal. Not painting.'
+    editorial_note: Placed under coating here; whether DIN 8580 puts it under coating or changing material properties was not checked.
+    broader: [f0005]
+    names:
+      bafu: ['^anodising, aluminium sheet$']
+  f0025:
+    label: heat treatment
+    definition: Heating a part and cooling it in a set way to change its material, for example to harden, temper or anneal it.
+    source: DIN 8580:2022-12, main group 6
+    example: [a hardened steel screw, an annealed copper wire, a tempered spring]
+    note: 'Not coating. Not the heat a forming or moulding process uses on its way.'
+    broader: [f0006]
+    names:
+      bafu: ['^heat treatment, (cold|hot) impact extrusion, ']

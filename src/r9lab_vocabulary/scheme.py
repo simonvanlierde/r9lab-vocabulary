@@ -84,6 +84,8 @@ TEXT_FIELDS = {
     "hidden": SKOS.hiddenLabel,
 }
 MANY_TEXTS = {"example", "hidden"}
+# A scheme's `status` when nobody has reviewed it; a reviewed scheme has no `status`.
+DRAFT_STATUS = "draft"
 # Where the definition comes from: a URL, written as an IRI, or a citation.
 SOURCE = "source"
 # A match: (scheme slug, concept id, family, version, pattern, matched names).

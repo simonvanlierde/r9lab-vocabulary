@@ -17,7 +17,7 @@ Questions and bugs: see [CONTRIBUTING.md](.github/CONTRIBUTING.md).
 
 ## What is in it
 
-Four SKOS concept schemes, written by hand in [`vocabulary/`](vocabulary/) and built into one
+Five SKOS concept schemes, written by hand in [`vocabulary/`](vocabulary/) and built into one
 graph:
 
 | Scheme | Concepts | Scope |
@@ -26,6 +26,10 @@ graph:
 | [Component classes](vocabulary/components.yaml) | 59 | Batteries, circuit boards, electronic modules, display, cable, magnet, motor, teardown hardware and internal assemblies |
 | [Product types](vocabulary/products.yaml) | 33 | Six product families over 27 types, a first cut from the R9lab lab corpus |
 | [Pilot classes](vocabulary/pilot-classes.yaml) | 11 | The eleven coarse material classes a pilot study sorts photographed parts into, kept as a `skos:Collection` |
+| [Manufacturing processes](vocabulary/processes.yaml) | 25 | A draft: the six DIN 8580 main groups and 19 processes the parts of five teardowns need ([pilot notes](docs/process-pilot.md)) |
+
+A scheme marked `status: draft` has not been reviewed. The build marks it and its concepts
+`bibo:status` draft, where the others are accepted.
 
 Each concept maps (`skos:exactMatch`, `closeMatch`, `broadMatch`, `narrowMatch`,
 `relatedMatch`) to the CPC 2.1 subclasses on [vocab.sentier.dev](https://vocab.sentier.dev),
@@ -226,6 +230,8 @@ A new family, such as an ecoinvent release, also needs a reader in `NAME_LISTS` 
 - [Open Repair Data Standard crosswalk](docs/crosswalks/ords.md)
 - [CIRPASS-2 Digital Product Passport crosswalk](docs/crosswalks/cirpass-2.md)
 - [UNU-KEY and BAFU source checks](docs/crosswalks/source-checks.md)
+- [Manufacturing process pilot](docs/process-pilot.md), with its suggested links in
+  [`suggestions/processes.sssom.tsv`](suggestions/processes.sssom.tsv)
 - [PyST tag mappings](docs/decisions/0009-publish-tag-mappings-to-pyst.md) and [toolkit scope](docs/toolkit-scope.md)
 
 `just crosswalk-check` validates the ORDS and CIRPASS-2 review tables. The

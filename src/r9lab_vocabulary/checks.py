@@ -19,6 +19,7 @@ import yaml
 
 from r9lab_vocabulary.scheme import (
     CODE_LISTS,
+    DRAFT_STATUS,
     FIXED_CODES,
     PREFIXES,
     RELATIONS,
@@ -75,6 +76,8 @@ def _validate_scheme(scheme: Scheme, schemes: dict[str, Scheme], versions: Mappi
         for field in ("title", "description")
         if not _is_text(scheme.meta.get(field))
     ]
+    if scheme.meta.get("status", DRAFT_STATUS) != DRAFT_STATUS:
+        errors.append(f"{scheme.slug}: status can only be draft; leave it out for a reviewed scheme")
     created = scheme.meta.get("created")
     if created is not None and (not isinstance(created, date) or isinstance(created, datetime)):
         errors.append(f"{scheme.slug}: created must be a date (YYYY-MM-DD, unquoted), not {created!r}")

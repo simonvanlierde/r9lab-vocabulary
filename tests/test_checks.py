@@ -213,6 +213,7 @@ def test_check_codes_names_a_pmdco_id_missing_from_the_pinned_source():
         ({"scheme": {"title": None}}, "t: title must be non-empty text"),
         ({"scheme": {"title": 3}}, "t: title must be non-empty text"),
         ({"scheme": {"description": ""}}, "t: description must be non-empty text"),
+        ({"scheme": {"status": "accepted"}}, "t: status can only be draft"),
         ({"scheme": {"slug": "tags"}}, "tags: slug 'tags' is reserved"),
         ({"scheme": {"slug": "terms"}}, "terms: slug 'terms' is reserved"),
     ],

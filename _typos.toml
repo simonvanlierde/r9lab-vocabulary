@@ -1,6 +1,8 @@
 [default.extend-identifiers]
 # Preserve the format plural before typos splits its acronym.
 PNGs = "PNGs"
+# An EMMO class id, a hex UUID that typos splits into words.
+EMMO_06c415dc_ba26_407d_b596_283bd4d9a66f = "EMMO_06c415dc_ba26_407d_b596_283bd4d9a66f"
 
 # Words typos must leave alone. Add your own below.
 [default.extend-words]
