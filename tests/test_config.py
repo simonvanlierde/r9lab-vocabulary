@@ -6,6 +6,7 @@ from fnmatch import fnmatch
 from pathlib import Path
 
 import pytest
+import yaml
 
 from r9lab_vocabulary.review import crosswalks
 
@@ -48,6 +49,16 @@ def test_review_port_agrees_between_image_compose_and_server():
 def test_review_image_python_agrees_with_python_version():
     image = pins(r"(?m)^FROM \S+-python([\d.]+)-", "docker/review/Dockerfile")
     assert image == {(ROOT / ".python-version").read_text().strip()}
+
+
+# Dependabot does not track docker here, and the review container can read .review-secret.
+def test_every_pulled_image_is_pinned_by_digest():
+    compose = ("docker/review/compose.yaml", "tests/pyst/compose.yaml")
+    refs = pins(r"(?m)^\s*FROM (\S+)", "docker/review/Dockerfile", *compose)
+    for path in compose:
+        services = yaml.safe_load((ROOT / path).read_text())["services"].values()
+        refs |= {s["image"] for s in services if "image" in s and "build" not in s}
+    assert sorted(r for r in refs if "@sha256:" not in r) == []
 
 
 def test_compose_files_publish_on_loopback_by_default():
