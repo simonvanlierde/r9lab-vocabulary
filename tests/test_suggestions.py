@@ -59,3 +59,45 @@ def test_suggested_pmdco_ids_are_in_the_pinned_pmdco():
     known = built(pipeline.known_codes)["pmdco"]
     missing = {r["object_id"] for r in _rows() if r["object_id"].startswith("pmdco:")} - {f"pmdco:{c}" for c in known}
     assert not missing
+
+
+def test_processes_stay_draft_while_suggestions_are_unreviewed(schemes: Schemes):
+    # Drop this together with `status: draft` once a person has reviewed the scheme and its links.
+    assert schemes["processes"].meta.get("status") == "draft"
+
+
+DOC = ROOT / "docs/process-pilot.md"
+TARGETS = {"Wikidata": "wd", "PMDco": "pmdco", "EMMO": "emmo"}
+
+
+def _doc_rows(first: str) -> list[list[str]]:
+    return [
+        [cell.strip().replace("\\|", "|") for cell in line.strip().strip("|").split(" | ")]
+        for line in DOC.read_text(encoding="utf-8").splitlines()
+        if line.startswith(f"| {first}")
+    ]
+
+
+def test_the_pilot_notes_tables_match_the_suggestions_and_patterns(schemes: Schemes):
+    rows = _rows()
+    cells: dict[tuple[str, str], list[str]] = {}
+    for r in rows:
+        prefix, _, local = r["object_id"].partition(":")
+        target = local if prefix == "wd" else r["object_label"]
+        relation = r["predicate_id"].removeprefix("skos:").removesuffix("Match")
+        cells.setdefault((r["subject_id"].removeprefix("processes:"), prefix), []).append(f"{relation} {target}")
+    concepts = schemes["processes"].concepts
+    table = {row[0]: row for row in _doc_rows("f0")}
+    assert sorted(table) == sorted(concepts)
+    for cid, (_, label, *links, bafu) in table.items():
+        assert label == concepts[cid]["label"], cid
+        for prefix, cell in zip(TARGETS.values(), links, strict=True):
+            assert cell == (", ".join(cells.get((cid, prefix), [])) or "none"), (cid, prefix)
+        patterns = (concepts[cid].get("names") or {}).get("bafu", [])
+        assert bafu.strip("`") == (", ".join(p.rstrip() for p in patterns) or "none"), cid
+    for name, prefix in TARGETS.items():
+        (_, linked, exact, _), *_ = _doc_rows(name)
+        hits = [r for r in rows if r["object_id"].startswith(f"{prefix}:")]
+        subjects = {r["subject_id"] for r in hits}
+        exacts = {r["subject_id"] for r in hits if r["predicate_id"] == "skos:exactMatch"}
+        assert (int(linked), int(exact)) == (len(subjects), len(exacts)), name
