@@ -38,6 +38,7 @@ processes:f0009	rolling	skos:broadMatch	pmdco:PMD_0000650	forming under compress
 processes:f0009	rolling	skos:exactMatch	emmo:EMMO_91c2db4b_83e2_4c36_aadf_453acc72e6d2	Rolling		semapv:LLMBasedMatching	2026-12-03
 processes:f0010	wire drawing	skos:exactMatch	wd:Q686261	wire drawing		semapv:LLMBasedMatching	2026-12-03
 processes:f0010	wire drawing	skos:broadMatch	pmdco:PMD_0000649	forming under compressive and tensile conditions		semapv:LLMBasedMatching	2026-12-03
+processes:f0010	wire drawing	skos:broadMatch	emmo:EMMO_01048432_3722_40a9_aa37_ea009da44272	DrawForming	Drawing through a narrowing tool opening, which also covers drawing bar and tube.	semapv:LLMBasedMatching	2026-12-03
 processes:f0011	deep drawing	skos:exactMatch	wd:Q1068711	deep drawing		semapv:LLMBasedMatching	2026-12-03
 processes:f0011	deep drawing	skos:broadMatch	pmdco:PMD_0000649	forming under compressive and tensile conditions		semapv:LLMBasedMatching	2026-12-03
 processes:f0011	deep drawing	skos:exactMatch	emmo:EMMO_ecf78412_f0ca_4368_9078_559ffe8935d3	DeepDrawing		semapv:LLMBasedMatching	2026-12-03

@@ -62,7 +62,7 @@ Of the 25 processes:
 | --- | --- | --- | --- |
 | Wikidata | 23 | 16 | changing material properties, screwing |
 | PMDco v3.1.2 | 23 | 13 | coil winding, anodising |
-| EMMO (served file, version 1.0.3) | 22 | 19 | wire drawing, coil winding, anodising |
+| EMMO (served file, version 1.0.3) | 23 | 19 | coil winding, anodising |
 | BAFU activity names | 11 | (patterns, not ids) | the six main groups, bending, coil winding, punching, etching, adhesive bonding, screwing, painting, electroplating |
 
 | Id | Process | Wikidata | PMDco | EMMO | BAFU name pattern |
@@ -76,7 +76,7 @@ Of the 25 processes:
 | f0007 | injection moulding | exact Q260606 | exact injection molding | exact InjectionMolding | `^injection moulding$` |
 | f0008 | plastic extrusion | exact Q2738101 | close extrusion | broad Extrusion | `^extrusion, plastic (film\|pipes)$` |
 | f0009 | rolling | exact Q452648 | broad forming under compressive conditions | exact Rolling | `^(sheet\|hot\|section bar) rolling,` |
-| f0010 | wire drawing | exact Q686261 | broad forming under compressive and tensile conditions | none | `^wire drawing, (copper\|steel)$` |
+| f0010 | wire drawing | exact Q686261 | broad forming under compressive and tensile conditions | broad DrawForming | `^wire drawing, (copper\|steel)$` |
 | f0011 | deep drawing | exact Q1068711 | broad forming under compressive and tensile conditions | exact DeepDrawing | `^deep drawing, steel` |
 | f0012 | bending | exact Q196117 | exact forming by bending | exact Bending | none |
 | f0013 | coil winding | close Q25377580 | none | none | none |
@@ -105,7 +105,7 @@ What the gaps show:
   for screwing.
 - **PMDco** follows DIN 8580 closely at the group level, but below that it has few single
   processes, so most links are broad.
-- **EMMO** has the most single processes, but some classes sit in two places (extrusion under
+- **EMMO** has more single processes than PMDco, but some classes sit in two places (extrusion under
   both primary shaping and forming), and the served file's version (1.0.3) is older than the
   latest release (1.0.4).
 - **BAFU** has unit processes for metal shaping and finishing, and board mounting. It has none for
@@ -162,7 +162,7 @@ rater.** It is not a mapping set, and nothing reads it.
 
 ## Next steps
 
-- A person reviews the 70 proposed links and the 11 patterns. The review page's crosswalk mode
+- A person reviews the 71 proposed links and the 11 patterns. The review page's crosswalk mode
   covers only ORDS and CIRPASS-2 so far, so this review is by hand.
 - Before an EMMO link can be promoted into `mappings`, add an `emmo` prefix to the build and pin an
   EMMO release as a source: the build rejects a prefix it does not know.

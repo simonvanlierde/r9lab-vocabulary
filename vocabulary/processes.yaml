@@ -28,7 +28,7 @@ concepts:
     note: 'Not separating, which removes material. Not primary shaping, which starts from shapeless material.'
   f0003:
     label: separating
-    definition: Changing the shape of a part by breaking the cohesion of its material at a place, by cutting, removing material or taking joined parts apart.
+    definition: Breaking the cohesion of a part's material, or between joined parts, by cutting, removing material, taking parts apart or cleaning.
     source: DIN 8580:2022-12, main group 3
     example: [punching a hole, turning a shaft, etching copper off a board, unscrewing a cover]
     note: 'Not forming, which keeps all the material. Includes taking a product apart, at end of life too; this list has no single process for that yet.'
@@ -109,7 +109,7 @@ concepts:
     source: https://www.wikidata.org/wiki/Q25377580
     example: [a motor stator winding, a hair-dryer heating coil, a loudspeaker voice coil, a transformer winding]
     note: 'Not wire drawing, which makes the wire. Not joining: the coil is one part, even when it is later fixed to its core.'
-    editorial_note: DIN 8580 has no group named for coil winding. It is placed under forming here because the wire is bent into shape. A reviewer may place it under bending (f0012), or under joining, as DIN 8593-5 joins parts by forming wire.
+    editorial_note: DIN 8580 has no group named for coil winding. It is placed under forming here because the wire is bent into shape. A reviewer may place it under bending (f0012), or under joining, as DIN 8593-5 joins parts by forming wire. The cited item is the wider technology of making coils.
     broader: [f0002]
   f0014:
     label: punching
@@ -134,7 +134,7 @@ concepts:
     source: https://www.wikidata.org/wiki/Q2368605
     example: [the copper tracks of a circuit board, the tracks of a printed keyboard foil]
     note: 'Not machining, which cuts with a tool. Making a circuit board also needs plating and soldering, which are their own processes.'
-    editorial_note: BAFU's only etching dataset is for solar glass, so no pattern is given.
+    editorial_note: BAFU's only etching dataset is for solar glass, so no pattern is given. The cited item is etching in microfabrication; this definition applies the same method to circuit boards.
     broader: [f0003]
   f0017:
     label: soldering
@@ -199,7 +199,7 @@ concepts:
   f0024:
     label: anodising
     definition: Growing a thicker oxide layer on an aluminium part by electrolysis, often dyed for colour.
-    source: https://www.wikidata.org/wiki/Q567502
+    source: https://www.wikidata.org/wiki/Q831962
     example: [an anodised aluminium laptop casing, a coloured aluminium button]
     note: 'Not electroplating, which deposits another metal. Not painting.'
     editorial_note: Placed under coating, as surface-technology texts list it among coating processes. But the oxide grows from the part's own metal, which does not fit coating's definition here and fits main group 6, which DIN 8580 describes as including chemical reactions. Which group the standard uses was not checked in the standard itself.

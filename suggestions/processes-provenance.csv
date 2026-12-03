@@ -1,4 +1,5 @@
 object_id,fetched_url,fetched_date,label_seen,evidence
+emmo:EMMO_01048432_3722_40a9_aa37_ea009da44272,https://emmo-repo.github.io/emmo.ttl,2026-12-03,DrawForming,"skos:prefLabel in emmo.ttl (owl:versionInfo 1.0.3), sha256 3b517ad3139835da74b53c6dcad7223d0b9c1a41ad7892e58ceb7859403aa69a"
 emmo:EMMO_06c415dc_ba26_407d_b596_283bd4d9a66f,https://emmo-repo.github.io/emmo.ttl,2026-12-03,Welding,"skos:prefLabel in emmo.ttl (owl:versionInfo 1.0.3), sha256 3b517ad3139835da74b53c6dcad7223d0b9c1a41ad7892e58ceb7859403aa69a"
 emmo:EMMO_1a2cbca8_3d3b_4e2c_9a71_e39273937786,https://emmo-repo.github.io/emmo.ttl,2026-12-03,Ablation,"skos:prefLabel in emmo.ttl (owl:versionInfo 1.0.3), sha256 3b517ad3139835da74b53c6dcad7223d0b9c1a41ad7892e58ceb7859403aa69a"
 emmo:EMMO_1d6b63d5_9938_483c_ad62_a09ac34153c9,https://emmo-repo.github.io/emmo.ttl,2026-12-03,ShearCutting,"skos:prefLabel in emmo.ttl (owl:versionInfo 1.0.3), sha256 3b517ad3139835da74b53c6dcad7223d0b9c1a41ad7892e58ceb7859403aa69a"
