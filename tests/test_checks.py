@@ -119,7 +119,7 @@ def test_check_codes_names_a_pmdco_id_missing_from_the_pinned_source():
         ({"t00001": {"label": "a"}}, "id must be t"),
         ({"t01": {"label": "a", "broader": ["t01"]}}, "loops back"),
         ({"t01": {"label": "a", "mappings": {"exact": ["wd:Q1"], "broad": ["wd:Q1"]}}}, "both exact and broad"),
-        ({"t01": {"label": "a", "mappings": {"exact": ["zz:1"]}}}, "unknown prefix"),
+        ({"t01": {"label": "a", "mappings": {"exact": ["zz:1"]}}}, "unknown prefix in zz:1"),
         ({"t01": {"label": "a", "mappings": {"same": ["wd:Q1"]}}}, "unknown mapping relation"),
         ({"t01": {"label": "a", "mappings": {"broad": ["weee6:7"]}}}, "weee6:7 is not a weee6 code"),
         ({"t01": {"label": "a", "mappings": {"broad": ["unu1:0310"]}}}, "unu1:0310 is not a unu1 code"),
