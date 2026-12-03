@@ -16,9 +16,9 @@ The mappings are not validated. Software proposed them and the maintainer merged
 and PMDco ids are checked against pinned copies of their sources, UNU-KEY and WEEE codes against
 fixed code lists, and CPV codes for their shape only. `just wikidata` checks the Wikidata items
 live; the build does not run it. No mapping has been checked against item records or by a second
-person. None of the 411 crosswalk rows has a
-verdict of its own. Of the 100 rows in `mappings/r9lab-tags.sssom.tsv`, 32 carry one rater's
-agreement in `reviewer_id`; the other 68 are proposals, 3 of them with only an "unsure" verdict.
+person. None of the 411 crosswalk rows has a verdict of its own. Of the 100 rows in
+`mappings/r9lab-tags.sssom.tsv`, 32 carry one rater's agreement in `reviewer_id`; the other 68
+are proposals, 3 of them with only an "unsure" verdict.
 
 ### Added
 
