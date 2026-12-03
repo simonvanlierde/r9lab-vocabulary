@@ -2,6 +2,8 @@
 # 5 November 2026 data check, grouped under six families. Not yet adjudicated, and the
 # workshop products and outside uploads are not counted yet. How the families and any
 # facets grow is set in docs/decisions/0006-product-families-and-facets.md.
+# p0034 to p0037 cover Open Repair Data categories that no type covered, within the existing
+# families (docs/crosswalks/ords.md). They are not yet adjudicated either.
 #
 # cpc: CPC 2.1 subclass, broad unless the subclass is the type itself. unu1 and unu2:
 # UNU-KEY v1 and v2 codes, checked against the key descriptions and the HS and CPC tables
@@ -317,3 +319,52 @@ concepts:
     editorial_note: Shavers and foot files share UNU-KEY 0205. Wikidata's foot file covers manual files too, so it maps as broader.
     broader: [p0006]
     mappings: {broad: ['wd:Q116221616', 'cpc:44816', 'unu1:0205', 'unu2:0205', 'weee6:5']}
+  p0034:
+    label: vacuum cleaner
+    definition: Electric appliance that sucks up dust and dirt with a motor-driven fan and collects it in a bag, bin or tank.
+    source: https://www.wikidata.org/wiki/Q101674
+    example: [a cylinder vacuum cleaner, an upright vacuum cleaner, a cordless stick vacuum, a robot vacuum cleaner]
+    note: 'Not electric fan: a fan moves air but collects nothing. Not a built-in central vacuum system, which is part of the building.'
+    editorial_note: >
+      Added from Open Repair Data coverage: ORDS category 34 held 34,840 repair records to July
+      2026 and no type covered it. Not yet adjudicated. UNU-KEY, CPC and WEEE links await the
+      source check in docs/crosswalks/source-checks.md.
+    broader: [p0005]
+    mappings: {exact: ['wd:Q101674']}
+  p0035:
+    label: coffee maker
+    definition: Electric appliance that brews coffee by passing heated water through ground coffee or a capsule.
+    source: https://www.wikidata.org/wiki/Q211841
+    example: [a drip filter coffee maker, a capsule coffee machine, an espresso machine, a bean-to-cup coffee machine]
+    note: 'Not electric kettle, which only boils water. Not coffee grinder, which grinds beans but does not brew.'
+    editorial_note: >
+      Added from Open Repair Data coverage: ORDS category 36 held 24,651 repair records to July
+      2026 and no type covered it. Not yet adjudicated. UNU-KEY, CPC and WEEE links await the
+      source check in docs/crosswalks/source-checks.md.
+    broader: [p0005]
+    mappings: {exact: ['wd:Q211841']}
+  p0036:
+    label: desktop computer
+    definition: Personal computer for use at one desk, in a case that holds its motherboard, storage and power supply.
+    source: https://www.wikidata.org/wiki/Q56155
+    example: [a tower PC, a small form factor PC, a mini PC, an all-in-one computer]
+    note: 'Not laptop, which folds shut and runs on a battery. A graphics card or power supply that arrives on its own is its own type.'
+    editorial_note: >
+      Added from Open Repair Data coverage: ORDS category 4 held 1,846 repair records to July 2026.
+      It also gives the graphics card and computer power supply a host product. Not yet
+      adjudicated. UNU-KEY, CPC and WEEE links await the source check in
+      docs/crosswalks/source-checks.md.
+    broader: [p0001]
+    mappings: {exact: ['wd:Q56155']}
+  p0037:
+    label: printer
+    definition: Computer peripheral that puts text or images onto paper, by inkjet, laser or thermal printing.
+    source: https://www.wikidata.org/wiki/Q82
+    example: [an inkjet printer, a laser printer, a multifunction printer with a scanner, a thermal label printer]
+    note: Not a standalone scanner, which reads paper but does not print. Not a 3D printer, which builds objects.
+    editorial_note: >
+      Added from Open Repair Data coverage: ORDS category 25 (printers and scanners) held 7,269
+      repair records to July 2026. Not yet adjudicated. UNU-KEY, CPC and WEEE links await the
+      source check in docs/crosswalks/source-checks.md.
+    broader: [p0001]
+    mappings: {exact: ['wd:Q82']}

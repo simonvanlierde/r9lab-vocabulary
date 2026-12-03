@@ -2,7 +2,7 @@ product_category_id,r9lab_product_id,relation,review_note
 1,,no_match,No climate-control type.
 2,p0014,broad,Adapters include laptop chargers alongside other chargers and batteries.
 3,,no_match,Product use determines this group. The luminaire type spans other uses.
-4,,no_match,A desktop is a whole product. Its parts have their own types.
+4,p0036,exact,Same whole desktop computer. Its parts keep their own types.
 5,,no_match,No camera type.
 6,,no_match,No camera type.
 7,p0029,broad,The ORDS scope includes fan heaters.
@@ -19,6 +19,7 @@ product_category_id,r9lab_product_id,relation,review_note
 17,,no_match,No type for larger household equipment such as lawnmowers.
 18,,no_match,This catch-all category needs item-level evidence.
 19,p0015,broad,ORDS includes other handheld telecommunications devices.
+19,p0016,broad,The ORDS notes name other telecommunications devices. Some providers file landline phones under 28 instead.
 20,,no_match,No powered instrument type.
 21,,no_match,No paper shredder type.
 22,p0009,close,PC docks overlap with this category. Phone-only docks need item evidence.
@@ -26,7 +27,7 @@ product_category_id,r9lab_product_id,relation,review_note
 22,p0013,broad,ORDS explicitly includes computer keyboards.
 23,p0021,close,Portable receivers overlap. R9lab also includes mains-powered receivers.
 24,,no_match,No powered tool type.
-25,,no_match,No printer or scanner type.
+25,p0037,broad,ORDS also includes scanners and copiers.
 26,,no_match,No projector type.
 27,,no_match,No sewing machine type.
 28,,no_match,Residual groups need item-level evidence.
@@ -35,10 +36,10 @@ product_category_id,r9lab_product_id,relation,review_note
 30,p0018,broad,ORDS lists satellite navigation devices as an example.
 31,p0026,exact,Same powered bread toaster.
 32,,no_match,No toy type.
-33,,no_match,R9lab remote controls span more products than TV and gaming accessories.
-34,,no_match,No vacuum type.
+33,p0022,close,Providers file TV remotes here. R9lab remotes also cover remotes for other appliances.
+34,p0034,exact,Same powered vacuum cleaner.
 35,,no_match,No watch or clock type.
-36,,no_match,Brewing and grinding have different scopes.
+36,p0035,exact,Same powered coffee brewer. Grinding stays with ORDS 37.
 37,p0027,broad,The ORDS scope explicitly includes coffee grinders.
 38,,no_match,No game console type.
 39,p0032,close,Confirm handling of non-handheld dryers.
