@@ -241,7 +241,7 @@ concepts:
     definition: Electric appliance that boils water in a jug with a built-in heating element.
     source: https://www.wikidata.org/wiki/Q1364042
     example: [a cordless jug kettle on a base, a travel kettle, a gooseneck kettle, a glass kettle]
-    note: 'Not toaster: a kettle heats water. A coffee machine also heats water but brews, and is not this type.'
+    note: 'Not toaster: a kettle heats water. Not coffee maker, which also heats water but brews.'
     editorial_note: UNU-KEY puts kettles in 0203 and toasters in 0202.
     broader: [p0005]
     mappings: {exact: ['wd:Q1364042'], broad: ['cpc:4481', 'unu1:0203', 'unu2:0203', 'weee6:5']}
@@ -259,7 +259,7 @@ concepts:
     definition: Small appliance that grinds roasted coffee beans to powder with motor-driven blades or burrs.
     source: https://www.wikidata.org/wiki/Q1139048
     example: [a blade coffee grinder, a burr coffee grinder, a spice and coffee mill]
-    note: Not toaster, which heats. Only powered grinders count.
+    note: Not toaster, which heats. Not coffee maker, which brews, even when it grinds the beans first. Only powered grinders count.
     editorial_note: Toasters and coffee grinders share UNU-KEY 0202. Wikidata's coffee grinder includes hand mills.
     broader: [p0005]
     mappings: {close: ['wd:Q1139048'], broad: ['cpc:44816', 'unu1:0202', 'unu2:0202', 'weee6:5']}
@@ -327,10 +327,13 @@ concepts:
     note: 'Not electric fan: a fan moves air but collects nothing. Not a built-in central vacuum system, which is part of the building.'
     editorial_note: >
       Added from Open Repair Data coverage: ORDS category 34 held 34,840 repair records to July
-      2026 and no type covered it. Not yet adjudicated. UNU-KEY, CPC and WEEE links await the
-      source check in docs/crosswalks/source-checks.md.
+      2026 and no type covered it. Not yet adjudicated. UNU-KEY v2 puts household vacuum cleaners
+      in 0204, in the small household group with WEEE category 5, so the type sits under small
+      household appliance. UNU-KEY, CPC and WEEE links await the source check in
+      docs/crosswalks/source-checks.md. Wikidata's vacuum cleaner also covers central, industrial
+      and leaf vacuums, so it maps as broader.
     broader: [p0005]
-    mappings: {exact: ['wd:Q101674']}
+    mappings: {broad: ['wd:Q101674']}
   p0035:
     label: coffee maker
     definition: Electric appliance that brews coffee by passing heated water through ground coffee or a capsule.
@@ -340,15 +343,16 @@ concepts:
     editorial_note: >
       Added from Open Repair Data coverage: ORDS category 36 held 24,651 repair records to July
       2026 and no type covered it. Not yet adjudicated. UNU-KEY, CPC and WEEE links await the
-      source check in docs/crosswalks/source-checks.md.
+      source check in docs/crosswalks/source-checks.md. Wikidata's coffeemaker also covers moka
+      pots and French presses, so it maps as broader; its electric coffee maker is this type.
     broader: [p0005]
-    mappings: {exact: ['wd:Q211841']}
+    mappings: {exact: ['wd:Q107196193'], broad: ['wd:Q211841']}
   p0036:
     label: desktop computer
-    definition: Personal computer for use at one desk, in a case that holds its motherboard, storage and power supply.
+    definition: Personal computer made to stay at one desk, in a case or display housing that holds its motherboard and storage.
     source: https://www.wikidata.org/wiki/Q56155
     example: [a tower PC, a small form factor PC, a mini PC, an all-in-one computer]
-    note: 'Not laptop, which folds shut and runs on a battery. A graphics card or power supply that arrives on its own is its own type.'
+    note: 'Not laptop, which folds shut and runs on a battery. A graphics card or computer power supply that arrives on its own is its own type.'
     editorial_note: >
       Added from Open Repair Data coverage: ORDS category 4 held 1,846 repair records to July 2026.
       It also gives the graphics card and computer power supply a host product. Not yet
@@ -358,13 +362,14 @@ concepts:
     mappings: {exact: ['wd:Q56155']}
   p0037:
     label: printer
-    definition: Computer peripheral that puts text or images onto paper, by inkjet, laser or thermal printing.
+    definition: Computer peripheral that puts text or images onto paper.
     source: https://www.wikidata.org/wiki/Q82
-    example: [an inkjet printer, a laser printer, a multifunction printer with a scanner, a thermal label printer]
-    note: Not a standalone scanner, which reads paper but does not print. Not a 3D printer, which builds objects.
+    example: [an inkjet printer, a laser printer, a multifunction printer with a scanner, a dot-matrix printer]
+    note: Not a standalone scanner, which reads paper but does not print. Not a 3D printer, which builds objects. Not a handheld label maker, which works without a computer.
     editorial_note: >
       Added from Open Repair Data coverage: ORDS category 25 (printers and scanners) held 7,269
       repair records to July 2026. Not yet adjudicated. UNU-KEY, CPC and WEEE links await the
-      source check in docs/crosswalks/source-checks.md.
+      source check in docs/crosswalks/source-checks.md. Wikidata's printer also covers 3D printers
+      and virtual printers, so it maps as broader.
     broader: [p0001]
-    mappings: {exact: ['wd:Q82']}
+    mappings: {broad: ['wd:Q82']}
