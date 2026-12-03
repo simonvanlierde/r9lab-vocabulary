@@ -45,8 +45,9 @@ REQUIRED_TEXTS = ("definition", "example", "note")
 ID = re.compile(r"^[a-z][0-9]{2,4}$")
 # A version path segment (`0.1.0`) starts with a digit, so it never collides with a scheme slug.
 SLUG = re.compile(r"^[a-z]")
-# Path segments under the base that the tag IRIs and the vocabulary's own terms already use.
-RESERVED_SLUGS = {"tags", "terms"}
+# Path segments under the base that other IRIs already use: the tags, the vocabulary's own terms,
+# the suggested mapping sets and the PyST publication (ADR 0009).
+RESERVED_SLUGS = {"tags", "terms", "suggestions", "pyst"}
 # Outside codes checked for their shape only, as no source pins their list: (pattern, what it is).
 CODE_SHAPES = {"cpv": (re.compile(r"^[0-9]{8}$"), "an 8-digit CPV code")}
 LITERAL_RELATION = "broad"
