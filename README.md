@@ -150,7 +150,8 @@ mounted read-only except `mappings/`, so verdicts land in the log as before. It 
 
 - `R9LAB_ALLOWED_HOSTS`: the names the page is served under, separated by commas, such as
   `127.0.0.1,review.example.org`. Other names get a 400.
-- `R9LAB_PUBLISH`: where Docker publishes the port, `127.0.0.1:8740` by default.
+- `R9LAB_PUBLISH`: where Docker publishes the port, `127.0.0.1:8740` by default. Keep it on a
+  loopback address: the container trusts the `X-Forwarded-*` headers of any client that reaches it.
 
 Each rater's link is the page's address followed by the `/r/...` path printed for them
 (`docker compose` shows it in the stack's output): `http://127.0.0.1:8740` here, the proxy's

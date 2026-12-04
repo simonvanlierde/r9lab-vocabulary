@@ -17,7 +17,7 @@ KEY_FILE = Path(".review-secret")
 
 
 def read_secret() -> bytes:
-    """The server's link secret, made on the first start and readable by its owner only.
+    """The server's link secret, made owner-only on the first start; a file already there keeps its mode.
 
     `just review-stack` runs this on the host first, as the container sees the file read-only.
     """
