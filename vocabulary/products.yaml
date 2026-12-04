@@ -16,6 +16,9 @@
 # weee6: category 1-6 of Annex III to Directive 2012/19/EU (WEEE), using the
 # UNU-KEY to EU-6 concordance. A category can cover several keys for the same type.
 # Families get none: they cut across categories.
+# wd: Wikidata item, exact when it is the type, broad when it covers more than the type
+# (hand mills, stove irons, any appliance's adapter), and close only when each side leaves
+# out part of the other.
 scheme:
   slug: products
   id_letter: p
@@ -48,7 +51,7 @@ concepts:
     example: [a pair of headphones, a Bluetooth speaker, a clock radio, a TV remote control]
     note: 'Not telecommunications equipment: a phone plays sound but goes there.'
     editorial_note: Wikidata's consumer electronics also takes in computers and phones. Its types sit in UNU-KEY 04xx, WEEE 5.
-    mappings: {close: ['wd:Q581105']}
+    mappings: {broad: ['wd:Q581105']}
   p0004:
     label: lighting equipment
     definition: 'Family of products that give light: lamps and the luminaires that hold or include them.'
@@ -143,7 +146,7 @@ concepts:
     note: Not computer power supply, which sits inside a desktop case. Only adapters for laptops count.
     editorial_note: Wikidata's AC adapter covers adapters for any appliance. The UNU-KEY 0201 description lists adapters.
     broader: [p0001]
-    mappings: {close: ['wd:Q887369', 'cpv:31158000'], broad: ['cpc:46122', 'unu1:0201', 'unu2:0201', 'weee6:5']}
+    mappings: {close: ['cpv:31158000'], broad: ['wd:Q887369', 'cpc:46122', 'unu1:0201', 'unu2:0201', 'weee6:5']}
   p0015:
     label: mobile phone
     definition: Portable telephone that makes calls over a cellular radio network, smartphones and basic phones included.
@@ -262,7 +265,7 @@ concepts:
     note: Not toaster, which heats. Not coffee maker, which brews, even when it grinds the beans first. Only powered grinders count.
     editorial_note: Toasters and coffee grinders share UNU-KEY 0202. Wikidata's coffee grinder includes hand mills.
     broader: [p0005]
-    mappings: {close: ['wd:Q1139048'], broad: ['cpc:44816', 'unu1:0202', 'unu2:0202', 'weee6:5']}
+    mappings: {broad: ['wd:Q1139048', 'cpc:44816', 'unu1:0202', 'unu2:0202', 'weee6:5']}
   p0028:
     label: clothes iron
     definition: Electric appliance with a heated flat soleplate that is pressed over cloth to smooth it.
@@ -271,7 +274,7 @@ concepts:
     note: 'Not electric kettle: a steam iron holds water but its job is pressing cloth. Only electric irons count.'
     editorial_note: Wikidata's clothes iron includes irons heated on a stove.
     broader: [p0005]
-    mappings: {close: ['cpv:39713510', 'wd:Q483634'], broad: ['cpc:44816', 'unu1:0201', 'unu2:0201', 'weee6:5']}
+    mappings: {close: ['cpv:39713510'], broad: ['wd:Q483634', 'cpc:44816', 'unu1:0201', 'unu2:0201', 'weee6:5']}
   p0029:
     label: electric fan
     definition: Electric appliance that moves air with motor-driven blades or an impeller, to cool people or rooms.

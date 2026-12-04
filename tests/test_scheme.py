@@ -52,6 +52,24 @@ def test_the_material_axis_is_topped_by_ashbys_six_families(schemes: Schemes):
     assert tops == {"metal", "polymer", "elastomer", "glass", "ceramic", "hybrid material"}
 
 
+@pytest.mark.parametrize(
+    ("product", "item"),
+    [
+        ("p0003", "Q581105"),  # consumer electronics also takes in computers and phones
+        ("p0014", "Q887369"),  # AC adapter serves any appliance
+        ("p0027", "Q1139048"),  # coffee grinder includes hand mills
+        ("p0028", "Q483634"),  # clothes iron includes stove irons
+        ("p0033", "Q116221616"),  # foot file includes manual files
+        ("p0034", "Q101674"),  # vacuum cleaner includes central and leaf vacuums
+        ("p0035", "Q211841"),  # coffeemaker includes moka pots
+        ("p0037", "Q82"),  # printer includes 3D printers
+    ],
+)
+def test_a_wider_wikidata_item_maps_as_broad(schemes: Schemes, product: str, item: str):
+    links = {(relation, local) for relation, prefix, local in scheme.mappings(schemes["products"].concepts[product])}
+    assert {link for link in links if link[1] == item} == {("broad", item)}
+
+
 def test_the_tag_mappings_break_no_rule(schemes: Schemes):
     assert checks.check_tag_mappings(schemes, ROOT / "mappings" / "r9lab-tags.sssom.tsv") == []
 

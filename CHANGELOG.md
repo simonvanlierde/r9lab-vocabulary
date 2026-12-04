@@ -28,6 +28,7 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- Map a Wikidata item that covers more than the product type as broader, not close: laptop charger, coffee grinder, clothes iron and audio and video equipment.
 - Leave UNU-KEY links out where one key cannot cover the product type. This affects the radio in v2 and the luminaire in both editions.
 - Omit the WEEE category for luminaires because the category depends on the item's dimensions.
 - Mark docking stations as a close ORDS match for PC accessories and reject competing exact matches. The ORDS checker accepts root products without a parent.
