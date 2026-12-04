@@ -34,5 +34,6 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Review positive ORDS and CIRPASS-2 proposals on the blind review page. Each crosswalk keeps its own verdict log.
 - Check the full PyST snapshot and verify field-qualified lookup again before activating it.
 - Correct the graphics-card CPC link and leave item-dependent WEEE and router reporting codes unassigned.
+- Re-rule five reviewed tag mappings: "aluminium" and "palstic" map exactly, "cloth" maps as a kind of textile, and the material tag "electrical components" and its misspelling map close to electronic component. The review log keeps the earlier verdicts.
 
 [Unreleased]: https://github.com/simonvanlierde/r9lab-vocabulary/commits/HEAD
