@@ -92,6 +92,24 @@ def test_docking_stations_need_evidence_for_ords_rollup(products: set[str]):
     assert [(row.category, row.relation) for row in review if row.product == "p0009"] == [("22", "close")]
 
 
+@pytest.mark.parametrize(
+    ("product", "expected"),
+    [
+        ("p0034", [("34", "exact")]),
+        ("p0035", [("36", "exact")]),
+        ("p0036", [("4", "exact")]),
+        ("p0037", [("25", "broad")]),
+        ("p0016", [("19", "close")]),
+        ("p0022", [("33", "close")]),
+    ],
+)
+def test_repair_data_links_have_their_ords_category(products: set[str], product: str, expected: list[tuple[str, str]]):
+    review, errors = ords.read_review(ROOT / ords.TABLE, products, ords.category_codes())
+
+    assert errors == []
+    assert [(row.category, row.relation) for row in review if row.product == product] == expected
+
+
 def test_ords_refuses_a_changed_source_pin(tmp_path: Path):
     path = tmp_path / "codelist.csv"
     path.write_text("product_category_id,product_category\n1,Test fixture\n", encoding="utf-8")

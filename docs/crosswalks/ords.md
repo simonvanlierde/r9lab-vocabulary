@@ -45,7 +45,14 @@ usage errors, and 3 for I/O errors.
 
 Use the [blind crosswalk review](../review-protocol.md#review-a-draft-crosswalk) to judge positive proposals.
 Review the close matches, the boundary between ORDS 9 and 39 for hair
-dryers, and the foot-file and docking-station proposals. The CSV preserves
+dryers, and the foot-file and docking-station proposals. Also review the
+four types added for repair data (ORDS 4, 25, 34 and 36) and the desk phone
+and remote control links. Notes about where providers file items, and the
+record counts in the product notes, come from the
+[ORDS v0.3 EEE export](https://github.com/openrepair/data/tree/d1b2ab5a7b05c96645f5d4afec7951fc912639e1)
+with data to the end of July 2026 (416,282 records). In that export most
+landline phones sit under ORDS 28, so the desk phone link to 19 stays close
+and needs item evidence. The CSV preserves
 relation grades and unresolved categories for review. It stays separate from
 the vocabulary's production RDF and SSSOM exports.
 
@@ -60,7 +67,7 @@ uv run --locked python -m r9lab_vocabulary.ords --sssom > ords-v0.3-eee.draft.ss
 ```
 
 The pinned `sssom-py` 0.4.22 validates this TSV. A TSV-to-TSV conversion
-preserved all 20 proposals, including the relation and source version.
+preserved all 26 proposals, including the relation and source version.
 Use the TSV for SSSOM exchange. The default RDF conversion drops the target
 type and codelist source, so a production RDF representation still needs
 a format that preserves both. [ADR 0007](../decisions/0007-outside-codes-without-iris.md)
