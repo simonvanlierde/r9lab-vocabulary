@@ -9,7 +9,7 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
-- `just reconcile` serves a W3C Reconciliation Service API 0.2 endpoint, so OpenRefine and scripts can match free-text names to concepts by preferred label, hidden label or mapped tag. A candidate is auto-matched only at a score of 90 or more with no tie, so a broad tag such as "steel" is offered but never accepted for you. See [docs/reconcile.md](docs/reconcile.md).
+- `just reconcile` serves a W3C Reconciliation Service API 0.2 endpoint, so OpenRefine and scripts can match free-text names to concepts by preferred label, hidden label or mapped tag. A candidate is auto-matched only at a score of 90 or more with no tie, so a broad tag such as "steel" is offered but never accepted for you. Entity suggest lets OpenRefine's "Search for match" find any concept. See [docs/reconcile.md](docs/reconcile.md) for the scores and how often they were right.
 - Validate the ORDS and CIRPASS-2 review tables with `just crosswalk-check`. The DPP proposal includes a SHACL-checked exchange example.
 - Run `just pyst-replay` to check candidate staging, activation and rollback against two disposable local PyST snapshots.
 - Review drafts for the ORDS and CIRPASS-2 crosswalks, PyST tag publication and the vocabulary toolkit, with [UNU-KEY and BAFU source checks](docs/crosswalks/source-checks.md).

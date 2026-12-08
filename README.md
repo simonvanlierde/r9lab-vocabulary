@@ -134,7 +134,7 @@ with no `vocabulary/`), and 3 means the pipeline output is missing: run `just pi
 `just reconcile` serves a W3C reconciliation endpoint on 127.0.0.1:8742, so OpenRefine or a
 script can match free-text material, component and product names to concepts. Its scores rank
 candidates and are not validated matches. [docs/reconcile.md](docs/reconcile.md) says how it
-scores, how to use it from OpenRefine, curl and Python, and what hosting it would take.
+scores, how often it was right on two test sets, how to use it from OpenRefine, curl and Python, and what hosting it would take.
 
 ### Review the tag mappings
 

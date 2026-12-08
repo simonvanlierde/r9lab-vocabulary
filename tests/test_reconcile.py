@@ -6,6 +6,7 @@ from typing import TYPE_CHECKING
 from urllib.parse import urlencode
 
 import pytest
+import reconcile_accuracy
 from conftest import ROOT, Schemes, built
 
 from r9lab_vocabulary import reconcile, scheme
@@ -110,9 +111,17 @@ def url(index: reconcile.Index) -> Iterator[str]:
     server.server_close()
 
 
-def fetch(url: str, data: bytes | None = None) -> tuple[dict, dict]:
-    with urllib.request.urlopen(url, data) as r:  # noqa: S310 - a local test server
+def fetch(url: str, data: bytes | None = None, headers: dict[str, str] | None = None) -> tuple[dict, dict]:
+    request = urllib.request.Request(url, data, headers or {})  # noqa: S310 - a local test server
+    with urllib.request.urlopen(request) as r:  # noqa: S310
         return json.load(r), dict(r.headers)
+
+
+def status(url: str, data: bytes | None = None, headers: dict[str, str] | None = None) -> int:
+    with pytest.raises(urllib.error.HTTPError) as e:
+        fetch(url, data, headers)
+    e.value.close()
+    return e.value.code
 
 
 def test_get_without_queries_returns_the_manifest(url: str, schemes: Schemes):
@@ -120,6 +129,16 @@ def test_get_without_queries_returns_the_manifest(url: str, schemes: Schemes):
     assert headers["Access-Control-Allow-Origin"] == "*"
     assert body["versions"] == ["0.2"]
     assert {t["id"] for t in body["defaultTypes"]} == {s.iri for s in schemes.values()}
+    assert url.rstrip("/") + body["suggest"]["entity"]["service_path"] == url + "suggest/entity"
+    assert body["suggest"]["entity"]["service_url"] == url.rstrip("/")
+
+
+def test_suggest_answers_the_prefix_openrefine_sends(url: str):
+    body, headers = fetch(url + "suggest/entity?" + urlencode({"prefix": "trasf"}))
+    assert headers["Access-Control-Allow-Origin"] == "*"
+    assert body["result"][0]["id"] == COMPONENTS + "c0013"
+    assert status(url + "suggest/entity") == 400
+    assert status(url + "suggest/entity?prefix=a&cursor=%C2%B2") == 400
 
 
 def test_post_and_get_answer_a_batch_the_same(url: str):
@@ -133,7 +152,69 @@ def test_post_and_get_answer_a_batch_the_same(url: str):
 
 @pytest.mark.parametrize("queries", ["{not json", "[1]"])
 def test_a_malformed_batch_is_a_400(url: str, queries: str):
-    with pytest.raises(urllib.error.HTTPError) as e:
-        fetch(url, urlencode({"queries": queries}).encode())
-    e.value.close()
-    assert e.value.code == 400
+    assert status(url, urlencode({"queries": queries}).encode()) == 400
+
+
+def test_a_body_too_large_or_not_utf8_is_refused(url: str):
+    assert status(url, b"queries=" + b"x" * reconcile.MAX_BODY) == 413
+    assert status(url, b"queries=\xff") == 400
+
+
+def test_concurrent_batches_get_their_own_answers(url: str):
+    words = ["palstic", "steel", "transformer", "copper", "trasformer", "battery"] * 4
+    answers: dict[int, str] = {}
+
+    def one(i: int) -> None:
+        body, _ = fetch(url, urlencode({"queries": json.dumps({"q": {"query": words[i]}})}).encode())
+        answers[i] = body["q"]["result"][0]["id"]
+
+    threads = [threading.Thread(target=one, args=(i,)) for i in range(len(words))]
+    for t in threads:
+        t.start()
+    for t in threads:
+        t.join()
+    index = reconcile.load(None, ROOT / "mappings" / "r9lab-tags.sssom.tsv")
+    assert answers == {i: ask(index, w)[0]["id"] for i, w in enumerate(words)}
+
+
+def test_serve_binds_to_localhost_by_default(monkeypatch: pytest.MonkeyPatch):
+    bound = []
+    monkeypatch.setattr(reconcile, "load", lambda *_: reconcile.Index())
+    monkeypatch.setattr(reconcile, "ThreadingHTTPServer", lambda address, _: bound.append(address) or _Stop())
+    reconcile.main(["serve", "--port", "0"])
+    assert bound == [("127.0.0.1", 0)]
+
+
+class _Stop:
+    server_port = 0
+
+    def serve_forever(self) -> None:
+        raise KeyboardInterrupt
+
+
+@pytest.mark.parametrize(
+    ("variant", "label"),
+    [("PC/ABS", "pc+abs"), ("Acrylic, PMMA", "acrylic (pmma)"), ("\uff30\uff23", "pc"), ("Cafe\u0301", "Caf\u00e9")],
+)
+def test_punctuation_width_and_accents_fold_away(variant: str, label: str):
+    assert reconcile.norm(variant) == reconcile.norm(label)
+
+
+def test_a_boolean_limit_is_not_a_number(index: reconcile.Index):
+    assert len(ask(index, "battery", limit=True)) == len(ask(index, "battery"))
+
+
+def test_suggest_finds_concepts_by_the_start_of_any_label(index: reconcile.Index):
+    found = reconcile.suggest(index, "Alumin")["result"]
+    assert found[0]["id"] == MATERIALS + "m0007"
+    assert all({"id", "name", "notable"} <= c.keys() for c in found)
+    assert all(c["notable"][0]["id"] == COMPONENTS for c in reconcile.suggest(index, "board", COMPONENTS)["result"])
+    first, second = reconcile.suggest(index, "a")["result"], reconcile.suggest(index, "a", cursor=10)["result"]
+    assert len(first) == reconcile.SUGGEST_LIMIT
+    assert not {c["id"] for c in first} & {c["id"] for c in second}
+
+
+def test_no_held_out_or_outside_name_is_matched_to_a_wrong_concept(index: reconcile.Index):
+    outcomes = [*reconcile_accuracy.leave_one_out(index, reconcile_accuracy.TYPES)]
+    outcomes += reconcile_accuracy.babbitt(index, reconcile_accuracy.TYPES)
+    assert [o.name for o in outcomes if o.false_match] == []

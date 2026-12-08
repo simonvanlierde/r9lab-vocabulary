@@ -18,6 +18,7 @@ import contextlib
 import json
 import re
 import sys
+import unicodedata
 from dataclasses import dataclass, field
 from difflib import SequenceMatcher
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -51,14 +52,19 @@ FUZZY = 60
 MIN_SIMILARITY = 0.8
 MATCH_AT = 90
 DEFAULT_LIMIT = 5
+SUGGEST_LIMIT = 10
 PORT = 8742
+# A form POST larger than this is refused. A batch of 10 queries, as OpenRefine sends, is under 2 KiB.
+MAX_BODY = 1 << 20
 # The form field, or query string parameter, a batch comes in.
 QUERIES = "queries"
+SUGGEST = "/suggest/entity"
+PREFIX = "prefix"
 
 
 def norm(text: str) -> str:
-    """`text` folded to lower case, with runs of spaces, hyphens and underscores as one space."""
-    return re.sub(r"[\s_-]+", " ", text.casefold()).strip()
+    """`text` in Unicode NFKC, folded to lower case, with each run of spaces and punctuation as one space."""
+    return re.sub(r"[\W_]+", " ", unicodedata.normalize("NFKC", text).casefold()).strip()
 
 
 @dataclass
@@ -151,7 +157,7 @@ def candidates(index: Index, query: dict[str, Any]) -> list[dict[str, Any]]:
     top = ranked[0][1][0] if ranked else 0
     unique = len(ranked) < 2 or ranked[1][1][0] < top
     limit = query.get("limit")
-    limit = limit if isinstance(limit, int) and limit > 0 else DEFAULT_LIMIT
+    limit = limit if type(limit) is int and limit > 0 else DEFAULT_LIMIT  # not a bool
     return [
         {
             **index.concepts[iri],
@@ -168,8 +174,30 @@ def reconcile(index: Index, batch: dict[str, Any]) -> dict[str, Any]:
     return {key: {"result": candidates(index, q if isinstance(q, dict) else {})} for key, q in batch.items()}
 
 
-def manifest(index: Index) -> dict[str, Any]:
-    """The service manifest: the API version, the identifier and schema spaces, and each scheme as a type."""
+def suggest(index: Index, prefix: str, type_: str | None = None, cursor: int = 0) -> dict[str, Any]:
+    """Concepts whose label, hidden label or tag holds `prefix`, those starting with it first.
+
+    OpenRefine's "Search for match" calls this as the user types.
+    """
+    q = norm(prefix)
+    found: dict[str, int] = {}
+    for label, hits_ in index.labels.items():
+        if q and q in label:
+            for iri, _, _ in hits_:
+                if not type_ or index.concepts[iri]["type"][0]["id"] == type_:
+                    found[iri] = min(found.get(iri, 1), 0 if label.startswith(q) else 1)
+    ranked = sorted(found, key=lambda iri: (found[iri], index.concepts[iri]["name"], iri))
+    return {
+        "result": [
+            {k: index.concepts[iri][k] for k in ("id", "name", "description")}
+            | {"notable": index.concepts[iri]["type"]}
+            for iri in ranked[cursor : cursor + SUGGEST_LIMIT]
+        ]
+    }
+
+
+def manifest(index: Index, base_url: str) -> dict[str, Any]:
+    """The service manifest: the API version, the identifier and schema spaces, each scheme as a type, and suggest."""
     return {
         "versions": ["0.2"],
         "name": "R9lab vocabulary" + (f" {index.version}" if index.version else ""),
@@ -178,11 +206,38 @@ def manifest(index: Index) -> dict[str, Any]:
         "documentation": "https://github.com/simonvanlierde/r9lab-vocabulary/blob/main/docs/reconcile.md",
         "serviceVersion": version("r9lab-vocabulary"),
         "defaultTypes": [{"id": iri, "name": name} for iri, name in sorted(index.types.items())],
+        # OpenRefine offers "Search for match" only with an entity suggest service, and needs its full URL.
+        "suggest": {"entity": {"service_url": base_url, "service_path": SUGGEST}},
     }
 
 
+def whole(text: str) -> bool:
+    """Whether `text` is a whole number in ASCII digits (`str.isdigit` also takes "²")."""
+    return text.isascii() and text.isdigit()
+
+
+def respond(index: Index, path: str, params: dict[str, list[str]], base_url: str) -> tuple[int, dict[str, Any]]:
+    """The status and JSON body for a request to `path` with form or query string `params`."""
+    if path == SUGGEST:
+        cursor = params.get("cursor", ["0"])[0]
+        if PREFIX not in params or not whole(cursor):
+            return 400, {"error": "suggest needs a prefix, and a cursor that is a whole number"}
+        return 200, suggest(index, params[PREFIX][0], params.get("type", [None])[0], int(cursor))
+    if path not in {"", "/"}:
+        return 404, {"error": f"no such path: {path}"}
+    if QUERIES not in params:
+        return 200, manifest(index, base_url)
+    try:
+        batch = json.loads(params[QUERIES][0])
+    except json.JSONDecodeError:
+        batch = None
+    if not isinstance(batch, dict):
+        return 400, {"error": "queries must be a JSON object of queries by id"}
+    return 200, reconcile(index, batch)
+
+
 def handler(index: Index) -> type[BaseHTTPRequestHandler]:
-    """A request handler answering GET and form POST on `/`, with CORS on every response, as 0.2 requires."""
+    """A request handler answering GET and form POST, with CORS on every response, as 0.2 requires."""
 
     class Handler(BaseHTTPRequestHandler):
         def send(self, status: int, body: object) -> None:
@@ -194,30 +249,29 @@ def handler(index: Index) -> type[BaseHTTPRequestHandler]:
             self.end_headers()
             self.wfile.write(data)
 
-        def answer(self, params: dict[str, list[str]]) -> None:
-            if QUERIES not in params:
-                self.send(200, manifest(index))
-                return
-            try:
-                batch = json.loads(params[QUERIES][0])
-            except json.JSONDecodeError as e:
-                self.send(400, {"error": f"queries is not JSON: {e}"})
-                return
-            if not isinstance(batch, dict):
-                self.send(400, {"error": "queries must be a JSON object of queries by id"})
-                return
-            self.send(200, reconcile(index, batch))
+        def answer(self, path: str, params: dict[str, list[str]]) -> None:
+            # Host comes from the client, but only names this service back to it in the manifest.
+            host = self.headers.get("Host") or "{}:{}".format(*self.connection.getsockname()[:2])
+            self.send(*respond(index, path, params, f"http://{host}"))
 
         def do_GET(self) -> None:
             url = urlsplit(self.path)
-            if url.path not in {"", "/"}:
-                self.send(404, {"error": f"no such path: {url.path}"})
-                return
-            self.answer(parse_qs(url.query))
+            self.answer(url.path, parse_qs(url.query))
 
         def do_POST(self) -> None:
-            length = int(self.headers.get("Content-Length") or 0)
-            self.answer(parse_qs(self.rfile.read(length).decode()))
+            length = self.headers.get("Content-Length", "")
+            if not whole(length):
+                self.send(411, {"error": "a POST needs a Content-Length"})
+                return
+            if int(length) > MAX_BODY:
+                self.send(413, {"error": f"a POST holds at most {MAX_BODY} bytes; send the batch in parts"})
+                return
+            try:
+                body = self.rfile.read(int(length)).decode()
+            except UnicodeDecodeError:
+                self.send(400, {"error": "the body is not UTF-8"})
+                return
+            self.answer(urlsplit(self.path).path, parse_qs(body))
 
         def do_OPTIONS(self) -> None:
             self.send_response(204)
