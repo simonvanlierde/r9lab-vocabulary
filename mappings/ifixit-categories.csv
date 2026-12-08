@@ -9,7 +9,7 @@ p0012,Mouse,narrow,iFixit files Apple mice apart under Apple Mouse.
 p0012,Apple Mouse,narrow,Holds the Apple mice that Mouse leaves out.
 p0013,Keyboard,narrow,iFixit files Apple keyboards apart under Apple Keyboard.
 p0013,Apple Keyboard,narrow,Holds the Apple keyboards that Keyboard leaves out.
-p0014,,no_match,No laptop charger category. Apple Adapter mixes chargers with video and audio adapters.
+p0014,,no_match,No laptop charger category. Apple Adapter mixes chargers with video and audio adapters. AC Power Adapter holds one device and no guides.
 p0015,Phone,broad,The category also holds landline phones and phone accessories.
 p0016,Landline Phone,close,The category also holds cordless handsets.
 p0017,Router,narrow,iFixit files residential gateways and modems apart. The R9lab type includes home gateways.
@@ -22,13 +22,13 @@ p0020,Computer Speakers,narrow,Desktop computer speakers only.
 p0021,Radio,broad,The category also holds two-way radios such as CB and walkie-talkies.
 p0022,Remote Control,close,The category also holds presentation remotes for computers. Some device remotes sit under their console or brand.
 p0023,Lighting,broad,No lamp or bulb category. Lighting holds bulbs together with fittings and torches.
-p0024,Lighting,broad,No fitting category. Lighting holds fittings together with bulbs and torches.
+p0024,Lighting,broad,No category for all fittings. Floor Lamp and Table Lamp hold only some. Lighting holds fittings together with bulbs and torches.
 p0025,Tea Kettle,broad,The category also holds stovetop and commercial kettles.
 p0026,Toaster,exact,Toaster ovens sit apart under Toaster Oven.
-p0027,Coffee Grinder,exact,The listed grinders are powered.
-p0028,Clothes Iron,exact,Includes steam generator irons.
+p0027,Coffee Grinder,broad,The category is for coffee grinders of all shapes and sizes and sets no power limit. The listed grinders are powered.
+p0028,Clothes Iron,broad,Includes steam generator irons. The category also holds a rotary ironer and an ironing board guide.
 p0029,Fan,broad,The category also holds ceiling and bathroom exhaust fans.
 p0030,,no_match,No power strip category. One branded strip sits under Electrical.
 p0031,Razor,broad,The category also holds beard trimmers and hair clippers.
-p0032,Hair Dryer,exact,Hot air brushes sit apart under Hair Blower Brush.
+p0032,Hair Dryer,broad,The category page also covers fixed salon hood dryers. The listed dryers are hand-held. Hot air brushes sit apart under Hair Blower Brush.
 p0033,,no_match,No foot care category under Health And Personal Care.

@@ -32,6 +32,19 @@ categories the table names, in
 [`ifixit-category-paths.tsv`](../../mappings/ifixit-category-paths.tsv). It holds
 no guide text, images or other content.
 
+Both files sit under `mappings/`, which `REUSE.toml` marks as CC0 1.0. Whether
+iFixit's category titles and paths can carry that dedication, or keep iFixit's
+terms, is not settled. Until it is, treat them as iFixit's.
+
+## Guides per category
+
+On 8 December 2026 the category endpoint,
+`https://www.ifixit.com/api/2.0/wikis/CATEGORY/{title}`, answered for all 28
+titles. Six of them list no guides of their own, only child categories:
+Apple Keyboard, Computer Speakers, Docking Station, GPS, Residential gateway
+and Tablet. Landline Phone lists one. An app that shows a category's guides
+must look one level down for these.
+
 ## Check the draft
 
 Run the offline check from the repository root. It checks the table against
