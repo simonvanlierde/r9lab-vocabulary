@@ -50,13 +50,27 @@ def tree_paths(tree: dict | None, parents: tuple[str, ...] = ()) -> dict[str, st
 
 
 def read_snapshot(path: Path = SNAPSHOT) -> dict[str, str]:
-    """Read the saved paths of the categories the table may name."""
+    """Read the saved paths of the categories the table names: one row per title, each path ending in it."""
+    snapshot: dict[str, str] = {}
     with path.open(encoding="utf-8", newline="") as stream:
         rows = csv.reader(stream, delimiter="\t", strict=True)
         if tuple(next(rows, [])) != SNAPSHOT_COLUMNS:
             msg = f"{path}: expected columns {', '.join(SNAPSHOT_COLUMNS)}"
             raise ValueError(msg)
-        return dict(rows)
+        for row in rows:
+            where = f"{path}:{rows.line_num}"
+            if len(row) != len(SNAPSHOT_COLUMNS):
+                msg = f"{where}: expected {len(SNAPSHOT_COLUMNS)} fields"
+                raise ValueError(msg)
+            category, saved = row
+            if category in snapshot:
+                msg = f"{where}: duplicate category {category!r}"
+                raise ValueError(msg)
+            if saved.rpartition(SEPARATOR)[2] != category:
+                msg = f"{where}: path {saved!r} does not end in {category!r}"
+                raise ValueError(msg)
+            snapshot[category] = saved
+    return snapshot
 
 
 def read_review(table: Path, products: set[str], categories: set[str]) -> tuple[list[ReviewRow], list[str]]:
@@ -74,9 +88,12 @@ def read_review(table: Path, products: set[str], categories: set[str]) -> tuple[
                 continue
             entry = ReviewRow(*row)
             errors.extend(_row_errors(where, entry, products, categories))
-            if any(entry[:2] == row[:2] for row in review):
+            if any(entry[:2] == seen[:2] for seen in review):
                 errors.append(f"{where}: duplicate disposition for {entry.product} and {entry.category!r}")
             review.append(entry)
+    # ATTRIBUTION.md promises the saved paths hold only the titles the table names.
+    unused = sorted(categories - {entry.category for entry in review})
+    errors += [f"{table}: saved iFixit category {category!r} is named by no row" for category in unused]
     return review, errors + _coverage_errors(table, review, products)
 
 

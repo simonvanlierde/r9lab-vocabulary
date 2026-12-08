@@ -62,6 +62,30 @@ def test_ifixit_rejects_invalid_disposition(tmp_path: Path, rows: list[tuple[str
     assert any(expected in error for error in errors)
 
 
+def test_ifixit_reports_a_saved_category_no_row_names(tmp_path: Path):
+    path = tmp_path / "test.csv"
+    path.write_text(
+        "r9lab_product_id,ifixit_category,relation,review_note\np0012,Mouse,narrow,One.\n", encoding="utf-8"
+    )
+    _, errors = ifixit.read_review(path, {"p0012"}, {"Mouse", "Keyboard"})
+    assert errors == [f"{path}: saved iFixit category 'Keyboard' is named by no row"]
+
+
+@pytest.mark.parametrize(
+    ("rows", "expected"),
+    [
+        ("Mouse\tComputer Hardware / Mouse\textra\n", "expected 2 fields"),
+        ("Mouse\tComputer Hardware / Mouse\nMouse\tMac / Mouse\n", "duplicate category 'Mouse'"),
+        ("Mouse\tComputer Hardware / Keyboard\n", "does not end in 'Mouse'"),
+    ],
+)
+def test_ifixit_rejects_an_invalid_saved_path(tmp_path: Path, rows: str, expected: str):
+    path = tmp_path / "paths.tsv"
+    path.write_text("category\tpath\n" + rows, encoding="utf-8")
+    with pytest.raises(ValueError, match=expected):
+        ifixit.read_snapshot(path)
+
+
 def test_a_fresh_tree_reports_removed_and_moved_categories():
     tree = {"Computer Hardware": {"Keyboard": None}, "Mouse": {"Other Mouse": None}}
     paths = ifixit.tree_paths(tree)
