@@ -61,9 +61,10 @@ test-full: pipeline rdf sssom-validate
 sssom-validate:
     uvx --exclude-newer "1 week" --from sssom==0.4.22 sssom validate dist/r9lab-vocabulary.sssom.tsv
 
-# Validate the ORDS and CIRPASS-2 proposal tables against the vocabulary and pinned code lists.
+# Validate the ORDS, iFixit and CIRPASS-2 proposal tables against the vocabulary and pinned code lists.
 crosswalk-check:
     uv run --locked python -m r9lab_vocabulary.ords
+    uv run --locked python -m r9lab_vocabulary.ifixit
     uv run --locked python -m r9lab_vocabulary.dpp
 
 # Check the draft crosswalks and the tag-mapping review log. `just check` runs this last.

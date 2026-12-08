@@ -1,0 +1,34 @@
+r9lab_product_id,ifixit_category,relation,review_note
+p0007,PC Laptop,narrow,iFixit files Apple laptops apart under Mac Laptop.
+p0007,Mac Laptop,narrow,Holds the Apple laptops that PC Laptop leaves out.
+p0008,Tablet,broad,The category also holds e-readers.
+p0009,Docking Station,close,The category also holds a speaker dock for music players and plain USB hubs.
+p0010,Video Card,exact,Same device under another name.
+p0011,,no_match,No category for an internal desktop power supply. Power Supply holds bench test supplies.
+p0012,Mouse,narrow,iFixit files Apple mice apart under Apple Mouse.
+p0012,Apple Mouse,narrow,Holds the Apple mice that Mouse leaves out.
+p0013,Keyboard,narrow,iFixit files Apple keyboards apart under Apple Keyboard.
+p0013,Apple Keyboard,narrow,Holds the Apple keyboards that Keyboard leaves out.
+p0014,,no_match,No laptop charger category. Apple Adapter mixes chargers with video and audio adapters.
+p0015,Phone,broad,The category also holds landline phones and phone accessories.
+p0016,Landline Phone,close,The category also holds cordless handsets.
+p0017,Router,narrow,iFixit files residential gateways and modems apart. The R9lab type includes home gateways.
+p0017,Residential gateway,narrow,Holds the home gateways that Router leaves out.
+p0018,GPS,exact,Satellite navigation units filed by brand.
+p0019,Headphone,exact,Includes earbuds and gaming headsets. Single-ear phone headsets sit apart under Bluetooth Headset.
+p0020,Speaker,narrow,Home stereo speakers only. Portable and computer speakers have their own categories.
+p0020,Bluetooth speaker,narrow,Portable wireless speakers only.
+p0020,Computer Speakers,narrow,Desktop computer speakers only.
+p0021,Radio,broad,The category also holds two-way radios such as CB and walkie-talkies.
+p0022,Remote Control,close,The category also holds presentation remotes for computers. Some device remotes sit under their console or brand.
+p0023,Lighting,broad,No lamp or bulb category. Lighting holds bulbs together with fittings and torches.
+p0024,Lighting,broad,No fitting category. Lighting holds fittings together with bulbs and torches.
+p0025,Tea Kettle,broad,The category also holds stovetop and commercial kettles.
+p0026,Toaster,exact,Toaster ovens sit apart under Toaster Oven.
+p0027,Coffee Grinder,exact,The listed grinders are powered.
+p0028,Clothes Iron,exact,Includes steam generator irons.
+p0029,Fan,broad,The category also holds ceiling and bathroom exhaust fans.
+p0030,,no_match,No power strip category. One branded strip sits under Electrical.
+p0031,Razor,broad,The category also holds beard trimmers and hair clippers.
+p0032,Hair Dryer,exact,Hot air brushes sit apart under Hair Blower Brush.
+p0033,,no_match,No foot care category under Health And Personal Care.

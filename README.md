@@ -224,6 +224,7 @@ A new family, such as an ecoinvent release, also needs a reader in `NAME_LISTS` 
 ## Proposals for review
 
 - [Open Repair Data Standard crosswalk](docs/crosswalks/ords.md)
+- [iFixit device category crosswalk](docs/crosswalks/ifixit.md)
 - [CIRPASS-2 Digital Product Passport crosswalk](docs/crosswalks/cirpass-2.md)
 - [UNU-KEY and BAFU source checks](docs/crosswalks/source-checks.md)
 - [PyST tag mappings](docs/decisions/0009-publish-tag-mappings-to-pyst.md) and [toolkit scope](docs/toolkit-scope.md)

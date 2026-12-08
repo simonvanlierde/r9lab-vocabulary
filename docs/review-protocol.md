@@ -79,13 +79,14 @@ Set `R9LAB_RATERS` as for the tag review. Start the page for one crosswalk at a 
 uv run --extra review python -m r9lab_vocabulary.review --crosswalk ords
 ```
 
-Use `--crosswalk cirpass` for the Electronics class proposals. The card shows
+Use `--crosswalk ifixit` for the iFixit device categories and `--crosswalk cirpass`
+for the Electronics class proposals. The card shows
 the source concept, proposed relation and publisher's target. Open the target
 link to check its scope. For an Electronics card marked “with item evidence”,
 judge whether the source can take that type when you know the device or part
 context. Use **Unsure** if the target scope or evidence is unclear.
 
 Each mode stores verdicts in its own ignored TSV under `mappings/`
-(`.ords-reviews.tsv` or `.cirpass-reviews.tsv`). Keep that file with the draft
+(`.ords-reviews.tsv`, `.ifixit-reviews.tsv` or `.cirpass-reviews.tsv`). Keep that file with the draft
 you review. The crosswalk mode does not write to the tag review log. Use the
 verdicts when curating the drafts before publication.

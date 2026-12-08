@@ -6,10 +6,10 @@ import csv
 import os
 from pathlib import Path
 
-from r9lab_vocabulary import curate, dpp, ords, scheme
+from r9lab_vocabulary import curate, dpp, ifixit, ords, scheme
 
-ORDS, CIRPASS = "ords", "cirpass"
-CHOICES = (ORDS, CIRPASS)
+ORDS, IFIXIT, CIRPASS = "ords", "ifixit", "cirpass"
+CHOICES = (ORDS, IFIXIT, CIRPASS)
 CONTEXTUAL = "contextual"
 ORDS_REFERENCE = "https://standard.openrepair.org/standard.html#product-category-values"
 
@@ -25,7 +25,12 @@ def load(root: Path, crosswalk: str) -> list[dict[str, str]]:
         msg = f"unknown crosswalk {crosswalk!r}"
         raise ValueError(msg)
     schemes = scheme.load(root / "vocabulary")
-    rows = _ords(root, schemes["products"]) if crosswalk == ORDS else _cirpass(root, schemes)
+    if crosswalk == ORDS:
+        rows = _ords(root, schemes["products"])
+    elif crosswalk == IFIXIT:
+        rows = _ifixit(root, schemes["products"])
+    else:
+        rows = _cirpass(root, schemes)
     path = log_path(root, crosswalk)
     try:
         with path.open("x", encoding="utf-8", newline="") as stream:
@@ -53,6 +58,25 @@ def _ords(root: Path, products: scheme.Scheme) -> list[dict[str, str]]:
         )
         for category, product, relation, _ in review
         if relation != ords.NO_MATCH
+    ]
+
+
+def _ifixit(root: Path, products: scheme.Scheme) -> list[dict[str, str]]:
+    snapshot = ifixit.read_snapshot(root / ifixit.SNAPSHOT)
+    review, errors = ifixit.read_review(root / ifixit.TABLE, ords.product_ids(root / "vocabulary"), set(snapshot))
+    if errors:
+        raise ValueError("\n".join(errors))
+    return [
+        _proposal(
+            f"ifixit/products/{product}",
+            products.concepts[product],
+            f"skos:{relation}Match",
+            category,
+            f"iFixit category {snapshot[category]}",
+            ifixit.device_url(category),
+        )
+        for product, category, relation, _ in review
+        if relation != ifixit.NO_MATCH
     ]
 
 

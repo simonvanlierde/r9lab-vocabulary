@@ -1,0 +1,73 @@
+from __future__ import annotations
+
+import csv
+from typing import TYPE_CHECKING
+
+import pytest
+from conftest import ROOT
+
+from r9lab_vocabulary import ifixit, ords
+
+if TYPE_CHECKING:
+    from pathlib import Path
+
+
+@pytest.fixture
+def products():
+    return ords.product_ids(ROOT / "vocabulary")
+
+
+@pytest.mark.parametrize(
+    ("product", "category", "relation"),
+    [
+        ("p0010", "Video Card", "exact"),
+        ("p0016", "Landline Phone", "close"),
+        ("p0025", "Tea Kettle", "broad"),
+        ("p0007", "Mac Laptop", "narrow"),
+        ("p0030", "", "no_match"),
+    ],
+)
+def test_pinned_disposition_needs_its_category_in_the_saved_tree(
+    products: set[str], product: str, category: str, relation: str
+):
+    snapshot = set(ifixit.read_snapshot(ROOT / ifixit.SNAPSHOT))
+    review, errors = ifixit.read_review(ROOT / ifixit.TABLE, products, snapshot)
+    assert errors == []
+    assert (product, category, relation) in {row[:3] for row in review}
+    if category:
+        _, errors = ifixit.read_review(ROOT / ifixit.TABLE, products, snapshot - {category})
+        assert f"iFixit category {category!r} is not in the saved tree" in "\n".join(errors)
+
+
+@pytest.mark.parametrize(
+    ("rows", "expected"),
+    [
+        ([("p9999", "Mouse", "narrow", "Unknown product.")], "product 'p9999' is not a live leaf type"),
+        ([("p0012", "Mouse", "related", "Unsupported predicate.")], "unknown relation 'related'"),
+        ([("p0012", "Mouse", "no_match", "Category on a no_match.")], "no_match requires an empty category"),
+        ([("p0012", "Mouse", "narrow", "")], "needs a review note"),
+        ([("p0012", "Mouse", "narrow", "One."), ("p0012", "Mouse", "close", "Two.")], "duplicate disposition"),
+        ([("p0012", "Mouse", "close", "One."), ("p0012", "Keyboard", "broad", "Two.")], "more than one exact"),
+        ([("p0012", "Mouse", "narrow", "One."), ("p0012", "", "no_match", "Two.")], "both candidates and no_match"),
+        ([], "missing a disposition for product p0012"),
+    ],
+)
+def test_ifixit_rejects_invalid_disposition(tmp_path: Path, rows: list[tuple[str, ...]], expected: str):
+    path = tmp_path / "test.csv"
+    with path.open("w", encoding="utf-8", newline="") as stream:
+        writer = csv.writer(stream)
+        writer.writerow(ifixit.COLUMNS)
+        writer.writerows(rows)
+    _, errors = ifixit.read_review(path, {"p0012"}, {"Mouse", "Keyboard"})
+    assert any(expected in error for error in errors)
+
+
+def test_a_fresh_tree_reports_removed_and_moved_categories():
+    tree = {"Computer Hardware": {"Keyboard": None}, "Mouse": {"Other Mouse": None}}
+    paths = ifixit.tree_paths(tree)
+    assert paths["Other Mouse"] == "Mouse / Other Mouse"
+    snapshot = {"Keyboard": "Computer Hardware / Keyboard", "Mouse": "Computer Hardware / Mouse", "Gone": "Gone"}
+    assert ifixit.tree_drift(snapshot, paths) == [
+        "iFixit category 'Gone' no longer exists",
+        "iFixit category 'Mouse' moved from 'Computer Hardware / Mouse' to 'Mouse'",
+    ]

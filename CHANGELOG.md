@@ -9,6 +9,7 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- Draft an [iFixit device category crosswalk](docs/crosswalks/ifixit.md) for the 27 product types, checked by `just crosswalk-check` and reviewed blind with `--crosswalk ifixit`.
 - Validate the ORDS and CIRPASS-2 review tables with `just crosswalk-check`. The DPP proposal includes a SHACL-checked exchange example.
 - Run `just pyst-replay` to check candidate staging, activation and rollback against two disposable local PyST snapshots.
 - Review drafts for the ORDS and CIRPASS-2 crosswalks, PyST tag publication and the vocabulary toolkit, with [UNU-KEY and BAFU source checks](docs/crosswalks/source-checks.md).
