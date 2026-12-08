@@ -70,6 +70,10 @@ crosswalk-check:
 local-check: crosswalk-check
     uv run --locked python -m r9lab_vocabulary.curate check
 
+# Serve the reconciliation endpoint for OpenRefine on http://127.0.0.1:<port>/ (docs/reconcile.md). Ctrl-C stops it.
+reconcile port="8742" *args:
+    uv run python -m r9lab_vocabulary.reconcile serve --port {{ port }} {{ args }}
+
 # Check the vocabulary and two conditional tag associations in a throwaway PyST (tests/pyst/compose.yaml, Docker). Needs `just rdf` first.
 pyst-round-trip port="8741":
     #!/usr/bin/env bash

@@ -129,6 +129,13 @@ Every `r9lab-vocabulary` command exits 0 on success and 1 on a broken rule, or f
 missing or redirected item. Exit 2 is a bad argument (an unknown `names --source`, a `diff` ref
 with no `vocabulary/`), and 3 means the pipeline output is missing: run `just pipeline`.
 
+### Reconcile names in OpenRefine
+
+`just reconcile` serves a W3C reconciliation endpoint on 127.0.0.1:8742, so OpenRefine or a
+script can match free-text material, component and product names to concepts. Its scores rank
+candidates and are not validated matches. [docs/reconcile.md](docs/reconcile.md) says how it
+scores, how to use it from OpenRefine, curl and Python, and what hosting it would take.
+
 ### Review the tag mappings
 
 `just review` runs with the `review` extra (FastAPI, uvicorn), and needs the raters' ORCID CURIEs
