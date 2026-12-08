@@ -20,5 +20,5 @@ componets = "componets"
 
 # R9lab tags are kept as users typed them, misspellings included.
 [files]
-# Vendored, minified htmx.
-extend-exclude = ["mappings/**", "*.min.js"]
+# Vendored, minified htmx; names as other datasets record them.
+extend-exclude = ["mappings/**", "tests/fixtures/reconcile/**", "*.min.js"]
