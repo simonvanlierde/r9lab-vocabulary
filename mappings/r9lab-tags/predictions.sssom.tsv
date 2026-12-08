@@ -32,9 +32,9 @@ r9lab-tag:keyword/ssd%20pcb	ssd pcb	skos:broadMatch	components:c0006	populated p
 r9lab-tag:keyword/diode	diode	skos:broadMatch	components:c0007	electronic component			semapv:AgentBasedMatching
 r9lab-tag:keyword/electrical%20componenents	electrical componenents	skos:exactMatch	components:c0007	electronic component		misspelt	semapv:AgentBasedMatching
 r9lab-tag:keyword/electrical%20component	electrical component	skos:exactMatch	components:c0007	electronic component			semapv:AgentBasedMatching
-r9lab-tag:material/electrical%20components	electrical components	skos:exactMatch	components:c0007	electronic component			semapv:AgentBasedMatching
+r9lab-tag:material/electrical%20components	electrical components	skos:closeMatch	components:c0007	electronic component			semapv:AgentBasedMatching
 r9lab-tag:keyword/electrical%20components	electrical components	skos:exactMatch	components:c0007	electronic component			semapv:AgentBasedMatching
-r9lab-tag:material/electrical%20componets	electrical componets	skos:exactMatch	components:c0007	electronic component		misspelt	semapv:AgentBasedMatching
+r9lab-tag:material/electrical%20componets	electrical componets	skos:closeMatch	components:c0007	electronic component		misspelt	semapv:AgentBasedMatching
 r9lab-tag:keyword/electrical%20componets	electrical componets	skos:exactMatch	components:c0007	electronic component		misspelt	semapv:AgentBasedMatching
 r9lab-tag:material/electronic%20component	electronic component	skos:exactMatch	components:c0007	electronic component			semapv:AgentBasedMatching
 r9lab-tag:keyword/electronic%20component	electronic component	skos:exactMatch	components:c0007	electronic component			semapv:AgentBasedMatching
@@ -67,10 +67,10 @@ r9lab-tag:keyword/speaker%20moudule	speaker moudule	skos:closeMatch	components:c
 r9lab-tag:material/bimetal	bimetal	skos:broadMatch	materials:m0001	metal			semapv:AgentBasedMatching
 r9lab-tag:material/steel	steel	skos:broadMatch	materials:m0002	ferrous metal		unqualified steel; could be carbon or stainless	semapv:AgentBasedMatching
 r9lab-tag:keyword/copper-aluminium%20heatsink	copper-aluminium heatsink	skos:broadMatch	materials:m0006	non-ferrous metal			semapv:AgentBasedMatching
-r9lab-tag:material/aluminium	aluminium	skos:closeMatch	materials:m0007	aluminium alloy			semapv:AgentBasedMatching
+r9lab-tag:material/aluminium	aluminium	skos:exactMatch	materials:m0007	aluminium alloy			semapv:AgentBasedMatching
 r9lab-tag:material/copper	copper	skos:exactMatch	materials:m0009	copper			semapv:AgentBasedMatching
 r9lab-tag:material/brass	brass	skos:exactMatch	materials:m0011	brass			semapv:AgentBasedMatching
-r9lab-tag:material/palstic	palstic	skos:closeMatch	materials:m0020	polymer		misspelt	semapv:AgentBasedMatching
+r9lab-tag:material/palstic	palstic	skos:exactMatch	materials:m0020	polymer		misspelt	semapv:AgentBasedMatching
 r9lab-tag:material/plastic	plastic	skos:closeMatch	materials:m0020	polymer			semapv:AgentBasedMatching
 r9lab-tag:material/abs%2Bpa%20mix	abs+pa mix	skos:broadMatch	materials:m0021	thermoplastic			semapv:AgentBasedMatching
 r9lab-tag:material/abs%2Bps%20mix	abs+ps mix	skos:broadMatch	materials:m0021	thermoplastic			semapv:AgentBasedMatching
@@ -97,7 +97,7 @@ r9lab-tag:material/gf%2Bpa%20mix	gf+pa mix	skos:broadMatch	materials:m0031	polya
 r9lab-tag:material/foam	foam	skos:exactMatch	materials:m0053	foam			semapv:AgentBasedMatching
 r9lab-tag:material/mdf	mdf	skos:broadMatch	materials:m0055	wood			semapv:AgentBasedMatching
 r9lab-tag:material/paper	paper	skos:broadMatch	materials:m0056	paper and board			semapv:AgentBasedMatching
-r9lab-tag:material/cloth	cloth	skos:closeMatch	materials:m0057	textile			semapv:AgentBasedMatching
+r9lab-tag:material/cloth	cloth	skos:broadMatch	materials:m0057	textile			semapv:AgentBasedMatching
 r9lab-tag:material/synthetic%20wool	synthetic wool	skos:broadMatch	materials:m0057	textile			semapv:AgentBasedMatching
 r9lab-tag:keyword/brushless%20motor%20stator	brushless motor stator	skos:exactMatch	sssom:NoTermFound			Distinguish the stator from a complete motor	semapv:AgentBasedMatching
 r9lab-tag:keyword/camera%20module	camera module	skos:exactMatch	components:c0028	camera module			semapv:AgentBasedMatching
