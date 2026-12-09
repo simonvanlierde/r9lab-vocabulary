@@ -61,8 +61,9 @@ matched the pins in [sources.toml](../../sources.toml).
 
 Every individual count agrees across releases. The totals count candidate
 names per pattern, so overlapping patterns can count a name more than once.
-Use `just names --summary` to reproduce the per-pattern counts, or read
-`dist/name-matches.csv` after `just rdf`. Both exclude obsoleted activities
+To reproduce the table, run `just names --summary` at commit `45be82a`, or read
+`dist/name-matches.csv` after `just rdf` at that revision. Run the same
+commands on your checkout for its current counts. Both exclude obsoleted activities
 through the existing source reader. Matching a name establishes a candidate
 inventory activity. For example, the cable concept also finds plug-only
 activities. A downstream selection still needs the intended object and

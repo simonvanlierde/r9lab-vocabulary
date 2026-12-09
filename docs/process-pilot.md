@@ -128,6 +128,8 @@ target with the URL fetched, the date and the label seen:
 The definitions are written here, and cite DIN 8580:2022-12 (main group) or a part of DIN 8593,
 DIN 8588 or DIN 8589 by number. No standard text is quoted. Three definitions cite the Wikidata
 item instead, where no standard part was checked.
+The welding scope includes processes that join materials below their melting point, such as
+ultrasonic welding. [TWI's solid-state welding guide](https://www.twi-global.com/technical-knowledge/faqs/what-is-solid-state-welding)
 
 ## BAFU name patterns
 

@@ -44,7 +44,7 @@ FIELDS = {"label", "notation", *TEXT_FIELDS, SOURCE, *LINKS, "mappings", "names"
 REQUIRED_TEXTS = ("definition", "example", "note")
 ID = re.compile(r"^[a-z][0-9]{2,4}$")
 # A version path segment (`0.1.0`) starts with a digit, so it never collides with a scheme slug.
-SLUG = re.compile(r"^[a-z]")
+SLUG = re.compile(r"[a-z][a-z0-9-]*")
 # Path segments under the base that other IRIs already use: the tags, the vocabulary's own terms,
 # the suggested mapping sets and the PyST publication (ADR 0009).
 RESERVED_SLUGS = {"tags", "terms", "suggestions", "pyst"}
@@ -68,8 +68,8 @@ def validate(schemes: dict[str, Scheme], versions: Mapping[str, Collection[str]]
 
 def _validate_scheme(scheme: Scheme, schemes: dict[str, Scheme], versions: Mapping[str, Collection[str]]) -> list[str]:
     errors = []
-    if not SLUG.match(scheme.slug):
-        errors.append(f"{scheme.slug}: slug must start with a lower-case letter")
+    if not SLUG.fullmatch(scheme.slug):
+        errors.append(f"{scheme.slug}: slug must start with a lower-case letter and contain only a-z, 0-9 or hyphens")
     if scheme.slug in RESERVED_SLUGS:
         errors.append(f"{scheme.slug}: slug {scheme.slug!r} is reserved for other IRIs under the base")
     errors += [

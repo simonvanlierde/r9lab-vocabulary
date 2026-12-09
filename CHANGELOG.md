@@ -15,7 +15,7 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Run `just pyst-replay` to check candidate staging, activation and rollback against two disposable local PyST snapshots.
 - Review drafts for the ORDS and CIRPASS-2 crosswalks, PyST tag publication and the vocabulary toolkit, with [UNU-KEY and BAFU source checks](docs/crosswalks/source-checks.md).
 - Four SKOS concept schemes: 59 material classes under Ashby's six families, 59 component classes, 33 product types, and the eleven coarse material classes of a pilot study as a collection. Concept ids are stable: a concept that goes away is deprecated with `replaced_by`, never deleted. Misspellings that records use are hidden labels (`skos:hiddenLabel`), found by search but never shown. See [What is in it](README.md#what-is-in-it).
-- Typed crosswalks from each concept to CPC 2.1, PMDco v3.1.2, Wikidata and EU CPV codes, and from product types to WEEE Directive categories and applicable UNU-KEY v1 and v2 codes ([ADR 0007](docs/decisions/0007-outside-codes-without-iris.md)). Materials and components also carry patterns for BAFU activity names, checked against BAFU:2025 v2 and BAFU:2026 v1.
+- Typed crosswalks to CPC 2.1, PMDco v3.1.2, Wikidata and EU CPV codes, and from product types to WEEE Directive categories and applicable UNU-KEY v1 and v2 codes ([ADR 0007](docs/decisions/0007-outside-codes-without-iris.md)). Materials, components and manufacturing processes also carry patterns for BAFU activity names, checked against BAFU:2025 v2 and BAFU:2026 v1.
 - Every concept in use has a definition with its source, examples and a scope note; the README lists the [sorting rules](README.md#sort-a-part) the notes follow.
 - Each GitHub release carries the SKOS graph as Turtle and JSON-LD, every mapping as SSSOM, the vocabulary's SHACL shapes, and `labels.json` and `labels.md`, each concept's text and pilot keys for model prompts. See [Usage](README.md#usage).
 - Each scheme and the vocabulary as a whole carry who made them, when, and which release they are, with a version IRI such as `https://w3id.org/r9lab/vocabulary/0.1.0/materials/` ([ADR 0004](docs/decisions/0004-versioned-iris-and-scheme-dates.md)).
@@ -28,6 +28,7 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- Reject scheme slugs containing extra path segments, queries or fragments before building concept IRIs.
 - Leave UNU-KEY links out where one key cannot cover the product type. This affects the radio in v2 and the luminaire in both editions.
 - Omit the WEEE category for luminaires because the category depends on the item's dimensions.
 - Mark docking stations as a close ORDS match for PC accessories and reject competing exact matches. The ORDS checker accepts root products without a parent.

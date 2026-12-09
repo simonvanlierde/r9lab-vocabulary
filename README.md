@@ -33,9 +33,11 @@ A scheme marked `status: draft` has not been reviewed. The build marks it and it
 draft concept's id still follows the id rules below once a release has published it: review
 can deprecate it, but not delete or renumber it.
 
-Each concept maps (`skos:exactMatch`, `closeMatch`, `broadMatch`, `narrowMatch`,
-`relatedMatch`) to the CPC 2.1 subclasses on [vocab.sentier.dev](https://vocab.sentier.dev),
-PMDco v3.1.2, Wikidata and EU CPV codes. The CPV code is the one R9lab stores, padded to its 8
+Concepts can link to outside vocabularies with `skos:exactMatch`, `closeMatch`, `broadMatch`, `narrowMatch` or
+`relatedMatch`. Targets include CPC 2.1 subclasses on [vocab.sentier.dev](https://vocab.sentier.dev),
+PMDco v3.1.2, Wikidata and EU CPV codes. The draft manufacturing processes have
+[suggested mappings](suggestions/processes.sssom.tsv) outside the release graph.
+The CPV code is the one R9lab stores, padded to its 8
 digits (R9lab's 302131 is `cpv:30213100`). The graph records UNU-KEY codes as typed literals
 such as `r9lab:unuKey "0303"^^r9lab:UNUKEYv1`. Some codes are proxies that need item evidence
 before reporting, including internal PC parts, fans and passive power strips. Routers need item evidence before assigning a UNU-KEY.
@@ -43,8 +45,8 @@ See the [source checks](docs/crosswalks/source-checks.md#unu-key) and
 [ADR 0007](docs/decisions/0007-outside-codes-without-iris.md).
 
 Product types can link to Annex III categories of the WEEE Directive 2012/19/EU
-(`weee6:1` to `weee6:6`). Luminaires need item dimensions to select a category. Materials
-and components also carry candidate patterns for names in outside lists that have no ids, such
+(`weee6:1` to `weee6:6`). Luminaires need item dimensions to select a category. Materials,
+components and manufacturing processes also carry candidate patterns for names in outside lists that have no ids, such
 as BAFU activity names (`names: {bafu: [...]}`). Each pattern is checked against every pinned version of its list,
 today BAFU:2025 v2 and BAFU:2026 v1, and written out as `dist/name-matches.csv` with a match
 count per version. A pattern is a Python regular expression matched case-insensitively anywhere
@@ -129,7 +131,8 @@ SKOS rules (`tests/fixtures/skohub-skos.shacl.ttl`), on the graph `vocabulary/` 
 `just rdf` refuses to write anything while a rule is broken: an unknown `broader`, a cycle,
 a duplicate label, an `exactMatch` that is also a `broadMatch`, a CPC code or PMDco id
 missing from the pinned files, a WEEE category other than 1 to 6, or a name pattern that matches no live name in a version.
-The scheme slugs `tags` and `terms` are taken by other IRIs under the base.
+A scheme slug starts with a lower-case letter and can contain the characters `a-z`, `0-9` and `-`.
+The paths `tags`, `terms`, `suggestions` and `pyst` are reserved.
 
 Every `r9lab-vocabulary` command exits 0 on success and 1 on a broken rule, or for `wikidata` a
 missing or redirected item. Exit 2 is a bad argument (an unknown `names --source`, a `diff` ref

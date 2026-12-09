@@ -141,7 +141,7 @@ concepts:
     definition: Joining metal parts with a molten filler metal, the solder, that melts at a lower temperature than the parts, as when electronic components are mounted on a board.
     source: DIN 8593-7:2003-09
     example: [the components of a populated circuit board, a wire soldered to a switch, a surface-mounted chip]
-    note: 'Not welding, which melts the parts themselves. Includes surface-mount and through-hole mounting.'
+    note: The solder melts while the parts stay solid. Includes soldering surface-mount and through-hole components.
     editorial_note: The BAFU names are for mounting components on a board, which covers placing them as well as soldering.
     broader: [f0004]
     names:
@@ -150,8 +150,8 @@ concepts:
     label: welding
     definition: Joining parts, usually of metal or thermoplastic, by melting or pressing them together at the joint, with or without a filler.
     source: DIN 8593-6:2003-09
-    example: [a lamp's welded steel frame, a battery's welded tab, a welded steel bracket]
-    note: 'Not soldering: in welding the parts themselves melt.'
+    example: [a lamp's welded steel frame, an ultrasonically welded battery tab, a welded steel bracket]
+    note: Fusion welding melts the base material at the joint. Solid-state welding joins the surfaces while they remain solid.
     broader: [f0004]
     names:
       bafu: ['^welding, (arc|gas), ']
@@ -177,7 +177,7 @@ concepts:
     source: DIN 8580:2022-12, main group 5
     example: [a painted laptop lid, a lacquered metal housing]
     note: 'Not powder coating, which applies a dry powder.'
-    editorial_note: BAFU's "Coating and curing, general manufacturing" may fit; its scope was not checked, so no pattern is given.
+    editorial_note: Check whether the candidate BAFU dataset covers paint application before assigning a pattern.
     broader: [f0005]
   f0022:
     label: powder coating
@@ -194,7 +194,7 @@ concepts:
     source: DIN 8580:2022-12, main group 5
     example: [a zinc-plated steel screw, the copper plating in the holes of a circuit board, a nickel-plated connector]
     note: 'Not hot-dip galvanising, where the part is dipped in molten zinc. Not anodising, which grows an oxide from the part''s own metal.'
-    editorial_note: BAFU's "Tin plating, pieces" may fit; whether it is electrolytic was not checked, so no pattern is given.
+    editorial_note: Check whether the candidate BAFU dataset uses an electric current to deposit the metal before assigning a pattern.
     broader: [f0005]
   f0024:
     label: anodising

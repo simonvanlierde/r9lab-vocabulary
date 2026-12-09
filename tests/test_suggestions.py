@@ -37,6 +37,7 @@ def test_suggestions_are_unreviewed_proposals_on_live_process_concepts(schemes: 
 def test_suggestion_prefixes_expand_as_the_build_does(schemes: Schemes):
     curie_map = checks.read_sssom(SSSOM)[0]["curie_map"]
     assert curie_map["processes"] == schemes["processes"].iri
+    assert curie_map["emmo"] == "https://w3id.org/emmo#"
     for prefix in curie_map.keys() & scheme.PREFIXES.keys():
         assert curie_map[prefix] == scheme.PREFIXES[prefix], prefix
 
