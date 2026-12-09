@@ -43,7 +43,8 @@ per-release rule is a follow-up once the first release is tagged.
   `rdfs:isDefinedBy`.
 * Each also carries `dct:title` and `dct:language`, is typed `schema:DefinedTermSet` with its
   title as `schema:name` for dataset search, and, for PyST, has a `skos:definition` and
-  `bibo:status` accepted, as every concept does.
+  `bibo:status` accepted, as every concept does. A scheme marked `status: draft` in its YAML,
+  and each of its concepts, has `bibo:status` draft instead.
 
 ### PyST and releases
 

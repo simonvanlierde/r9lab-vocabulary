@@ -154,6 +154,10 @@ def test_check_codes_names_a_pmdco_id_missing_from_the_pinned_source():
         ),
         ({"t01": {"label": "a", "mappings": {"exact": "wd:Q1"}}}, "mappings must map each relation to a list"),
         ({"scheme": {"slug": "0-1"}}, "slug must start with a lower-case letter"),
+        ({"scheme": {"slug": "tags/extra"}}, "slug must start with a lower-case letter"),
+        ({"scheme": {"slug": "processes?draft"}}, "slug must start with a lower-case letter"),
+        ({"scheme": {"slug": "processes#f0001"}}, "slug must start with a lower-case letter"),
+        ({"scheme": {"slug": "parts%2Fextra"}}, "slug must start with a lower-case letter"),
         ({"scheme": {"created": "2026-11-17"}}, "created must be a date"),
         ({"scheme": {"created": datetime(2026, 11, 17, tzinfo=UTC)}}, "created must be a date"),
         ({"t01": {"label": "a", "definition": " "}}, "definition must be non-empty text"),
@@ -213,8 +217,11 @@ def test_check_codes_names_a_pmdco_id_missing_from_the_pinned_source():
         ({"scheme": {"title": None}}, "t: title must be non-empty text"),
         ({"scheme": {"title": 3}}, "t: title must be non-empty text"),
         ({"scheme": {"description": ""}}, "t: description must be non-empty text"),
+        ({"scheme": {"status": "accepted"}}, "t: status can only be draft"),
         ({"scheme": {"slug": "tags"}}, "tags: slug 'tags' is reserved"),
         ({"scheme": {"slug": "terms"}}, "terms: slug 'terms' is reserved"),
+        ({"scheme": {"slug": "suggestions"}}, "suggestions: slug 'suggestions' is reserved"),
+        ({"scheme": {"slug": "pyst"}}, "pyst: slug 'pyst' is reserved"),
     ],
 )
 def test_validate_catches(concepts: dict, message: str):

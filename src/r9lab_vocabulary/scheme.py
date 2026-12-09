@@ -21,7 +21,7 @@ if TYPE_CHECKING:
     from collections.abc import Iterable, Iterator
     from pathlib import Path
 
-# NOTE: w3id.org/r9lab is not registered yet; the redirect is a PR to perma-id/w3id.org.
+# NOTE: w3id.org/r9lab/vocabulary/ redirects every path to the repository; ADR 0010 proposes per-resource redirects.
 BASE = "https://w3id.org/r9lab/vocabulary/"
 
 PREFIXES = {
@@ -84,6 +84,8 @@ TEXT_FIELDS = {
     "hidden": SKOS.hiddenLabel,
 }
 MANY_TEXTS = {"example", "hidden"}
+# A scheme's `status` when nobody has reviewed it; a reviewed scheme has no `status`.
+DRAFT_STATUS = "draft"
 # Where the definition comes from: a URL, written as an IRI, or a citation.
 SOURCE = "source"
 # A match: (scheme slug, concept id, family, version, pattern, matched names).

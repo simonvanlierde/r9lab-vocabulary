@@ -17,7 +17,7 @@ Questions and bugs: see [CONTRIBUTING.md](.github/CONTRIBUTING.md).
 
 ## What is in it
 
-Four SKOS concept schemes, written by hand in [`vocabulary/`](vocabulary/) and built into one
+Five SKOS concept schemes, written by hand in [`vocabulary/`](vocabulary/) and built into one
 graph:
 
 | Scheme | Concepts | Scope |
@@ -26,10 +26,18 @@ graph:
 | [Component classes](vocabulary/components.yaml) | 59 | Batteries, circuit boards, electronic modules, display, cable, magnet, motor, teardown hardware and internal assemblies |
 | [Product types](vocabulary/products.yaml) | 37 | Six product families and 31 types, including four added for repair data |
 | [Pilot classes](vocabulary/pilot-classes.yaml) | 11 | The eleven coarse material classes a pilot study sorts photographed parts into, kept as a `skos:Collection` |
+| [Manufacturing processes](vocabulary/processes.yaml) | 25 | A draft: the six DIN 8580 main groups and 19 processes the parts of five teardowns need ([pilot notes](docs/process-pilot.md)) |
 
-Each concept maps (`skos:exactMatch`, `closeMatch`, `broadMatch`, `narrowMatch`,
-`relatedMatch`) to the CPC 2.1 subclasses on [vocab.sentier.dev](https://vocab.sentier.dev),
-PMDco v3.1.2, Wikidata and EU CPV codes. The CPV code is the one R9lab stores, padded to its 8
+A scheme marked `status: draft` has not been reviewed. The build marks it and its concepts
+`bibo:status` draft, where the others are accepted, and the label tables give its status. A
+draft concept's id still follows the id rules below once a release has published it: review
+can deprecate it, but not delete or renumber it.
+
+Concepts can link to outside vocabularies with `skos:exactMatch`, `closeMatch`, `broadMatch`, `narrowMatch` or
+`relatedMatch`. Targets include CPC 2.1 subclasses on [vocab.sentier.dev](https://vocab.sentier.dev),
+PMDco v3.1.2, Wikidata and EU CPV codes. The draft manufacturing processes have
+[suggested mappings](suggestions/processes.sssom.tsv) outside the release graph.
+The CPV code is the one R9lab stores, padded to its 8
 digits (R9lab's 302131 is `cpv:30213100`). The graph records UNU-KEY codes as typed literals
 such as `r9lab:unuKey "0303"^^r9lab:UNUKEYv1`. Some codes are proxies that need item evidence
 before reporting, including internal PC parts, fans and passive power strips. Routers need item evidence before assigning a UNU-KEY.
@@ -37,8 +45,8 @@ See the [source checks](docs/crosswalks/source-checks.md#unu-key) and
 [ADR 0007](docs/decisions/0007-outside-codes-without-iris.md).
 
 Product types can link to Annex III categories of the WEEE Directive 2012/19/EU
-(`weee6:1` to `weee6:6`). Luminaires need item dimensions to select a category. Materials
-and components also carry candidate patterns for names in outside lists that have no ids, such
+(`weee6:1` to `weee6:6`). Luminaires need item dimensions to select a category. Materials,
+components and manufacturing processes also carry candidate patterns for names in outside lists that have no ids, such
 as BAFU activity names (`names: {bafu: [...]}`). Each pattern is checked against every pinned version of its list,
 today BAFU:2025 v2 and BAFU:2026 v1, and written out as `dist/name-matches.csv` with a match
 count per version. A pattern is a Python regular expression matched case-insensitively anywhere
@@ -109,7 +117,7 @@ tag is gone: deprecate a concept with `replaced_by`, never delete it.
   with sssom-py. Mappings from or to a deprecated concept are left out; the SKOS graph keeps
   them. The file has no `mapping_date` column, because the YAML records no date per mapping.
   A UNU-KEY row is an SSSOM 1.0 literal mapping, with the code in `object_label` and no `object_id`.
-- `dist/labels.json` and `dist/labels.md`: per scheme, each non-deprecated concept by id with
+- `dist/labels.json` and `dist/labels.md`: per scheme, its status (`draft` or `accepted`) and each non-deprecated concept by id with
   its IRI, label, label path from its top concept, definition, and the keys of the pilot
   classes it falls under (`pilot`), plus the keys of every concept below it (`pilot_any`). A model prompt can quote them. `labels.json` also carries
   each scope note and example; the editorial note stays out. Evaluation answers are not kept
@@ -123,7 +131,8 @@ SKOS rules (`tests/fixtures/skohub-skos.shacl.ttl`), on the graph `vocabulary/` 
 `just rdf` refuses to write anything while a rule is broken: an unknown `broader`, a cycle,
 a duplicate label, an `exactMatch` that is also a `broadMatch`, a CPC code or PMDco id
 missing from the pinned files, a WEEE category other than 1 to 6, or a name pattern that matches no live name in a version.
-The scheme slugs `tags` and `terms` are taken by other IRIs under the base.
+A scheme slug starts with a lower-case letter and can contain the characters `a-z`, `0-9` and `-`.
+The paths `tags`, `terms`, `suggestions` and `pyst` are reserved.
 
 Every `r9lab-vocabulary` command exits 0 on success and 1 on a broken rule, or for `wikidata` a
 missing or redirected item. Exit 2 is a bad argument (an unknown `names --source`, a `diff` ref
@@ -239,6 +248,8 @@ A new family, such as an ecoinvent release, also needs a reader in `NAME_LISTS` 
 - [Open Repair Data Standard crosswalk](docs/crosswalks/ords.md)
 - [CIRPASS-2 Digital Product Passport crosswalk](docs/crosswalks/cirpass-2.md)
 - [UNU-KEY and BAFU source checks](docs/crosswalks/source-checks.md)
+- [Manufacturing process pilot](docs/process-pilot.md), with its suggested links in
+  [`suggestions/processes.sssom.tsv`](suggestions/processes.sssom.tsv)
 - [PyST tag mappings](docs/decisions/0009-publish-tag-mappings-to-pyst.md) and [toolkit scope](docs/toolkit-scope.md)
 
 `just crosswalk-check` validates the ORDS and CIRPASS-2 review tables. The

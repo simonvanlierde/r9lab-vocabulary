@@ -361,3 +361,26 @@ def test_two_builds_write_the_same_bytes_whatever_the_hash_seed(tmp_path: Path):
         subprocess.run([sys.executable, "-c", BUILD, ROOT / "vocabulary", out], env=env, check=True)  # noqa: S603
     for name in ("r9lab-vocabulary.ttl", "r9lab-vocabulary.jsonld"):
         assert (tmp_path / "1" / name).read_bytes() == (tmp_path / "2" / name).read_bytes(), name
+
+
+def _draft_and_reviewed() -> Schemes:
+    draft = one({"d01": {"label": "a"}}, {"slug": "d", "id_letter": "d", "title": "draft one", "status": "draft"})
+    return draft | one({"r01": {"label": "b"}}, {"slug": "r", "id_letter": "r", "title": "reviewed one"})
+
+
+def test_a_draft_scheme_and_its_concepts_are_draft_and_the_rest_accepted():
+    schemes = _draft_and_reviewed()
+    g = export.to_graph(schemes, export.About("test"))
+    for slug, want in (("d", export.DRAFT), ("r", export.ACCEPTED)):
+        s = schemes[slug]
+        nodes = [URIRef(s.iri)] + [URIRef(s.iri + cid) for cid in s.concepts]
+        assert {o for n in nodes for o in g.objects(n, export.BIBO.status)} == {want}, slug
+
+
+def test_labels_mark_a_draft_scheme(tmp_path: Path):
+    json_path, md_path = export.write_labels(_draft_and_reviewed(), "test", tmp_path)
+    doc = json.loads(json_path.read_text(encoding="utf-8"))
+    assert {s["slug"]: s["status"] for s in doc["schemes"]} == {"d": "draft", "r": "accepted"}
+    md = md_path.read_text(encoding="utf-8")
+    assert md.count("Status: draft, not reviewed.") == 1
+    assert md.index("## draft one") < md.index("Status: draft") < md.index("| d01 |") < md.index("## reviewed one")

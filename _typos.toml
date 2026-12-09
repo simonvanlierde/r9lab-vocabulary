@@ -1,3 +1,7 @@
+[default]
+# EMMO class ids are hex UUIDs, which typos splits into words.
+extend-ignore-identifiers-re = ["EMMO_[0-9a-f_]+"]
+
 [default.extend-identifiers]
 # Preserve the format plural before typos splits its acronym.
 PNGs = "PNGs"
