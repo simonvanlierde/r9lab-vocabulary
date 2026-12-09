@@ -1,9 +1,10 @@
+import http.client
 import json
 import threading
 import urllib.error
 import urllib.request
 from typing import TYPE_CHECKING
-from urllib.parse import urlencode
+from urllib.parse import urlencode, urlsplit
 
 import pytest
 import reconcile_accuracy
@@ -156,7 +157,13 @@ def test_a_malformed_batch_is_a_400(url: str, queries: str):
 
 
 def test_a_body_too_large_or_not_utf8_is_refused(url: str):
-    assert status(url, b"queries=" + b"x" * reconcile.MAX_BODY) == 413
+    # Only the header claims the size: the server refuses before it reads, so a client still sending gets a broken pipe.
+    conn = http.client.HTTPConnection(urlsplit(url).netloc, timeout=10)
+    conn.putrequest("POST", "/")
+    conn.putheader("Content-Length", str(reconcile.MAX_BODY + 1))
+    conn.endheaders()
+    assert conn.getresponse().status == 413
+    conn.close()
     assert status(url, b"queries=\xff") == 400
 
 
