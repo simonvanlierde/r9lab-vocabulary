@@ -19,8 +19,10 @@ Nd = "Nd"
 caf = "caf"
 # Hidden labels keep the misspellings R9lab records use.
 trasformer = "trasformer"
+# A misspelt R9lab tag the reconciliation tests and docs query.
+componets = "componets"
 
 # R9lab tags are kept as users typed them, misspellings included.
 [files]
-# Vendored, minified htmx.
-extend-exclude = ["mappings/**", "*.min.js"]
+# Vendored, minified htmx; names as other datasets record them.
+extend-exclude = ["mappings/**", "tests/fixtures/reconcile/**", "*.min.js"]

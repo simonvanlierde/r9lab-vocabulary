@@ -11,10 +11,14 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 - A draft fifth scheme of 25 manufacturing processes: the six DIN 8580 main groups and 19 processes that the parts of five teardowns need, with BAFU activity-name patterns for 11. Suggested links to Wikidata, PMDco and EMMO are in `suggestions/processes.sssom.tsv`, unreviewed. See the [pilot notes](docs/process-pilot.md).
 - A scheme can carry `status: draft`; it and its concepts are then published with `bibo:status` draft instead of accepted.
+- `just reconcile` lets OpenRefine and scripts look up free-text names in a vocabulary release through the Reconciliation Service API 0.2. Search by label, mapped tag or concept IRI. The [reconciliation guide](docs/reconcile.md) explains the scores, auto-matching and agreement with two reference mappings.
 - Validate the ORDS and CIRPASS-2 review tables with `just crosswalk-check`. The DPP proposal includes a SHACL-checked exchange example.
 - Run `just pyst-replay` to check candidate staging, activation and rollback against two disposable local PyST snapshots.
+- Four product types that community repair records name often and no type covered: vacuum cleaner, coffee maker, desktop computer and printer. Each links to Wikidata and to its proposed ORDS category; UNU-KEY, CPC and WEEE links follow after a source check.
+- Proposed ORDS links for desk phones and remote controls, waiting for the blind review like the other ORDS proposals.
+- The proposed ORDS 34 link covers the household models within the vacuum cleaner type. Assigning that category needs evidence about the model.
 - Review drafts for the ORDS and CIRPASS-2 crosswalks, PyST tag publication and the vocabulary toolkit, with [UNU-KEY and BAFU source checks](docs/crosswalks/source-checks.md).
-- Four SKOS concept schemes: 59 material classes under Ashby's six families, 59 component classes, 33 product types, and the eleven coarse material classes of a pilot study as a collection. Concept ids are stable: a concept that goes away is deprecated with `replaced_by`, never deleted. Misspellings that records use are hidden labels (`skos:hiddenLabel`), found by search but never shown. See [What is in it](README.md#what-is-in-it).
+- The other four SKOS concept schemes: 59 material classes under Ashby's six families, 59 component classes, 37 product types, and the eleven coarse material classes of a pilot study as a collection. Concept ids are stable: a concept that goes away is deprecated with `replaced_by`, never deleted. Misspellings that records use are hidden labels (`skos:hiddenLabel`), found by search but never shown. See [What is in it](README.md#what-is-in-it).
 - Typed crosswalks to CPC 2.1, PMDco v3.1.2, Wikidata and EU CPV codes, and from product types to WEEE Directive categories and applicable UNU-KEY v1 and v2 codes ([ADR 0007](docs/decisions/0007-outside-codes-without-iris.md)). Materials, components and manufacturing processes also carry patterns for BAFU activity names, checked against BAFU:2025 v2 and BAFU:2026 v1.
 - Every concept in use has a definition with its source, examples and a scope note; the README lists the [sorting rules](README.md#sort-a-part) the notes follow.
 - Each GitHub release carries the SKOS graph as Turtle and JSON-LD, every mapping as SSSOM, the vocabulary's SHACL shapes, and `labels.json` and `labels.md`, each concept's text and pilot keys for model prompts. See [Usage](README.md#usage).
@@ -29,6 +33,7 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ### Fixed
 
 - Reject scheme slugs containing extra path segments, queries or fragments before building concept IRIs.
+- Map a Wikidata item that covers more than the product type as broader, not close: laptop charger, coffee grinder, clothes iron and audio and video equipment.
 - Leave UNU-KEY links out where one key cannot cover the product type. This affects the radio in v2 and the luminaire in both editions.
 - Omit the WEEE category for luminaires because the category depends on the item's dimensions.
 - Mark docking stations as a close ORDS match for PC accessories and reject competing exact matches. The ORDS checker accepts root products without a parent.
@@ -37,5 +42,6 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Review positive ORDS and CIRPASS-2 proposals on the blind review page. Each crosswalk keeps its own verdict log.
 - Check the full PyST snapshot and verify field-qualified lookup again before activating it.
 - Correct the graphics-card CPC link and leave item-dependent WEEE and router reporting codes unassigned.
+- Re-rule five reviewed tag mappings: "aluminium" and "palstic" map exactly, "cloth" maps as a kind of textile, and the material tag "electrical components" and its misspelling map close to electronic component. The review log keeps the earlier verdicts.
 
 [Unreleased]: https://github.com/simonvanlierde/r9lab-vocabulary/commits/HEAD

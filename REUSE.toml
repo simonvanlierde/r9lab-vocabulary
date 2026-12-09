@@ -39,3 +39,9 @@ SPDX-License-Identifier = "CC0-1.0"
 path = ["src/r9lab_vocabulary/review/static/htmx.min.js", "src/r9lab_vocabulary/review/static/hx-sse.min.js"]
 SPDX-FileCopyrightText = "htmx contributors <https://github.com/bigskysoftware/htmx>"
 SPDX-License-Identifier = "0BSD"
+
+# Names from Babbitt et al. (2020), https://doi.org/10.6084/m9.figshare.11306792.v4, with concepts drafted for them here.
+[[annotations]]
+path = "tests/fixtures/reconcile/babbitt-2020-names.tsv"
+SPDX-FileCopyrightText = ["2020 Callie W. Babbitt and co-authors", "2026 Simon van Lierde"]
+SPDX-License-Identifier = "CC0-1.0"

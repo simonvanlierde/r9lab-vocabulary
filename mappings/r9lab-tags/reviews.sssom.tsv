@@ -60,3 +60,13 @@ r9lab-tag:material/electrical%20components	skos:closeMatch	components:c0007	sema
 r9lab-tag:material/electrical%20componets	skos:closeMatch	components:c0007	semapv:AgentBasedMatching	orcid:0009-0006-6953-909X	-1		given in chat, untimed; the same, so exactMatch	2026-11-27
 r9lab-tag:material/electrical%20components	skos:exactMatch	components:c0007	semapv:AgentBasedMatching	orcid:0009-0006-6953-909X	1		given in chat, untimed	2026-11-27
 r9lab-tag:material/electrical%20componets	skos:exactMatch	components:c0007	semapv:AgentBasedMatching	orcid:0009-0006-6953-909X	1		given in chat, untimed	2026-11-27
+r9lab-tag:material/aluminium	skos:closeMatch	materials:m0007	semapv:AgentBasedMatching	orcid:0009-0006-6953-909X	-1		re-ruled after a three-mapper comparison, untimed; exactMatch instead	2026-12-04
+r9lab-tag:material/aluminium	skos:exactMatch	materials:m0007	semapv:AgentBasedMatching	orcid:0009-0006-6953-909X	1		re-ruled after a three-mapper comparison, untimed	2026-12-04
+r9lab-tag:material/palstic	skos:closeMatch	materials:m0020	semapv:AgentBasedMatching	orcid:0009-0006-6953-909X	-1		re-ruled after a three-mapper comparison, untimed; exactMatch instead	2026-12-04
+r9lab-tag:material/palstic	skos:exactMatch	materials:m0020	semapv:AgentBasedMatching	orcid:0009-0006-6953-909X	1		re-ruled after a three-mapper comparison, untimed	2026-12-04
+r9lab-tag:material/cloth	skos:closeMatch	materials:m0057	semapv:AgentBasedMatching	orcid:0009-0006-6953-909X	-1		re-ruled after a three-mapper comparison, untimed; broadMatch instead	2026-12-04
+r9lab-tag:material/cloth	skos:broadMatch	materials:m0057	semapv:AgentBasedMatching	orcid:0009-0006-6953-909X	1		re-ruled after a three-mapper comparison, untimed	2026-12-04
+r9lab-tag:material/electrical%20components	skos:exactMatch	components:c0007	semapv:AgentBasedMatching	orcid:0009-0006-6953-909X	-1		re-ruled after a three-mapper comparison, untimed; closeMatch instead	2026-12-04
+r9lab-tag:material/electrical%20components	skos:closeMatch	components:c0007	semapv:AgentBasedMatching	orcid:0009-0006-6953-909X	1		re-ruled after a three-mapper comparison, untimed	2026-12-04
+r9lab-tag:material/electrical%20componets	skos:exactMatch	components:c0007	semapv:AgentBasedMatching	orcid:0009-0006-6953-909X	-1		re-ruled after a three-mapper comparison, untimed; closeMatch instead	2026-12-04
+r9lab-tag:material/electrical%20componets	skos:closeMatch	components:c0007	semapv:AgentBasedMatching	orcid:0009-0006-6953-909X	1		re-ruled after a three-mapper comparison, untimed	2026-12-04
