@@ -56,6 +56,7 @@ jobs:
             echo "pyproject.toml says $project but the tag is $TAG: bump the version and run just curate first" >&2
             exit 1
           fi
+      - run: uv run --locked python -m r9lab_vocabulary.curate check
       - run: uv run r9lab-vocabulary fetch
       - run: uv run r9lab-vocabulary build
       - run: uv run r9lab-vocabulary rdf

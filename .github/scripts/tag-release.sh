@@ -13,6 +13,12 @@ version=${1:?usage: tag-release.sh X.Y.Z}
 }
 tag="v$version"
 
+project=$(uv version --short)
+if [[ $project != "$version" ]]; then
+  echo "pyproject.toml says $project but the tag is $tag: bump the version and run just curate first" >&2
+  exit 1
+fi
+
 git fetch --quiet origin main
 sha=$(git rev-parse origin/main)
 # Not grep -q: it stops reading early, and under pipefail git show's SIGPIPE then fails
@@ -30,6 +36,9 @@ git diff --quiet HEAD || {
   echo "uncommitted changes to tracked files: commit or stash them first" >&2
   exit 1
 }
+
+# Check the committed tag mapping before pushing a tag the workflow would reject.
+uv run --locked python -m r9lab_vocabulary.curate check
 
 # A tag left by an earlier run is reused only if it marks the same commit.
 if git rev-parse --quiet --verify "refs/tags/$tag" >/dev/null; then

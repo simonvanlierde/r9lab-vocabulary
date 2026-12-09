@@ -33,6 +33,11 @@ are proposals, 3 of them with only an "unsure" verdict.
 - `just pyst-round-trip` loads the built graph into a throwaway [PyST](https://github.com/cauldron/py-semantic-taxonomy) in Docker and fails on any scheme or concept statement that does not come back.
 - `just names` prints what each BAFU pattern matches, `just wikidata` lists each Wikidata link beside the item's current label, and `just diff <tag>` lists what changed since a release and fails when a concept id was deleted.
 - Draft crosswalks to the Open Repair Data Standard and the CIRPASS-2 product passport, with [UNU-KEY and BAFU source checks](docs/crosswalks/source-checks.md). They are proposals for review and are not part of the release files. `just crosswalk-check` validates them.
+- Run `just pyst-replay` to check staging, activation and rollback against two disposable PyST snapshots.
+
+### Fixed
+
+- Re-rule five reviewed tag mappings: "aluminium" and "palstic" map exactly, "cloth" maps as a kind of textile, and the material tag "electrical components" and its misspelling map close to electronic component. The review log keeps the earlier verdicts.
 
 [Unreleased]: https://github.com/simonvanlierde/r9lab-vocabulary/compare/v0.1.0...HEAD
 [0.1.0]: https://github.com/simonvanlierde/r9lab-vocabulary/releases/tag/v0.1.0

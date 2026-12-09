@@ -38,6 +38,14 @@ def test_uv_pin_agrees_across_workflows():
     assert len(set(versions)) == 1
 
 
+def test_tag_release_refuses_a_mismatched_version_before_touching_git(tmp_path: Path):
+    (tmp_path / "pyproject.toml").write_text('[project]\nname = "example"\nversion = "1.0.0"\n')
+    script = ROOT / ".github/scripts/tag-release.sh"
+    result = subprocess.run([script, "2.0.0"], cwd=tmp_path, capture_output=True, text=True, check=False)  # noqa: S603
+    assert result.returncode == 1
+    assert "pyproject.toml says 1.0.0 but the tag is v2.0.0" in result.stderr
+
+
 def test_review_port_agrees_between_image_compose_and_server():
     expose = pins(r"(?m)^EXPOSE (\d+)$", "docker/review/Dockerfile")
     compose = pins(r'(?m)^\s+- "\$\{R9LAB_PUBLISH:-[\d.]+:(\d+)\}:\d+"$', "docker/review/compose.yaml")

@@ -36,7 +36,7 @@ well in review and carry comments; the build adds the inverse links (`narrower`,
   CSV, not RDF. Each version of a name list is its own pinned source (`bafu-2026-v1`), read for
   names only, and every pattern must match a live name in each version it applies to. A
   pattern can be scoped to some versions, so one file follows the annual releases without
-  forking, and another list without ids (an ecoinvent release) is one more reader.
+  forking. Adding another list without ids needs its own reader.
 
 ### Consequences
 
@@ -45,7 +45,8 @@ well in review and carry comments; the build adds the inverse links (`narrower`,
   shape only, and Wikidata items live by `just wikidata`.
 * Good: PyST, sensebank and the app read the same built files.
 * Bad: nobody can edit the vocabulary in a SKOS editor and round-trip it; edits go through the YAML.
-* Bad: until the w3id redirect is registered, the concept IRIs do not resolve.
+* Bad: w3id redirects to the repository, not to individual concepts or versions.
+  [ADR 0010](0010-resolve-vocabulary-iris.md) proposes resource-level redirects.
 
 ### Confirmation
 

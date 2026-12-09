@@ -77,8 +77,18 @@ def test_rdf_writes_every_release_asset_at_the_project_version(
     monkeypatch.setenv("SOURCE_DATE_EPOCH", "1767225600")
     assert pipeline.main(["rdf", "--out", str(tmp_path)]) == 0
     project = tomllib.loads(Path("pyproject.toml").read_text(encoding="utf-8"))["project"]["version"]
-    built = [tmp_path / Path(a).name for a in release_assets() if a.startswith("dist/")]
-    assert [p.name for p in built if not p.is_file()] == []
+    assets = release_assets()
+    assert sorted(assets) == [
+        "dist/labels.json",
+        "dist/labels.md",
+        "dist/r9lab-vocabulary.jsonld",
+        "dist/r9lab-vocabulary.sssom.tsv",
+        "dist/r9lab-vocabulary.ttl",
+        "dist/r9lab.shacl.ttl",
+        "mappings/r9lab-tags.sssom.tsv",
+    ]
+    built = [tmp_path / Path(a).relative_to("dist") for a in assets if a.startswith("dist/")]
+    assert [str(p.relative_to(tmp_path)) for p in built if not p.is_file()] == []
     for path in built:
         match path.suffix:
             case ".ttl" | ".jsonld":
@@ -92,9 +102,7 @@ def test_rdf_writes_every_release_asset_at_the_project_version(
     g = rdflib.Graph().parse(tmp_path / "r9lab-vocabulary.ttl")
     assert g.value(rdflib.URIRef(scheme.BASE), OWL.versionInfo) == rdflib.Literal(project)
     # The tag file is committed, not built: `just curate` writes its header.
-    tags = [a for a in release_assets() if not a.startswith("dist/")]
-    assert tags == ["mappings/r9lab-tags.sssom.tsv"]
-    assert sssom_version(Path(tags[0])) == project
+    assert sssom_version(Path("mappings/r9lab-tags.sssom.tsv")) == project
 
 
 def test_commit_date_takes_source_date_epoch_first(monkeypatch: pytest.MonkeyPatch):
