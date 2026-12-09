@@ -2,8 +2,8 @@
 # 5 November 2026 data check, grouped under six families. Not yet adjudicated, and the
 # workshop products and outside uploads are not counted yet. How the families and any
 # facets grow is set in docs/decisions/0006-product-families-and-facets.md.
-# p0034 to p0037 cover Open Repair Data categories that no type covered, within the existing
-# families (docs/crosswalks/ords.md). They are not yet adjudicated either.
+# p0034 to p0037 cover Open Repair Data categories that no type covered
+# (docs/crosswalks/ords.md). They are not yet adjudicated either.
 #
 # cpc: CPC 2.1 subclass, broad unless the subclass is the type itself. unu1 and unu2:
 # UNU-KEY v1 and v2 codes, checked against the key descriptions and the HS and CPC tables
@@ -326,28 +326,27 @@ concepts:
     label: vacuum cleaner
     definition: Electric appliance that sucks up dust and dirt with a motor-driven fan and collects it in a bag, bin or tank.
     source: https://www.wikidata.org/wiki/Q101674
-    example: [a cylinder vacuum cleaner, an upright vacuum cleaner, a cordless stick vacuum, a robot vacuum cleaner]
+    example: [a cylinder vacuum cleaner, an upright vacuum cleaner, a cordless stick vacuum, a robot vacuum cleaner, an industrial wet and dry vacuum]
     note: 'Not electric fan: a fan moves air but collects nothing. Not a built-in central vacuum system, which is part of the building. Not a leaf vacuum or blower-vac, which is a garden power tool.'
     editorial_note: >
       Added from Open Repair Data coverage: ORDS category 34 held 34,840 repair records to July
-      2026 and no type covered it. Not yet adjudicated. UNU-KEY v2 puts household vacuum cleaners
-      in 0204, in the small household group with WEEE category 5, so the type sits under small
-      household appliance. UNU-KEY, CPC and WEEE links await the source check in
+      2026 and no type covered it. Not yet adjudicated. ORDS 34 covers household vacuums.
+      Industrial models also count here, so the proposed ORDS match is narrower and the type
+      sits outside the small household appliance family. UNU-KEY, CPC and WEEE links await the source check in
       docs/crosswalks/source-checks.md. Wikidata's vacuum cleaner also covers central and leaf
       vacuums, so it maps as broader.
-    broader: [p0005]
     mappings: {broad: ['wd:Q101674']}
   p0035:
     label: coffee maker
-    definition: Electric appliance that brews coffee by passing heated water through ground coffee or a capsule.
+    definition: Electric appliance that brews coffee by steeping ground coffee in water or passing water through the grounds.
     source: https://www.wikidata.org/wiki/Q211841
-    example: [a drip filter coffee maker, a capsule coffee machine, an espresso machine, a bean-to-cup coffee machine]
+    example: [a drip filter coffee maker, a capsule coffee machine, an espresso machine, a bean-to-cup coffee machine, an electric immersion brewer]
     note: 'Not electric kettle, which only boils water. Not coffee grinder, which grinds beans but does not brew.'
     editorial_note: >
       Added from Open Repair Data coverage: ORDS category 36 held 24,651 repair records to July
       2026 and no type covered it. Not yet adjudicated. UNU-KEY, CPC and WEEE links await the
-      source check in docs/crosswalks/source-checks.md. Wikidata's coffeemaker also covers moka
-      pots and French presses, so it maps as broader; its electric coffee maker is this type.
+      source check in docs/crosswalks/source-checks.md. Wikidata's coffeemaker also covers stovetop
+      moka pots and manual French presses, so it maps as broader; its electric coffee maker is this type.
     broader: [p0005]
     mappings: {exact: ['wd:Q107196193'], broad: ['wd:Q211841']}
   p0036:

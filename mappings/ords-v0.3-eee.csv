@@ -19,7 +19,7 @@ product_category_id,r9lab_product_id,relation,review_note
 17,,no_match,No type for larger household equipment such as lawnmowers.
 18,,no_match,This catch-all category needs item-level evidence.
 19,p0015,broad,ORDS includes other handheld telecommunications devices.
-19,p0016,close,ORDS scopes this group to hand-held devices. Providers file most landline phones under 28.
+19,p0016,close,ORDS 19 covers handheld devices. Providers filed 500 of the 857 records with a phone term in the label under 28. Check each desk phone before assigning 19.
 20,,no_match,No powered instrument type.
 21,,no_match,No paper shredder type.
 22,p0009,close,PC docks overlap with this category. Phone-only docks need item evidence.
@@ -37,7 +37,7 @@ product_category_id,r9lab_product_id,relation,review_note
 31,p0026,exact,Same powered bread toaster.
 32,,no_match,No toy type.
 33,p0022,close,Providers file TV remotes here. R9lab remotes also cover remotes for other appliances.
-34,p0034,exact,Same powered vacuum cleaner.
+34,p0034,narrow,ORDS 34 covers household vacuums. R9lab also includes industrial models. Check for household use before assigning 34.
 35,,no_match,No watch or clock type.
 36,p0035,exact,Same powered coffee brewer. Grinding stays with ORDS 37.
 37,p0027,broad,The ORDS scope explicitly includes coffee grinders.

@@ -13,7 +13,8 @@ codes and independently written notes.
 [Reuse terms](https://github.com/openrepair/data/tree/2af16342c751f56e28e2f62d018f051e7f22aed0)
 
 Read each proposed relation **from R9lab to ORDS**. After review, an exact
-or broad link can support a rollup to the ORDS category. A reverse lookup
+or broad link can support a rollup to the ORDS category. A narrow or close link
+needs item evidence before assigning that category. A reverse lookup
 through any broad or close relation needs item evidence, including when
 the table has just one candidate. Keep the original `product_category_id`
 when joining ORDS records. A `no_match` leaves the product ID blank.
@@ -50,9 +51,11 @@ four types added for repair data (ORDS 4, 25, 34 and 36) and the desk phone
 and remote control links. Notes about where providers file items, and the
 record counts in the product notes, come from the
 [ORDS v0.3 EEE export](https://github.com/openrepair/data/tree/d1b2ab5a7b05c96645f5d4afec7951fc912639e1)
-with data to the end of July 2026 (416,282 records). In that export most
-landline phones sit under ORDS 28, so the desk phone link to 19 stays close
-and needs item evidence. The CSV preserves
+with data to the end of July 2026 (416,282 records). Providers filed 500 of the
+857 records with a phone term in the label under ORDS 28. The desk phone link
+to 19 stays close because 19 covers handheld devices. ORDS 34 covers household
+vacuums, a narrower group than the R9lab type, which includes industrial models.
+The CSV preserves
 relation grades and unresolved categories for review. It stays separate from
 the vocabulary's production RDF and SSSOM exports.
 
