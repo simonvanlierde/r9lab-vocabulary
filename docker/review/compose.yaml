@@ -12,7 +12,8 @@ services:
     environment:
       R9LAB_RATERS: ${R9LAB_RATERS:?set R9LAB_RATERS to the raters' ORCID CURIEs}
       R9LAB_ALLOWED_HOSTS: ${R9LAB_ALLOWED_HOSTS:-127.0.0.1,localhost}
-      # Trust the proxy's X-Forwarded-Proto, so the cookie is Secure behind HTTPS.
+      # Trust the proxy's X-Forwarded-Proto, so the cookie is Secure behind HTTPS. `*` trusts every
+      # client that reaches the port, so keep R9LAB_PUBLISH on loopback.
       FORWARDED_ALLOW_IPS: "*"
     # The checkout read-only, the mappings writable: the page appends verdicts there and nothing else.
     # The recipe makes .review-secret first, as the page cannot write it here.
