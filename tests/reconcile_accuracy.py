@@ -1,4 +1,4 @@
-"""How often the reconciliation service finds the right concept for names it has not indexed.
+"""Compare reconciliation candidates with the tag mappings and a model-drafted external reference.
 
 `uv run python tests/reconcile_accuracy.py` prints the table in docs/reconcile.md. Two sets:
 
@@ -103,7 +103,7 @@ def row(label: str, outcomes: list[Outcome]) -> str:
 def main() -> int:
     index = reconcile.load(None, TAGS)
     labels_only = reconcile.load(None, None)
-    head = ["Set", "Names with a concept", "Top 1", "Top 5", "Auto-matched right", "Auto-matched wrong"]
+    head = ["Set", "Names with a reference concept", "Top 1", "Top 5", "Auto-match agrees", "Auto-match differs"]
     head += ["Names with none", "Auto-matched"]
     sys.stdout.write(f"| {' | '.join(head)} |\n|{' --- |' * len(head)}\n")
     sets = {
@@ -120,7 +120,8 @@ def main() -> int:
             if o.false_match:
                 top = o.result[0]
                 sys.stderr.write(
-                    f"false auto-match ({label}): {o.name!r} -> {top['name']} ({top['features'][0]['id']})\n"
+                    f"auto-match differs from reference ({label}): {o.name!r} -> {top['name']} "
+                    f"({top['features'][0]['id']})\n"
                 )
     return 0
 

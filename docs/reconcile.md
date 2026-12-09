@@ -4,8 +4,7 @@
 endpoint on <http://127.0.0.1:8742/>. OpenRefine and scripts send it free-text material,
 component and product names and get back the concepts that may fit, each with a score.
 
-The scores rank candidates. They are not probabilities, and no match the service returns has
-been checked by a person. Treat each one as a suggestion until you have read it.
+Scores rank candidates for review. A high score alone does not validate a match.
 
 ## Start it
 
@@ -15,8 +14,9 @@ From a checkout, after `uv sync`:
 just reconcile
 ```
 
-It builds the graph from `vocabulary/` and reads `mappings/r9lab-tags.sssom.tsv`. To serve a
-release instead, download its `r9lab-vocabulary.ttl` and `r9lab-tags.sssom.tsv` and run:
+It builds the graph from `vocabulary/` and reads `mappings/r9lab-tags.sssom.tsv`.
+To serve a release, download its `r9lab-vocabulary.ttl` and `r9lab-tags.sssom.tsv`.
+The service checks that both files name the same release, as the [PyST prototype](decisions/0009-publish-tag-mappings-to-pyst.md) does.
 
 ```sh
 uv run python -m r9lab_vocabulary.reconcile serve --graph r9lab-vocabulary.ttl --tags r9lab-tags.sssom.tsv
@@ -29,7 +29,8 @@ both files once at start and keeps nothing between requests. Ctrl-C stops it.
 
 A name is folded to lower case, with each run of spaces and punctuation read as one space, so
 "PC/ABS" finds the tag "pc+abs". It is then compared with each concept's preferred label, its hidden labels (misspellings that
-records use) and every tag in the tag mapping file.
+records use) and tags with one of the three scored predicates below. The service skips
+`skos:narrowMatch`, `skos:relatedMatch` and rows with no mapped concept.
 
 | Hit | Score |
 | --- | --- |
@@ -56,12 +57,12 @@ label two schemes share, such as "ferrous metal", is accepted only when the quer
 Each scheme is a type. A query with `type` gets candidates from that scheme only. Deprecated
 concepts are never offered.
 
-## How often it is right
+## Agreement with two reference mappings
 
 `uv run python tests/reconcile_accuracy.py` prints this table, and `just py-test` fails if a name in
-either set is auto-matched to a wrong concept when it asks for materials and components.
+either set is auto-matched outside its reference mapping when the query asks for materials and components.
 
-| Set | Names with a concept | Top 1 | Top 5 | Auto-matched right | Auto-matched wrong | Names with none | Auto-matched |
+| Set | Names with a reference concept | Top 1 | Top 5 | Auto-match agrees | Auto-match differs | Names with none | Auto-matched |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | Tags, leave one out | 91 | 52 (57%) | 55 (60%) | 16 | 0 | 4 | 0 |
 | Tags, leave one out, no type | 91 | 52 (57%) | 55 (60%) | 16 | 1 | 4 | 0 |
@@ -75,20 +76,19 @@ either set is auto-matched to a wrong concept when it asks for materials and com
   these tags in view, so this is easier than names the vocabulary has never seen.
 - **Babbitt et al. (2020).** The 11 material classes and 59 assembly names in the development half
   of a public set of bills of materials for consumer electronics
-  ([doi:10.6084/m9.figshare.11306792](https://doi.org/10.6084/m9.figshare.11306792), CC0). The
-  answers were drafted with a language model, against materials and components only, and no
-  person has reviewed them. Five of the 70 names are also tags in the tag file.
+  ([Figshare v4](https://doi.org/10.6084/m9.figshare.11306792.v4), CC0). A language model helped draft
+  their reference concepts against materials and components. These assignments await human review.
+  After normalization, 10 of the 70 names occur in the index as labels or tags. Five of the 70 occur as tags.
 - The main rows ask for the materials and components types, as both answer sets do. Without a
   type, the exact labels of product types win: "graphics card", "remote control" and "speaker"
   are auto-matched to the product types of those names, where the answers give a component or
   none. Pick a type when your names are parts.
-- These are small sets with one reader's answers. Take the numbers as a rough guide to how often
-  you will need to pick a candidate by hand, not as a measured error rate.
+- The counts measure agreement with the two reference mappings. Neither set establishes the error rate on new names.
 
 ## What OpenRefine can and cannot do with it
 
-- **Search for match** works: the service offers entity suggest, which finds a concept by the
-  start of any of its labels or tags as you type. Use it when the right concept is not among the
+- **Search for match** finds a concept by its exact IRI or by text within a label or indexed tag.
+  Suggestions that start with the text appear first. Use it when the right concept is not among the
   candidates.
 - **Reconcile against type** works: OpenRefine lists the schemes as types to pick from.
 - **Hover preview** and links from a candidate to a concept page do not: the service has no
@@ -114,9 +114,9 @@ cell with the same name. **Search for match** under the candidates looks up any 
 
 ## curl
 
-`queries` is a JSON object of queries by id, sent as a form field. A GET with no parameters
-returns the service manifest, and `/suggest/entity?prefix=alumin` the suggest answers. A POST
-body may be up to 1 MiB.
+Send the JSON batch in the `queries` field of an `application/x-www-form-urlencoded` POST, up to 1 MiB.
+GET also accepts a `queries` parameter. A GET with no parameters returns the service manifest.
+`/suggest/entity?prefix=alumin` returns suggestions.
 
 ```sh
 curl -s http://127.0.0.1:8742/ \
@@ -151,11 +151,6 @@ print(reconcile.candidates(index, {"query": "palstic"}))
 
 ## Hosting
 
-The service needs no database and no state, so any host that runs Python 3.14 can serve it
-behind HTTPS, which the API asks of a public endpoint. It loads in about 0.2 s and answered 100
-queries in about 0.17 s on one core in a single measurement. One process on a small virtual
-machine or a free container tier is enough. The manifest builds the suggest URL from the
-request's `Host` header with `http://`, so behind an HTTPS proxy that would need changing. A
-public endpoint would also need a fixed URL
-(`documentation` in the manifest points here) and a rule on which release it serves. The
-service cannot be a static site: every query needs code to run.
+The local Python service keeps its index in memory. Public hosting would require a fixed HTTPS URL,
+a choice of release, and a manifest that advertises the public HTTPS address for suggestions.
+The local manifest builds the suggestion URL from the request's `Host` header using `http://`.

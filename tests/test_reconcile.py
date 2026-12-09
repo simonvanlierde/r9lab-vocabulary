@@ -1,20 +1,22 @@
+import contextlib
 import http.client
 import json
 import threading
 import urllib.error
 import urllib.request
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Never
 from urllib.parse import urlencode, urlsplit
 
 import pytest
 import reconcile_accuracy
 from conftest import ROOT, Schemes, built
 
-from r9lab_vocabulary import reconcile, scheme
+from r9lab_vocabulary import export, reconcile, scheme
 from r9lab_vocabulary.reconcile import SCORES
 
 if TYPE_CHECKING:
     from collections.abc import Iterator
+    from pathlib import Path
 
 MATERIALS = scheme.BASE + "materials/"
 COMPONENTS = scheme.BASE + "components/"
@@ -103,6 +105,33 @@ def test_a_release_graph_indexes_as_the_source_does(index: reconcile.Index):
     assert {k: sorted(v) for k, v in release.labels.items()} == {k: sorted(v) for k, v in index.labels.items()}
 
 
+def test_vocabulary_crosswalk_cannot_be_used_as_release_tags():
+    dist = ROOT / "dist"
+    with pytest.raises(ValueError, match="mapping_set_id"):
+        built(lambda: reconcile.load(dist / "r9lab-vocabulary.ttl", dist / "r9lab-vocabulary.sssom.tsv"))
+
+
+def test_release_files_must_share_a_version(
+    tmp_path: Path, schemes: Schemes, index: reconcile.Index, capsys: pytest.CaptureFixture
+):
+    graph = tmp_path / "vocabulary.ttl"
+    tags = ROOT / "mappings" / "r9lab-tags.sssom.tsv"
+    export.to_graph(schemes, export.About(index.version)).serialize(graph, format="turtle")
+    assert reconcile.load(graph, tags).version == index.version
+    export.to_graph(schemes, export.About("older")).serialize(graph, format="turtle")
+    with pytest.raises(ValueError, match="mapping_set_version"):
+        reconcile.load(graph, tags)
+    assert reconcile.main(["serve", "--graph", str(graph), "--tags", str(tags)]) == 2
+    assert "older" in capsys.readouterr().err
+
+
+def test_metadata_only_graph_is_refused(tmp_path: Path, index: reconcile.Index):
+    graph = tmp_path / "vocabulary.ttl"
+    graph.write_text(f'<{scheme.BASE}> <{reconcile.OWL.versionInfo}> "{index.version}" .')
+    with pytest.raises(ValueError, match="live concept"):
+        reconcile.load(graph, None)
+
+
 @pytest.fixture(scope="module")
 def url(index: reconcile.Index) -> Iterator[str]:
     server = reconcile.ThreadingHTTPServer(("127.0.0.1", 0), reconcile.handler(index))
@@ -142,6 +171,25 @@ def test_suggest_answers_the_prefix_openrefine_sends(url: str):
     assert status(url + "suggest/entity?prefix=a&cursor=%C2%B2") == 400
 
 
+def test_suggest_accepts_an_exact_iri_with_type_and_cursor(url: str):
+    concept = COMPONENTS + "c0013"
+    endpoint = url + "suggest/entity?"
+    for type_, cursor, ids in [(COMPONENTS, 0, [concept]), (MATERIALS, 0, []), (COMPONENTS, 1, [])]:
+        body, _ = fetch(endpoint + urlencode({"prefix": concept, "type": type_, "cursor": cursor}))
+        assert [hit["id"] for hit in body["result"]] == ids
+
+
+def test_get_fields_can_be_present_and_empty(url: str):
+    assert status(url + "?queries=") == 400
+    assert fetch(url + "suggest/entity?prefix=")[0] == {"result": []}
+    assert status(url + "suggest/entity?prefix=a&cursor=") == 400
+
+
+def test_query_text_is_private_in_access_logs(url: str, capsys: pytest.CaptureFixture):
+    fetch(url + "suggest/entity?prefix=trasformer")
+    assert "trasformer" not in capsys.readouterr().err
+
+
 def test_post_and_get_answer_a_batch_the_same(url: str):
     queries = json.dumps({"q0": {"query": "palstic"}, "q1": {"query": "steel", "type": MATERIALS, "limit": 1}})
     posted, _ = fetch(url, urlencode({"queries": queries}).encode())
@@ -151,20 +199,28 @@ def test_post_and_get_answer_a_batch_the_same(url: str):
     assert len(posted["q1"]["result"]) == 1
 
 
-@pytest.mark.parametrize("queries", ["{not json", "[1]"])
+@pytest.mark.parametrize("queries", ["", "{not json", "[1]", '{"q0":"steel"}', '{"q0":{"query":"steel","limit":NaN}}'])
 def test_a_malformed_batch_is_a_400(url: str, queries: str):
     assert status(url, urlencode({"queries": queries}).encode()) == 400
 
 
-def test_a_body_too_large_or_not_utf8_is_refused(url: str):
-    # Only the header claims the size: the server refuses before it reads, so a client still sending gets a broken pipe.
-    conn = http.client.HTTPConnection(urlsplit(url).netloc, timeout=10)
-    conn.putrequest("POST", "/")
-    conn.putheader("Content-Length", str(reconcile.MAX_BODY + 1))
-    conn.endheaders()
-    assert conn.getresponse().status == 413
-    conn.close()
+def test_post_needs_a_batch(url: str):
+    assert status(url, b"") == 400
+    assert status(url, b"{}", {"Content-Type": "application/json"}) == 415
+
+
+def test_a_body_too_large_is_refused_before_upload(url: str):
+    # The server refuses before reading the body, so send just the size header.
+    with contextlib.closing(http.client.HTTPConnection(urlsplit(url).netloc, timeout=10)) as conn:
+        conn.putrequest("POST", "/")
+        conn.putheader("Content-Length", str(reconcile.MAX_BODY + 1))
+        conn.endheaders()
+        assert conn.getresponse().status == 413
+
+
+def test_a_body_that_is_not_utf8_is_refused(url: str):
     assert status(url, b"queries=\xff") == 400
+    assert status(url, b"queries=%FF") == 400
 
 
 def test_concurrent_batches_get_their_own_answers(url: str):
@@ -187,7 +243,9 @@ def test_concurrent_batches_get_their_own_answers(url: str):
 def test_serve_binds_to_localhost_by_default(monkeypatch: pytest.MonkeyPatch):
     bound = []
     monkeypatch.setattr(reconcile, "load", lambda *_: reconcile.Index())
-    monkeypatch.setattr(reconcile, "ThreadingHTTPServer", lambda address, _: bound.append(address) or _Stop())
+    monkeypatch.setattr(
+        reconcile, "ThreadingHTTPServer", lambda address, _: bound.append(address) or contextlib.nullcontext(_Stop())
+    )
     reconcile.main(["serve", "--port", "0"])
     assert bound == [("127.0.0.1", 0)]
 
@@ -197,6 +255,16 @@ class _Stop:
 
     def serve_forever(self) -> None:
         raise KeyboardInterrupt
+
+
+def test_serve_reports_a_bind_error(monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture):
+    def unavailable(*_args: object) -> Never:
+        msg = "address unavailable"
+        raise OSError(msg)
+
+    monkeypatch.setattr(reconcile, "ThreadingHTTPServer", unavailable)
+    assert reconcile.main(["serve", "--no-tags"]) == 3
+    assert "cannot serve on 127.0.0.1" in capsys.readouterr().err
 
 
 @pytest.mark.parametrize(
@@ -221,7 +289,7 @@ def test_suggest_finds_concepts_by_the_start_of_any_label(index: reconcile.Index
     assert not {c["id"] for c in first} & {c["id"] for c in second}
 
 
-def test_no_held_out_or_outside_name_is_matched_to_a_wrong_concept(index: reconcile.Index):
+def test_typed_auto_matches_agree_with_the_reference_mappings(index: reconcile.Index):
     outcomes = [*reconcile_accuracy.leave_one_out(index, reconcile_accuracy.TYPES)]
     outcomes += reconcile_accuracy.babbitt(index, reconcile_accuracy.TYPES)
     assert [o.name for o in outcomes if o.false_match] == []

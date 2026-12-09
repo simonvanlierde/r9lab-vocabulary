@@ -1,8 +1,7 @@
 # Material classes and assembly names from the development half of Babbitt et al. (2020), Disassembly-based
-# bill of materials data for consumer electronic products, Figshare 10.6084/m9.figshare.11306792 v4 (CC0),
-# each with the concept a reader drafted for it against this vocabulary (empty: no concept fits).
-# Names are as recorded, material column headers in lower case. The concept column was drafted with a
-# language model and has not been reviewed by a person.
+# bill of materials data for consumer electronic products, https://doi.org/10.6084/m9.figshare.11306792.v4 (CC0).
+# Names are as recorded, with material column headers in lower case. A language model helped draft the concept
+# column (empty if the draft assigns no concept). The assignments await human review.
 field	name	concept
 material	aluminum	materials:m0007
 material	copper	materials:m0009
