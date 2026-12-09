@@ -53,6 +53,8 @@ def test_tag_release_refuses_a_mismatched_version_before_touching_git(tmp_path: 
         ("## [0x1x0] - 2026-01-01", "Some changes.", 1),
         ("## [0.1.0] not a dated heading", "Some changes.", 1),
         ("## [0.1.0] - 2026-01-01", "", 1),
+        ("## [0.1.0] - 2026-01-01", "### Added", 1),
+        ("## [0.1.0] - 2026-01-01", "[guide]: https://example.org/", 1),
     ],
 )
 def test_release_notes_require_a_dated_section_with_entries(tmp_path: Path, heading: str, body: str, exit_code: int):

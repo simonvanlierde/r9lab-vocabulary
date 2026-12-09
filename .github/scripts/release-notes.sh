@@ -26,7 +26,7 @@ notes="$(awk -v head="## [${version#v}] - " '
   }
 ' "$changelog")"
 
-if ! grep -q '[^[:space:]]' <<<"$notes"; then
+if ! grep -Evq '^[[:space:]]*($|#{1,6}([[:space:]]|$)|\[[^]]+\]:)' <<<"$notes"; then
   echo "no dated '## [${version#v}]' section with entries in $changelog" >&2
   exit 1
 fi
