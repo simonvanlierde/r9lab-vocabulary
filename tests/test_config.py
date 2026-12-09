@@ -46,6 +46,25 @@ def test_tag_release_refuses_a_mismatched_version_before_touching_git(tmp_path: 
     assert "pyproject.toml says 1.0.0 but the tag is v2.0.0" in result.stderr
 
 
+@pytest.mark.parametrize(
+    ("heading", "body", "exit_code"),
+    [
+        ("## [0.1.0] - 2026-01-01", "Some changes.", 0),
+        ("## [0x1x0] - 2026-01-01", "Some changes.", 1),
+        ("## [0.1.0] not a dated heading", "Some changes.", 1),
+        ("## [0.1.0] - 2026-01-01", "", 1),
+    ],
+)
+def test_release_notes_require_a_dated_section_with_entries(tmp_path: Path, heading: str, body: str, exit_code: int):
+    changelog = tmp_path / "CHANGELOG.md"
+    changelog.write_text(f"# Changelog\n\n{heading}\n\n{body}\n", encoding="utf-8")
+    script = ROOT / ".github/scripts/release-notes.sh"
+    result = subprocess.run([script, "v0.1.0", changelog], capture_output=True, text=True, check=False)  # noqa: S603
+    assert result.returncode == exit_code
+    if exit_code == 0:
+        assert result.stdout.strip() == body
+
+
 def test_review_port_agrees_between_image_compose_and_server():
     expose = pins(r"(?m)^EXPOSE (\d+)$", "docker/review/Dockerfile")
     compose = pins(r'(?m)^\s+- "\$\{R9LAB_PUBLISH:-[\d.]+:(\d+)\}:\d+"$', "docker/review/compose.yaml")

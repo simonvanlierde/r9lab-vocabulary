@@ -21,12 +21,6 @@ fi
 
 git fetch --quiet origin main
 sha=$(git rev-parse origin/main)
-# Not grep -q: it stops reading early, and under pipefail git show's SIGPIPE then fails
-# the check on a changelog bigger than the pipe buffer.
-git show "$sha:CHANGELOG.md" | grep "^## \[$version\] - " >/dev/null || {
-  echo "CHANGELOG.md on origin/main has no $version section" >&2
-  exit 1
-}
 [[ $(git rev-parse HEAD) == "$sha" ]] || {
   echo "HEAD is not origin/main: check out and pull main first" >&2
   exit 1
@@ -37,7 +31,8 @@ git diff --quiet HEAD || {
   exit 1
 }
 
-# Check the committed tag mapping before pushing a tag the workflow would reject.
+# Both release paths must agree on the notes and mapping before a tag is pushed.
+"$(dirname "$0")/release-notes.sh" "$tag" >/dev/null
 uv run --locked python -m r9lab_vocabulary.curate check
 
 # A tag left by an earlier run is reused only if it marks the same commit.
