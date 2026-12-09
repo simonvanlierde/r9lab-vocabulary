@@ -1,6 +1,6 @@
 # iFixit device category crosswalk
 
-Status **proposed**, 2026-12-08.
+Status **draft pending permission to publish**, 2026-12-08.
 
 The [review table](../../mappings/ifixit-categories.csv) gives each of the 27
 live leaf product types in the [product scheme](../../vocabulary/products.yaml)
@@ -32,9 +32,9 @@ categories the table names, in
 [`ifixit-category-paths.tsv`](../../mappings/ifixit-category-paths.tsv). It holds
 no guide text, images or other content.
 
-Both files sit under `mappings/`, which `REUSE.toml` marks as CC0 1.0. Whether
-iFixit's category titles and paths can carry that dedication, or keep iFixit's
-terms, is not settled. Until it is, treat them as iFixit's.
+Both files sit under `mappings/`, which `REUSE.toml` marks as CC0 1.0.
+Publication requires permission from iFixit covering the titles and paths
+in both files and agreement on the applicable terms.
 
 ## Guides per category
 
@@ -68,15 +68,16 @@ usage errors, and 3 for I/O errors.
 
 ## Rows that wait for new product types
 
-Four proposed product types are not in the scheme yet, so the table cannot
-hold their rows. Once they are, these are the candidates:
+Once [the four product types](https://github.com/simonvanlierde/r9lab-vocabulary/pull/74)
+land and iFixit grants permission, add a disposition for each. Check the
+following candidates against the product definitions before assigning relations.
 
-| Product type | iFixit category | Relation |
-| --- | --- | --- |
-| vacuum cleaner (p0034) | Vacuum Cleaner | exact |
-| coffee maker (p0035) | Coffee Maker | close |
-| desktop computer (p0036) | PC Desktop, Mac Desktop | narrow |
-| printer (p0037) | Printer, Apple Printer | narrow |
+| Product type | Candidates to review |
+| --- | --- |
+| vacuum cleaner (p0034) | Check whether the candidate also covers carpet washers. |
+| coffee maker (p0035) | Check the overlap with Coffee Maker. |
+| desktop computer (p0036) | Check the proposed split between PC Desktop and Mac Desktop. |
+| printer (p0037) | Check Printer and Apple Printer against the product definition's exclusion of standalone label makers. |
 
 ## Before publication
 

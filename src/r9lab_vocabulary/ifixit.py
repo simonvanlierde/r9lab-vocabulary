@@ -7,6 +7,7 @@ import json
 import sys
 from pathlib import Path
 from typing import NamedTuple
+from urllib.parse import quote
 
 import yaml
 
@@ -36,16 +37,41 @@ class ReviewRow(NamedTuple):
 
 def device_url(category: str) -> str:
     """The iFixit page for a category, for reviewers to check its scope."""
-    return DEVICE_URL + category.replace(" ", "_")
+    return DEVICE_URL + quote(category.replace(" ", "_"), safe="")
 
 
-def tree_paths(tree: dict | None, parents: tuple[str, ...] = ()) -> dict[str, str]:
+def _unique_categories(pairs: list[tuple[str, object]]) -> dict[str, object]:
+    categories = {}
+    for title, children in pairs:
+        if title in categories:
+            msg = f"duplicate category {title!r}"
+            raise ValueError(msg)
+        categories[title] = children
+    return categories
+
+
+def tree_paths(tree: object) -> dict[str, str]:
     """Map each category title in the API's nested tree to its path from the root."""
-    paths = {}
-    for title, children in (tree or {}).items():
-        path = (*parents, title)
-        paths[title] = SEPARATOR.join(path)
-        paths |= tree_paths(children, path)
+    if not isinstance(tree, dict):
+        msg = "expected a category tree object"
+        raise ValueError(msg)  # noqa: TRY004 - the JSON document has the wrong shape
+    paths: dict[str, str] = {}
+    branches = [("", tree)]
+    while branches:
+        parent, branch = branches.pop()
+        for title, children in branch.items():
+            if not isinstance(title, str) or not title.strip():
+                msg = f"blank or invalid category title under {parent!r}"
+                raise ValueError(msg)
+            if title in paths:
+                msg = f"duplicate category {title!r}"
+                raise ValueError(msg)
+            paths[title] = f"{parent}{SEPARATOR}{title}" if parent else title
+            if isinstance(children, dict):
+                branches.append((paths[title], children))
+            elif children is not None and children != []:
+                msg = f"invalid children for category {title!r}"
+                raise ValueError(msg)
     return paths
 
 
@@ -63,6 +89,9 @@ def read_snapshot(path: Path = SNAPSHOT) -> dict[str, str]:
                 msg = f"{where}: expected {len(SNAPSHOT_COLUMNS)} fields"
                 raise ValueError(msg)
             category, saved = row
+            if not category.strip() or any(not part.strip() for part in saved.split(SEPARATOR)):
+                msg = f"{where}: blank category or path component"
+                raise ValueError(msg)
             if category in snapshot:
                 msg = f"{where}: duplicate category {category!r}"
                 raise ValueError(msg)
@@ -108,6 +137,8 @@ def _row_errors(where: str, entry: ReviewRow, products: set[str], categories: se
             errors.append(f"{where}: no_match requires an empty category")
     elif entry.relation not in RELATIONS:
         errors.append(f"{where}: unknown relation {entry.relation!r}")
+    elif not entry.category.strip():
+        errors.append(f"{where}: {entry.relation} requires a category")
     elif entry.category not in categories:
         errors.append(f"{where}: iFixit category {entry.category!r} is not in the saved tree")
     return errors
@@ -121,9 +152,8 @@ def _coverage_errors(table: Path, review: list[ReviewRow], products: set[str]) -
             errors.append(f"{table}: missing a disposition for product {product}")
         elif NO_MATCH in relations and len(relations) > 1:
             errors.append(f"{table}: product {product} has both candidates and no_match")
-        elif len([relation for relation in relations if relation != NARROW]) > 1:
-            # Several narrow targets split one type, such as PC and Mac laptops; anything wider must be unique.
-            errors.append(f"{table}: product {product} has more than one exact, close or broad target")
+        elif len(relations) > 1 and set(relations) != {NARROW}:
+            errors.append(f"{table}: multiple targets for product {product} must all be narrow")
     return errors
 
 
@@ -156,7 +186,8 @@ def main(argv: list[str] | None = None) -> int:
         snapshot = read_snapshot()
         review, errors = read_review(TABLE, ords.product_ids(Path("vocabulary")), set(snapshot))
         if args.tree:
-            errors += tree_drift(snapshot, tree_paths(json.loads(args.tree.read_text(encoding="utf-8"))))
+            tree = json.loads(args.tree.read_text(encoding="utf-8"), object_pairs_hook=_unique_categories)
+            errors += tree_drift(snapshot, tree_paths(tree))
     except OSError as error:
         sys.stderr.write(f"error: {error}\n")
         return 3

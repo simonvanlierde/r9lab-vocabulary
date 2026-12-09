@@ -47,7 +47,8 @@ def test_pinned_disposition_needs_its_category_in_the_saved_tree(
         ([("p0012", "Mouse", "no_match", "Category on a no_match.")], "no_match requires an empty category"),
         ([("p0012", "Mouse", "narrow", "")], "needs a review note"),
         ([("p0012", "Mouse", "narrow", "One."), ("p0012", "Mouse", "close", "Two.")], "duplicate disposition"),
-        ([("p0012", "Mouse", "close", "One."), ("p0012", "Keyboard", "broad", "Two.")], "more than one exact"),
+        ([("p0012", "Mouse", "close", "One."), ("p0012", "Keyboard", "broad", "Two.")], "must all be narrow"),
+        ([("p0012", "Mouse", "exact", "One."), ("p0012", "Keyboard", "narrow", "Two.")], "must all be narrow"),
         ([("p0012", "Mouse", "narrow", "One."), ("p0012", "", "no_match", "Two.")], "both candidates and no_match"),
         ([], "missing a disposition for product p0012"),
     ],
@@ -71,12 +72,23 @@ def test_ifixit_reports_a_saved_category_no_row_names(tmp_path: Path):
     assert errors == [f"{path}: saved iFixit category 'Keyboard' is named by no row"]
 
 
+@pytest.mark.parametrize("category", ["", " "])
+def test_positive_disposition_requires_a_category(tmp_path: Path, category: str):
+    path = tmp_path / "test.csv"
+    path.write_text(",".join(ifixit.COLUMNS) + f"\np0012,{category},exact,One.\n", encoding="utf-8")
+    _, errors = ifixit.read_review(path, {"p0012"}, {category})
+    assert any("requires a category" in error for error in errors)
+
+
 @pytest.mark.parametrize(
     ("rows", "expected"),
     [
         ("Mouse\tComputer Hardware / Mouse\textra\n", "expected 2 fields"),
         ("Mouse\tComputer Hardware / Mouse\nMouse\tMac / Mouse\n", "duplicate category 'Mouse'"),
         ("Mouse\tComputer Hardware / Keyboard\n", "does not end in 'Mouse'"),
+        ("\t\n", "blank"),
+        (" \tComputer Hardware /  \n", "blank"),
+        ("Mouse\t / Mouse\n", "blank"),
     ],
 )
 def test_ifixit_rejects_an_invalid_saved_path(tmp_path: Path, rows: str, expected: str):
@@ -95,3 +107,37 @@ def test_a_fresh_tree_reports_removed_and_moved_categories():
         "iFixit category 'Gone' no longer exists",
         "iFixit category 'Mouse' moved from 'Computer Hardware / Mouse' to 'Mouse'",
     ]
+
+
+@pytest.mark.parametrize(
+    ("raw", "message"),
+    [
+        ("null", "category tree"),
+        ("[]", "category tree"),
+        ('{"Mouse": ["Keyboard"]}', "invalid children for category 'Mouse'"),
+        ('{"Mouse": false}', "invalid children for category 'Mouse'"),
+        ('{"Mouse": ""}', "invalid children for category 'Mouse'"),
+        ('{" ": null}', "blank"),
+        ('{"Mouse": null, "Mouse": {}}', "duplicate category 'Mouse'"),
+        ('{"Mouse": null, "Hardware": {"Mouse": null}}', "duplicate category 'Mouse'"),
+    ],
+)
+def test_tree_check_reports_invalid_download(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str], raw: str, message: str
+):
+    path = tmp_path / "tree.json"
+    path.write_text(raw, encoding="utf-8")
+    assert ifixit.main(["--tree", str(path)]) == 1
+    assert message in capsys.readouterr().err
+
+
+def test_tree_accepts_empty_children():
+    assert ifixit.tree_paths({"Mouse": None, "Keyboard": {}, "Hardware": []}) == {
+        "Mouse": "Mouse",
+        "Keyboard": "Keyboard",
+        "Hardware": "Hardware",
+    }
+
+
+def test_device_title_stays_in_one_url_segment():
+    assert ifixit.device_url("A/B #1? 50%") == f"{ifixit.DEVICE_URL}A%2FB_%231%3F_50%25"
