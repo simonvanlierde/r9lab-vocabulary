@@ -52,6 +52,29 @@ def test_the_material_axis_is_topped_by_ashbys_six_families(schemes: Schemes):
     assert tops == {"metal", "polymer", "elastomer", "glass", "ceramic", "hybrid material"}
 
 
+@pytest.mark.parametrize(
+    ("product", "expected"),
+    [
+        ("p0003", {("broad", "wd", "Q581105")}),  # consumer electronics also takes in computers and phones
+        ("p0014", {("broad", "wd", "Q887369")}),  # AC adapter serves any appliance
+        ("p0027", {("broad", "wd", "Q1139048")}),  # coffee grinder includes hand mills
+        ("p0028", {("broad", "wd", "Q483634")}),  # clothes iron includes stove irons
+        ("p0033", {("broad", "wd", "Q116221616")}),  # foot file includes manual files
+        ("p0034", {("broad", "wd", "Q101674")}),  # vacuum cleaner includes central and leaf vacuums
+        ("p0035", {("broad", "wd", "Q211841"), ("exact", "wd", "Q107196193")}),  # only electric brewers are exact
+        ("p0036", {("exact", "wd", "Q56155")}),
+        ("p0037", {("broad", "wd", "Q82")}),  # printer includes 3D printers
+    ],
+)
+def test_product_wikidata_mappings(schemes: Schemes, product: str, expected: set[tuple[str, str, str]]):
+    links = scheme.mappings(schemes["products"].concepts[product])
+    assert {link for link in links if link[1] == "wd"} == expected
+
+
+def test_vacuum_cleaners_can_be_classified_outside_household_appliances(schemes: Schemes):
+    assert "p0005" not in scheme.ancestors(schemes["products"], "p0034")
+
+
 def test_the_tag_mappings_break_no_rule(schemes: Schemes):
     assert checks.check_tag_mappings(schemes, ROOT / "mappings" / "r9lab-tags.sssom.tsv") == []
 
