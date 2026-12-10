@@ -2,6 +2,8 @@
 # 5 November 2026 data check, grouped under six families. Not yet adjudicated, and the
 # workshop products and outside uploads are not counted yet. How the families and any
 # facets grow is set in docs/decisions/0006-product-families-and-facets.md.
+# p0034 to p0037 cover Open Repair Data categories that no type covered
+# (docs/crosswalks/ords.md). They are not yet adjudicated either.
 #
 # cpc: CPC 2.1 subclass, broad unless the subclass is the type itself. unu1 and unu2:
 # UNU-KEY v1 and v2 codes, checked against the key descriptions and the HS and CPC tables
@@ -14,6 +16,9 @@
 # weee6: category 1-6 of Annex III to Directive 2012/19/EU (WEEE), using the
 # UNU-KEY to EU-6 concordance. A category can cover several keys for the same type.
 # Families get none: they cut across categories.
+# wd: Wikidata item, exact when it is the type, broad when it covers more than the type
+# (hand mills, stove irons, any appliance's adapter), and close only when each side leaves
+# out part of the other.
 scheme:
   slug: products
   id_letter: p
@@ -46,7 +51,7 @@ concepts:
     example: [a pair of headphones, a Bluetooth speaker, a clock radio, a TV remote control]
     note: 'Not telecommunications equipment: a phone plays sound but goes there.'
     editorial_note: Wikidata's consumer electronics also takes in computers and phones. Its types sit in UNU-KEY 04xx, WEEE 5.
-    mappings: {close: ['wd:Q581105']}
+    mappings: {broad: ['wd:Q581105']}
   p0004:
     label: lighting equipment
     definition: 'Family of products that give light: lamps and the luminaires that hold or include them.'
@@ -141,7 +146,7 @@ concepts:
     note: Not computer power supply, which sits inside a desktop case. Only adapters for laptops count.
     editorial_note: Wikidata's AC adapter covers adapters for any appliance. The UNU-KEY 0201 description lists adapters.
     broader: [p0001]
-    mappings: {close: ['wd:Q887369', 'cpv:31158000'], broad: ['cpc:46122', 'unu1:0201', 'unu2:0201', 'weee6:5']}
+    mappings: {close: ['cpv:31158000'], broad: ['wd:Q887369', 'cpc:46122', 'unu1:0201', 'unu2:0201', 'weee6:5']}
   p0015:
     label: mobile phone
     definition: Portable telephone that makes calls over a cellular radio network, smartphones and basic phones included.
@@ -239,7 +244,7 @@ concepts:
     definition: Electric appliance that boils water in a jug with a built-in heating element.
     source: https://www.wikidata.org/wiki/Q1364042
     example: [a cordless jug kettle on a base, a travel kettle, a gooseneck kettle, a glass kettle]
-    note: 'Not toaster: a kettle heats water. A coffee machine also heats water but brews, and is not this type.'
+    note: 'Not toaster: a kettle heats water. Not coffee maker, which also heats water but brews.'
     editorial_note: UNU-KEY puts kettles in 0203 and toasters in 0202.
     broader: [p0005]
     mappings: {exact: ['wd:Q1364042'], broad: ['cpc:4481', 'unu1:0203', 'unu2:0203', 'weee6:5']}
@@ -257,10 +262,10 @@ concepts:
     definition: Small appliance that grinds roasted coffee beans to powder with motor-driven blades or burrs.
     source: https://www.wikidata.org/wiki/Q1139048
     example: [a blade coffee grinder, a burr coffee grinder, a spice and coffee mill]
-    note: Not toaster, which heats. Only powered grinders count.
+    note: Not toaster, which heats. Not coffee maker, which brews, even when it grinds the beans first. Only powered grinders count.
     editorial_note: Toasters and coffee grinders share UNU-KEY 0202. Wikidata's coffee grinder includes hand mills.
     broader: [p0005]
-    mappings: {close: ['wd:Q1139048'], broad: ['cpc:44816', 'unu1:0202', 'unu2:0202', 'weee6:5']}
+    mappings: {broad: ['wd:Q1139048', 'cpc:44816', 'unu1:0202', 'unu2:0202', 'weee6:5']}
   p0028:
     label: clothes iron
     definition: Electric appliance with a heated flat soleplate that is pressed over cloth to smooth it.
@@ -269,7 +274,7 @@ concepts:
     note: 'Not electric kettle: a steam iron holds water but its job is pressing cloth. Only electric irons count.'
     editorial_note: Wikidata's clothes iron includes irons heated on a stove.
     broader: [p0005]
-    mappings: {close: ['cpv:39713510', 'wd:Q483634'], broad: ['cpc:44816', 'unu1:0201', 'unu2:0201', 'weee6:5']}
+    mappings: {close: ['cpv:39713510'], broad: ['wd:Q483634', 'cpc:44816', 'unu1:0201', 'unu2:0201', 'weee6:5']}
   p0029:
     label: electric fan
     definition: Electric appliance that moves air with motor-driven blades or an impeller, to cool people or rooms.
@@ -317,3 +322,56 @@ concepts:
     editorial_note: Shavers and foot files share UNU-KEY 0205. Wikidata's foot file covers manual files too, so it maps as broader.
     broader: [p0006]
     mappings: {broad: ['wd:Q116221616', 'cpc:44816', 'unu1:0205', 'unu2:0205', 'weee6:5']}
+  p0034:
+    label: vacuum cleaner
+    definition: Electric appliance that sucks up dust and dirt with a motor-driven fan and collects it in a bag, bin or tank.
+    source: https://www.wikidata.org/wiki/Q101674
+    example: [a cylinder vacuum cleaner, an upright vacuum cleaner, a cordless stick vacuum, a robot vacuum cleaner, an industrial wet and dry vacuum]
+    note: 'Not electric fan: a fan moves air but collects nothing. Not a built-in central vacuum system, which is part of the building. Not a leaf vacuum or blower-vac, which is a garden power tool.'
+    editorial_note: >
+      Added from Open Repair Data coverage: ORDS category 34 held 34,840 repair records to July
+      2026 and no type covered it. Not yet adjudicated. ORDS 34 covers household vacuums.
+      Industrial models also count here, so the proposed ORDS match is narrower and the type
+      sits outside the small household appliance family. UNU-KEY, CPC and WEEE links await the source check in
+      docs/crosswalks/source-checks.md. Wikidata's vacuum cleaner also covers central and leaf
+      vacuums, so it maps as broader.
+    mappings: {broad: ['wd:Q101674']}
+  p0035:
+    label: coffee maker
+    definition: Electric appliance that brews coffee by steeping ground coffee in water or passing water through the grounds.
+    source: https://www.wikidata.org/wiki/Q211841
+    example: [a drip filter coffee maker, a capsule coffee machine, an espresso machine, a bean-to-cup coffee machine, an electric immersion brewer]
+    note: 'Not electric kettle, which only boils water. Not coffee grinder, which grinds beans but does not brew.'
+    editorial_note: >
+      Added from Open Repair Data coverage: ORDS category 36 held 24,651 repair records to July
+      2026 and no type covered it. Not yet adjudicated. UNU-KEY, CPC and WEEE links await the
+      source check in docs/crosswalks/source-checks.md. Wikidata's coffeemaker also covers stovetop
+      moka pots and manual French presses, so it maps as broader; its electric coffee maker is this type.
+    broader: [p0005]
+    mappings: {exact: ['wd:Q107196193'], broad: ['wd:Q211841']}
+  p0036:
+    label: desktop computer
+    definition: Personal computer made to stay at one desk, in a case or display housing that holds its motherboard and storage.
+    source: https://www.wikidata.org/wiki/Q56155
+    example: [a tower PC, a small form factor PC, a mini PC, an all-in-one computer]
+    note: 'Not laptop, which folds shut and runs on a battery. A graphics card or computer power supply that arrives on its own is its own type.'
+    editorial_note: >
+      Added from Open Repair Data coverage: ORDS category 4 held 1,846 repair records to July 2026.
+      It also gives the graphics card and computer power supply a host product. Not yet
+      adjudicated. UNU-KEY, CPC and WEEE links await the source check in
+      docs/crosswalks/source-checks.md.
+    broader: [p0001]
+    mappings: {exact: ['wd:Q56155']}
+  p0037:
+    label: printer
+    definition: Computer peripheral that puts text or images onto paper.
+    source: https://www.wikidata.org/wiki/Q82
+    example: [an inkjet printer, a laser printer, a multifunction printer with a scanner, a dot-matrix printer]
+    note: Not a standalone scanner, which reads paper but does not print. Not a 3D printer, which builds objects. Not a handheld label maker, a self-contained device with its own keyboard.
+    editorial_note: >
+      Added from Open Repair Data coverage: ORDS category 25 (printers and scanners) held 7,269
+      repair records to July 2026. Not yet adjudicated. UNU-KEY, CPC and WEEE links await the
+      source check in docs/crosswalks/source-checks.md. Wikidata's printer also covers 3D printers
+      and virtual printers, so it maps as broader.
+    broader: [p0001]
+    mappings: {broad: ['wd:Q82']}

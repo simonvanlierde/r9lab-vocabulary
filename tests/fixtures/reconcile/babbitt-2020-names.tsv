@@ -1,0 +1,75 @@
+# Material classes and assembly names from the development half of Babbitt et al. (2020), Disassembly-based
+# bill of materials data for consumer electronic products, https://doi.org/10.6084/m9.figshare.11306792.v4 (CC0).
+# Names are as recorded, with material column headers in lower case. A language model helped draft the concept
+# column (empty if the draft assigns no concept). The assignments await human review.
+field	name	concept
+material	aluminum	materials:m0007
+material	copper	materials:m0009
+material	steel	materials:m0002
+material	plastic	materials:m0020
+material	li-ion battery	components:c0002
+material	pcb	components:c0006
+material	flat panel glass	components:c0015
+material	crt glass	materials:m0043
+material	other glass	materials:m0043
+material	other metals	materials:m0006
+material	others	
+keyword	3D Glasses	
+keyword	Access panel	components:c0042
+keyword	Access panel assembly	components:c0042
+keyword	Band	
+keyword	Base plate assembly	
+keyword	Battery	components:c0001
+keyword	Bottom assembly	
+keyword	Bottom casing	components:c0042
+keyword	Buckle	
+keyword	CD tray	
+keyword	Case	components:c0042
+keyword	Case assembly	components:c0042
+keyword	Casing	components:c0042
+keyword	Charger	
+keyword	Chasis bottom	components:c0042
+keyword	Chasis top	components:c0042
+keyword	Clip	
+keyword	DVD drive	
+keyword	Disk drive	
+keyword	Display	components:c0014
+keyword	Display back part	components:c0042
+keyword	Display front part assembly	components:c0014
+keyword	Drone (main body + camera)	
+keyword	Fan	components:c0054
+keyword	Feed tray	
+keyword	Fitness tracker body	
+keyword	Flash assembly	
+keyword	Front bezel	components:c0042
+keyword	Hard drive	
+keyword	Hard drive case	components:c0042
+keyword	Heat sink	components:c0043
+keyword	Inside	
+keyword	Interior frame	components:c0046
+keyword	Interior modules	
+keyword	Interior parts	
+keyword	Interiors	
+keyword	Keyboard	components:c0031
+keyword	LCD assembly	components:c0015
+keyword	Lens assembly	components:c0052
+keyword	Lid for scanner	components:c0042
+keyword	Main assembly	
+keyword	Main body	
+keyword	Motherboard	components:c0006
+keyword	Motherboard Port	components:c0044
+keyword	Motherboard fan	components:c0054
+keyword	Optical drive	
+keyword	Other components*	
+keyword	Others components*	
+keyword	Outer plug	components:c0044
+keyword	Paper feed	
+keyword	Power supply	
+keyword	Power switch	components:c0051
+keyword	Print catridge	
+keyword	Rear fan	components:c0054
+keyword	Remote control	
+keyword	Scanner	
+keyword	Speaker	components:c0023
+keyword	Speakers	components:c0023
+keyword	Stand	
