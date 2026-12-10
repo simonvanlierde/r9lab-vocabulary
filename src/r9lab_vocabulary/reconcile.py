@@ -4,11 +4,16 @@
 graph (`--graph r9lab-vocabulary.ttl`, or the graph `vocabulary/` builds) and tag mapping file
 (`--tags r9lab-tags.sssom.tsv`) once at start, and keeps nothing between requests.
 
-A query is matched against each concept's preferred label, its hidden labels (misspellings) and
-the tags mapped to it. `SCORES` and `TAG_SCORES` set how much each kind of hit is worth. A candidate is a
-`match` only when its score is at least `MATCH_AT` and no other candidate ties it, so a broad
-tag such as "steel", or a label two schemes share, is offered but never accepted for the user.
-Scores rank candidates; they are not probabilities and no match here has been validated.
+A query is matched against each concept's preferred and alternative labels in every language, its
+hidden labels (misspellings), and the tags mapped to it. `--aliases` adds the labels of another
+graph, such as language-tagged `skos:altLabel`s kept outside the vocabulary. A candidate's `name` is
+its preferred label in the language the request asks for (a `lang` parameter, else the
+Accept-Language header), else in English.
+
+`SCORES` and `TAG_SCORES` set how much each kind of hit is worth. A candidate is a `match` only
+when its score is at least `MATCH_AT` and no other candidate ties it, so a broad tag such as
+"steel", or a label two schemes share, is offered but never accepted for the user. Scores rank
+candidates; they are not probabilities and no match here has been validated.
 """
 
 from __future__ import annotations
@@ -20,8 +25,10 @@ import json
 import re
 import sys
 import unicodedata
+from collections import Counter
 from dataclasses import dataclass, field
 from difflib import SequenceMatcher
+from functools import cache
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from importlib.metadata import version
 from pathlib import Path
@@ -29,7 +36,7 @@ from typing import TYPE_CHECKING, Any
 from urllib.parse import parse_qs, urlsplit
 
 import yaml
-from rdflib import OWL, RDF, SKOS, Graph, URIRef
+from rdflib import OWL, RDF, SKOS, Graph, Node, URIRef
 from rdflib.exceptions import Error as RDFError
 
 from r9lab_vocabulary import export, scheme
@@ -44,6 +51,8 @@ if TYPE_CHECKING:
 SCORES = {
     "id": 100,
     "prefLabel": 100,
+    # An alternative label is a reviewed synonym, the same claim as a reviewed exact tag.
+    "altLabel": 95,
     "hiddenLabel": 90,
 }
 TAG_SCORES = {
@@ -57,6 +66,9 @@ UNREVIEWED = 10
 FUZZY = 60
 MIN_SIMILARITY = 0.8
 MATCH_AT = 90
+# A query longer than this, in characters, is not a name and gets no candidates.
+MAX_QUERY = 500
+LANG = "en"
 DEFAULT_LIMIT = 5
 SUGGEST_LIMIT = 10
 PORT = 8742
@@ -79,6 +91,8 @@ class Index:
     """Every concept in use, by IRI, and the labels that find it."""
 
     concepts: dict[str, dict[str, Any]] = field(default_factory=dict)
+    # concept IRI -> {language tag: preferred label}; "" for a label without a language
+    names: dict[str, dict[str, str]] = field(default_factory=dict)
     types: dict[str, str] = field(default_factory=dict)
     # norm(label) -> [(concept IRI, how it was found, score)]
     labels: dict[str, list[tuple[str, str, int]]] = field(default_factory=dict)
@@ -94,23 +108,57 @@ def build(graph: Graph, tags: Iterable[dict[str, str]] = (), curie_map: dict[str
     """The index of `graph`'s concepts that are not deprecated, and of the tag rows that map to them."""
     index = Index(version=str(graph.value(URIRef(scheme.BASE), OWL.versionInfo, any=False) or ""))
     for s in graph.subjects(RDF.type, SKOS.ConceptScheme):
-        index.types[str(s)] = str(graph.value(s, SKOS.prefLabel))
+        index.types[str(s)] = pick(_names(graph, s), [LANG])
     for c in graph.subjects(RDF.type, SKOS.Concept):
         if graph.value(c, OWL.deprecated):  # an xsd:boolean Literal, false when "false"
             continue
         in_scheme = str(graph.value(c, SKOS.inScheme))
+        index.names[str(c)] = _names(graph, c)
         index.concepts[str(c)] = {
             "id": str(c),
-            "name": str(graph.value(c, SKOS.prefLabel)),
+            "name": pick(index.names[str(c)], [LANG]),
             "description": str(graph.value(c, SKOS.definition) or ""),
             "type": [{"id": in_scheme, "name": index.types.get(in_scheme, in_scheme)}],
         }
     for c in index.concepts:
-        index.add(index.concepts[c]["name"], c, "prefLabel", SCORES["prefLabel"])
-        for hidden in graph.objects(URIRef(c), SKOS.hiddenLabel):
-            index.add(str(hidden), c, "hiddenLabel", SCORES["hiddenLabel"])
+        for kind in ("prefLabel", "altLabel", "hiddenLabel"):
+            for label in sorted({str(lab) for lab in graph.objects(URIRef(c), SKOS[kind])}):
+                index.add(label, c, kind, SCORES[kind])
     _add_tags(index, tags, curie_map or {})
     return index
+
+
+def _names(graph: Graph, node: Node) -> dict[str, str]:
+    """`node`'s preferred labels by language tag, "" for none; of two in one language, the first in sort order."""
+    labels = sorted(graph.objects(node, SKOS.prefLabel), key=str, reverse=True)
+    return {str(getattr(label, "language", None) or ""): str(label) for label in labels}
+
+
+def pick(names: dict[str, str], langs: list[str]) -> str:
+    """The label in the first of `langs` that `names` has, else English, else no language, else any.
+
+    A tag such as "de-CH" falls back to its base language, "de", before the next tag.
+    """
+    for lang in [*langs, LANG]:
+        for tag in (lang, lang.partition("-")[0]):
+            if tag in names:
+                return names[tag]
+    return names.get("", names[min(names)]) if names else ""
+
+
+def accepted(header: str) -> list[str]:
+    """The language tags of an Accept-Language header, most wanted first; "*" and q=0 left out."""
+    ranked = []
+    for i, part in enumerate(header.split(",")):
+        tag, _, params = part.strip().partition(";")
+        q = params.strip().removeprefix("q=")
+        try:
+            weight = float(q) if params else 1.0
+        except ValueError:
+            continue
+        if tag not in {"", "*"} and weight > 0:
+            ranked.append((-weight, i, tag.strip().lower()))
+    return [tag for *_, tag in sorted(ranked)]
 
 
 def _add_tags(index: Index, tags: Iterable[dict[str, str]], prefixes: dict[str, str]) -> None:
@@ -124,12 +172,18 @@ def _add_tags(index: Index, tags: Iterable[dict[str, str]], prefixes: dict[str, 
         index.add(row["subject_label"], prefixes[prefix] + local, how, score - (0 if reviewed else UNREVIEWED))
 
 
-def load(graph_path: Path | None, tags_path: Path | None) -> Index:
-    """The index of a release's graph file (Turtle or JSON-LD), or of the graph `vocabulary/` builds, and tag file."""
+def load(graph_path: Path | None, tags_path: Path | None, aliases_path: Path | None = None) -> Index:
+    """The index of a release's graph file (Turtle or JSON-LD), or of the graph `vocabulary/` builds, and tag file.
+
+    `aliases_path` is a graph whose `skos:prefLabel`, `skos:altLabel` and `skos:hiddenLabel` triples
+    are indexed as if the vocabulary graph held them.
+    """
     if graph_path is None:
         graph = export.to_graph(scheme.load(Path("vocabulary")), export.About(version("r9lab-vocabulary")))
     else:
         graph = Graph().parse(graph_path)
+    if aliases_path is not None:
+        _add_labels(graph, Graph().parse(aliases_path))
     index = build(graph)
     if graph_path is not None and not any(c["type"][0]["id"] in index.types for c in index.concepts.values()):
         msg = f"{graph_path}: the vocabulary graph needs a live concept in a concept scheme"
@@ -155,26 +209,54 @@ def load(graph_path: Path | None, tags_path: Path | None) -> Index:
     return index
 
 
+def _add_labels(graph: Graph, aliases: Graph) -> None:
+    for p in (SKOS.prefLabel, SKOS.altLabel, SKOS.hiddenLabel):
+        for triple in aliases.triples((None, p, None)):
+            graph.add(triple)
+
+
 def hits(index: Index, text: str) -> Iterator[tuple[str, str, int, float]]:
     """Each (concept IRI, how it was found, score, similarity) that `text` finds, a concept maybe more than once."""
     if text.strip() in index.concepts:
         yield text.strip(), "id", SCORES["id"], 1.0
     q = norm(text)
+    for iri, how, score in index.labels.get(q, ()):
+        yield iri, how, score, 1.0
+    padded, counts = f" {q} ", Counter(q)
+    # Label lengths whose real_quick_ratio() with q, a bound on ratio(), reaches MIN_SIMILARITY.
+    # Divided as ratio() divides, so a pair exactly at the bar is not lost to rounding.
+    lengths = {n for n in range(len(q) * 2 + 1) if 2.0 * min(n, len(q)) / ((n + len(q)) or 1) >= MIN_SIMILARITY}
     for label, found in index.labels.items():
-        similarity = 1.0 if label == q else SequenceMatcher(None, q, label).ratio()
         # Whole words of one inside the other ("copper wire", "copper") count however short the overlap.
-        inside = f" {label} " in f" {q} " or f" {q} " in f" {label} "
-        for iri, how, score in found:
-            if label == q:
-                yield iri, how, score, 1.0
-            elif similarity >= MIN_SIMILARITY or inside:
+        inside = f" {label} " in padded or padded in f" {label} "
+        if label == q or not (inside or (len(label) in lengths and near(counts, label))):
+            continue
+        similarity = SequenceMatcher(None, q, label).ratio()
+        if similarity >= MIN_SIMILARITY or inside:
+            for iri, how, score in found:
                 yield iri, f"near {how}", round(score * FUZZY / 100 * similarity), round(similarity, 3)
 
 
-def candidates(index: Index, query: dict[str, Any]) -> list[dict[str, Any]]:
-    """One reconciliation query's candidates, best first, cut to its `limit`."""
+@cache
+def _counts(label: str) -> Counter[str]:
+    return Counter(label)
+
+
+def near(counts: Counter[str], label: str) -> bool:
+    """Whether `label` may be MIN_SIMILARITY similar to the query whose characters are `counts`.
+
+    This is `difflib`'s `quick_ratio()`, an upper bound on `ratio()` from the characters both
+    share, and much cheaper: `ratio()` against every label used to take most of a query's time.
+    """
+    label_counts = _counts(label)  # labels only: caching queries would grow without bound
+    shared = sum(min(n, label_counts[ch]) for ch, n in counts.items())
+    return 2.0 * shared / (counts.total() + len(label)) >= MIN_SIMILARITY
+
+
+def candidates(index: Index, query: dict[str, Any], langs: list[str] | None = None) -> list[dict[str, Any]]:
+    """One reconciliation query's candidates, best first, cut to its `limit`, named in the first of `langs` found."""
     text = query.get("query")
-    if not isinstance(text, str) or not text.strip():
+    if not isinstance(text, str) or not text.strip() or len(text) > MAX_QUERY:
         return []  # a query by properties alone: the vocabulary has none to match
     raw = query.get("type")
     types = {t for t in ([raw] if isinstance(raw, str) else raw if isinstance(raw, list) else []) if isinstance(t, str)}
@@ -190,6 +272,7 @@ def candidates(index: Index, query: dict[str, Any]) -> list[dict[str, Any]]:
     return [
         {
             **index.concepts[iri],
+            "name": pick(index.names.get(iri, {}), langs or []) or index.concepts[iri]["name"],
             "score": score,
             "match": i == 0 and unique and score >= MATCH_AT,
             "features": [{"id": how, "value": similarity}],
@@ -198,9 +281,9 @@ def candidates(index: Index, query: dict[str, Any]) -> list[dict[str, Any]]:
     ]
 
 
-def reconcile(index: Index, batch: dict[str, Any]) -> dict[str, Any]:
-    """A reconciliation result batch: each query's id with its candidates."""
-    return {key: {"result": candidates(index, q if isinstance(q, dict) else {})} for key, q in batch.items()}
+def reconcile(index: Index, batch: dict[str, Any], langs: list[str] | None = None) -> dict[str, Any]:
+    """A reconciliation result batch: each query's id with its candidates, named in the first of `langs` they have."""
+    return {key: {"result": candidates(index, q if isinstance(q, dict) else {}, langs)} for key, q in batch.items()}
 
 
 def suggest(index: Index, prefix: str, type_: str | None = None, cursor: int = 0) -> dict[str, Any]:
@@ -266,9 +349,18 @@ def _post_error(length: int | None, content_type: str) -> tuple[int, dict[str, s
 
 
 def respond(
-    index: Index, path: str, params: dict[str, list[str]], base_url: str, *, post: bool = False
+    index: Index,
+    path: str,
+    params: dict[str, list[str]],
+    base_url: str,
+    *,
+    post: bool = False,
+    accept_language: str = "",
 ) -> tuple[int, dict[str, Any]]:
-    """The status and JSON body for a request to `path` with form or query string `params`."""
+    """The status and JSON body for a request to `path` with form or query string `params`.
+
+    Candidates are named in the `lang` parameter's language, else in the Accept-Language header's.
+    """
     if path == SUGGEST:
         cursor = whole(params.get("cursor", ["0"])[0])
         if PREFIX not in params or cursor is None:
@@ -284,7 +376,8 @@ def respond(
         batch = None
     if not isinstance(batch, dict) or not all(isinstance(query, dict) for query in batch.values()):
         return 400, {"error": "queries must be a JSON object of queries by id"}
-    return 200, reconcile(index, batch)
+    langs = [params["lang"][0].strip().lower()] if params.get("lang", [""])[0].strip() else accepted(accept_language)
+    return 200, reconcile(index, batch, langs)
 
 
 def handler(index: Index) -> type[BaseHTTPRequestHandler]:
@@ -312,7 +405,8 @@ def handler(index: Index) -> type[BaseHTTPRequestHandler]:
                 return
             # Host comes from the client, but only names this service back to it in the manifest.
             host = self.headers.get("Host") or "{}:{}".format(*self.connection.getsockname()[:2])
-            self.send(*respond(index, path, params, f"http://{host}", post=post))
+            accept_language = self.headers.get("Accept-Language", "")
+            self.send(*respond(index, path, params, f"http://{host}", post=post, accept_language=accept_language))
 
         def do_GET(self) -> None:
             url = urlsplit(self.path)
@@ -345,13 +439,14 @@ def main(argv: list[str] | None = None) -> int:
     )
     serve.add_argument("--tags", type=Path, default=PUBLISHED, help="the tag mapping file")
     serve.add_argument("--no-tags", action="store_true", help="match concept labels only")
+    serve.add_argument("--aliases", type=Path, help="a graph of extra prefLabel, altLabel and hiddenLabel triples")
     serve.add_argument("--host", default="127.0.0.1")
     serve.add_argument("--port", type=int, default=PORT)
     args = parser.parse_args(argv)
     if not 0 <= args.port <= 65535:
         parser.error("--port must be between 0 and 65535")
     try:
-        index = load(args.graph, None if args.no_tags else args.tags)
+        index = load(args.graph, None if args.no_tags else args.tags, args.aliases)
     except FileNotFoundError as e:
         sys.stderr.write(f"error: {e.filename}: missing\n")
         return 2
