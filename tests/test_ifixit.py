@@ -58,7 +58,11 @@ def test_pinned_disposition_needs_its_category_in_the_saved_tree(
         ([("p0012", "Mouse", "narrow", " ", "One.")], "blank brand"),
         (
             [("p0012", "Mouse", "narrow", "Apple", "One."), ("p0012", "Keyboard", "narrow", "Apple", "Two.")],
-            "two narrow rows for brand 'Apple'",
+            "two narrow rows for brand 'apple'",
+        ),
+        (
+            [("p0012", "Mouse", "narrow", "Apple", "One."), ("p0012", "Keyboard", "narrow", "apple", "Two.")],
+            "two narrow rows for brand 'apple'",
         ),
         (
             [

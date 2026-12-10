@@ -24,7 +24,9 @@ category for a device, take the narrow row whose `brand` equals the device's
 brand, ignoring case, and else the type's row without a brand. Types that
 iFixit splits by device kind instead, such as `Router` and
 `Residential gateway`, carry no brand, so an app cannot pick among their
-rows by brand.
+rows by brand. The check refuses a type that mixes the two, a branded row
+beside two or more rows without a brand, and two rows whose brands differ
+only in case.
 
 The table names a category by its iFixit title, which is unique in the tree
 and forms the page address, such as `https://www.ifixit.com/Device/Tea_Kettle`.

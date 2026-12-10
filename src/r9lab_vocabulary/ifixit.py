@@ -168,9 +168,11 @@ def _brand_errors(table: Path, product: str, brands: list[str]) -> list[str]:
     # (Router and Residential gateway) carries no brand and is left alone.
     if not any(brands):
         return []
+    # Apps match a brand ignoring case, so "Apple" and "apple" would pick two rows.
+    folded = [brand.casefold() for brand in brands]
     errors = [
         f"{table}: product {product} has two narrow rows for brand {brand!r}"
-        for brand in sorted({brand for brand in brands if brand and brands.count(brand) > 1})
+        for brand in sorted({brand for brand in folded if brand and folded.count(brand) > 1})
     ]
     if brands.count("") > 1:
         errors.append(f"{table}: product {product} may have at most one narrow row without a brand")
