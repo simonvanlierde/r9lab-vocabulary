@@ -17,6 +17,15 @@ Read each relation **from R9lab to iFixit**:
   narrow rows when iFixit splits it, such as `PC Laptop` and `Mac Laptop`.
   Every other relation allows one row per type.
 
+The `brand` column is filled only on `narrow` rows where iFixit splits a type
+by maker, such as `Mac Laptop` for Apple. Within such a type, at most one row
+has no brand, and that row is the default for every other brand. To pick a
+category for a device, take the narrow row whose `brand` equals the device's
+brand, ignoring case, and else the type's row without a brand. Types that
+iFixit splits by device kind instead, such as `Router` and
+`Residential gateway`, carry no brand, so an app cannot pick among their
+rows by brand.
+
 The table names a category by its iFixit title, which is unique in the tree
 and forms the page address, such as `https://www.ifixit.com/Device/Tea_Kettle`.
 

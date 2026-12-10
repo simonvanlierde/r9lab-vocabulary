@@ -42,15 +42,32 @@ def test_pinned_disposition_needs_its_category_in_the_saved_tree(
 @pytest.mark.parametrize(
     ("rows", "expected"),
     [
-        ([("p9999", "Mouse", "narrow", "Unknown product.")], "product 'p9999' is not a live leaf type"),
-        ([("p0012", "Mouse", "related", "Unsupported predicate.")], "unknown relation 'related'"),
-        ([("p0012", "Mouse", "no_match", "Category on a no_match.")], "no_match requires an empty category"),
-        ([("p0012", "Mouse", "narrow", "")], "needs a review note"),
-        ([("p0012", "Mouse", "narrow", "One."), ("p0012", "Mouse", "close", "Two.")], "duplicate disposition"),
-        ([("p0012", "Mouse", "close", "One."), ("p0012", "Keyboard", "broad", "Two.")], "must all be narrow"),
-        ([("p0012", "Mouse", "exact", "One."), ("p0012", "Keyboard", "narrow", "Two.")], "must all be narrow"),
-        ([("p0012", "Mouse", "narrow", "One."), ("p0012", "", "no_match", "Two.")], "both candidates and no_match"),
+        ([("p9999", "Mouse", "narrow", "", "Unknown product.")], "product 'p9999' is not a live leaf type"),
+        ([("p0012", "Mouse", "related", "", "Unsupported predicate.")], "unknown relation 'related'"),
+        ([("p0012", "Mouse", "no_match", "", "Category on a no_match.")], "no_match requires an empty category"),
+        ([("p0012", "Mouse", "narrow", "", "")], "needs a review note"),
+        ([("p0012", "Mouse", "narrow", "", "One."), ("p0012", "Mouse", "close", "", "Two.")], "duplicate disposition"),
+        ([("p0012", "Mouse", "close", "", "One."), ("p0012", "Keyboard", "broad", "", "Two.")], "must all be narrow"),
+        ([("p0012", "Mouse", "exact", "", "One."), ("p0012", "Keyboard", "narrow", "", "Two.")], "must all be narrow"),
+        (
+            [("p0012", "Mouse", "narrow", "", "One."), ("p0012", "", "no_match", "", "Two.")],
+            "both candidates and no_match",
+        ),
         ([], "missing a disposition for product p0012"),
+        ([("p0012", "Mouse", "close", "Apple", "One.")], "brand is allowed only on a narrow row"),
+        ([("p0012", "Mouse", "narrow", " ", "One.")], "blank brand"),
+        (
+            [("p0012", "Mouse", "narrow", "Apple", "One."), ("p0012", "Keyboard", "narrow", "Apple", "Two.")],
+            "two narrow rows for brand 'Apple'",
+        ),
+        (
+            [
+                ("p0012", "Mouse", "narrow", "", "One."),
+                ("p0012", "Keyboard", "narrow", "", "Two."),
+                ("p0012", "Lighting", "narrow", "Apple", "Three."),
+            ],
+            "at most one narrow row without a brand",
+        ),
     ],
 )
 def test_ifixit_rejects_invalid_disposition(tmp_path: Path, rows: list[tuple[str, ...]], expected: str):
@@ -59,15 +76,13 @@ def test_ifixit_rejects_invalid_disposition(tmp_path: Path, rows: list[tuple[str
         writer = csv.writer(stream)
         writer.writerow(ifixit.COLUMNS)
         writer.writerows(rows)
-    _, errors = ifixit.read_review(path, {"p0012"}, {"Mouse", "Keyboard"})
+    _, errors = ifixit.read_review(path, {"p0012"}, {"Mouse", "Keyboard", "Lighting"})
     assert any(expected in error for error in errors)
 
 
 def test_ifixit_reports_a_saved_category_no_row_names(tmp_path: Path):
     path = tmp_path / "test.csv"
-    path.write_text(
-        "r9lab_product_id,ifixit_category,relation,review_note\np0012,Mouse,narrow,One.\n", encoding="utf-8"
-    )
+    path.write_text(",".join(ifixit.COLUMNS) + "\np0012,Mouse,narrow,,One.\n", encoding="utf-8")
     _, errors = ifixit.read_review(path, {"p0012"}, {"Mouse", "Keyboard"})
     assert errors == [f"{path}: saved iFixit category 'Keyboard' is named by no row"]
 
@@ -75,7 +90,7 @@ def test_ifixit_reports_a_saved_category_no_row_names(tmp_path: Path):
 @pytest.mark.parametrize("category", ["", " "])
 def test_positive_disposition_requires_a_category(tmp_path: Path, category: str):
     path = tmp_path / "test.csv"
-    path.write_text(",".join(ifixit.COLUMNS) + f"\np0012,{category},exact,One.\n", encoding="utf-8")
+    path.write_text(",".join(ifixit.COLUMNS) + f"\np0012,{category},exact,,One.\n", encoding="utf-8")
     _, errors = ifixit.read_review(path, {"p0012"}, {category})
     assert any("requires a category" in error for error in errors)
 
@@ -141,3 +156,26 @@ def test_tree_accepts_empty_children():
 
 def test_device_title_stays_in_one_url_segment():
     assert ifixit.device_url("A/B #1? 50%") == f"{ifixit.DEVICE_URL}A%2FB_%231%3F_50%25"
+
+
+@pytest.mark.parametrize(
+    ("product", "brand", "category"),
+    [
+        ("p0007", "Apple", "Mac Laptop"),
+        ("p0007", "Lenovo", "PC Laptop"),
+        ("p0007", None, "PC Laptop"),
+        ("p0036", "Apple", "Mac Desktop"),
+        ("p0036", "Dell", "PC Desktop"),
+        ("p0012", "Apple", "Apple Mouse"),
+        ("p0013", "Apple", "Apple Keyboard"),
+        ("p0012", "Logitech", "Mouse"),
+    ],
+)
+def test_brand_column_picks_one_narrow_row(products: set[str], product: str, brand: str | None, category: str):
+    review, errors = ifixit.read_review(
+        ROOT / ifixit.TABLE, products, set(ifixit.read_snapshot(ROOT / ifixit.SNAPSHOT))
+    )
+    assert errors == []
+    rows = [row for row in review if row.product == product]
+    picked = [row for row in rows if row.brand == brand] or [row for row in rows if not row.brand]
+    assert [row.category for row in picked] == [category]

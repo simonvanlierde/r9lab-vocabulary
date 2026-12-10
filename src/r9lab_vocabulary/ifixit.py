@@ -16,7 +16,7 @@ from r9lab_vocabulary._cli import ProposalParser, write_result
 
 TABLE = Path("mappings/ifixit-categories.csv")
 SNAPSHOT = Path("mappings/ifixit-category-paths.tsv")
-COLUMNS = ("r9lab_product_id", "ifixit_category", "relation", "review_note")
+COLUMNS = ("r9lab_product_id", "ifixit_category", "relation", "brand", "review_note")
 SNAPSHOT_COLUMNS = ("category", "path")
 SEPARATOR = " / "
 TREE_URL = "https://www.ifixit.com/api/2.0/categories"
@@ -32,6 +32,7 @@ class ReviewRow(NamedTuple):
     product: str
     category: str
     relation: str
+    brand: str
     note: str
 
 
@@ -132,6 +133,10 @@ def _row_errors(where: str, entry: ReviewRow, products: set[str], categories: se
         errors.append(f"{where}: needs a review note")
     if entry.product not in products:
         errors.append(f"{where}: product {entry.product!r} is not a live leaf type")
+    if entry.brand and entry.relation != NARROW:
+        errors.append(f"{where}: a brand is allowed only on a narrow row")
+    elif entry.brand != entry.brand.strip():
+        errors.append(f"{where}: blank brand or brand with surrounding spaces")
     if entry.relation == NO_MATCH:
         if entry.category:
             errors.append(f"{where}: no_match requires an empty category")
@@ -154,6 +159,21 @@ def _coverage_errors(table: Path, review: list[ReviewRow], products: set[str]) -
             errors.append(f"{table}: product {product} has both candidates and no_match")
         elif len(relations) > 1 and set(relations) != {NARROW}:
             errors.append(f"{table}: multiple targets for product {product} must all be narrow")
+        errors += _brand_errors(table, product, [row.brand for row in review if row.product == product])
+    return errors
+
+
+def _brand_errors(table: Path, product: str, brands: list[str]) -> list[str]:
+    # A brand split must leave one default row for every other brand; a split by device kind
+    # (Router and Residential gateway) carries no brand and is left alone.
+    if not any(brands):
+        return []
+    errors = [
+        f"{table}: product {product} has two narrow rows for brand {brand!r}"
+        for brand in sorted({brand for brand in brands if brand and brands.count(brand) > 1})
+    ]
+    if brands.count("") > 1:
+        errors.append(f"{table}: product {product} may have at most one narrow row without a brand")
     return errors
 
 

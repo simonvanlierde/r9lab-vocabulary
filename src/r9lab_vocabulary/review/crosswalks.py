@@ -75,7 +75,7 @@ def _ifixit(root: Path, products: scheme.Scheme) -> list[dict[str, str]]:
             f"iFixit category {snapshot[category]}",
             ifixit.device_url(category),
         )
-        for product, category, relation, _ in review
+        for product, category, relation, _, _ in review
         if relation != ifixit.NO_MATCH
     ]
 
