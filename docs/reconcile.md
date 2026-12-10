@@ -45,14 +45,17 @@ records use) and tags with one of the three scored predicates below. The service
 A near spelling has a similarity of at least 0.8 (Python's `difflib`). Its score is the label's
 score times 0.6 times that similarity. Each candidate's `features` say how it was found.
 
-A candidate has `match: true` only when it scores 90 or more and no other candidate ties it.
+A candidate has `match: true` only when the query names a type, it scores 90 or more, and no
+other candidate ties it.
 OpenRefine accepts those on its own when "Auto-match candidates with high confidence" is ticked.
 Only four kinds of hit reach 90: the IRI, the preferred label, a hidden label, and an exact tag a
 rater agreed with. A near spelling, a close or broad tag, or a tag no rater has seen is never
 accepted for you.
-So "palstic", a reviewed exact tag, is accepted, but "steel" is not: its tag is a broad match,
-and the service offers the generic "ferrous metal" first with the steel grades below it. A
-label two schemes share, such as "ferrous metal", is accepted only when the query names a type.
+So "palstic" with the materials type, a reviewed exact tag, is accepted, but "steel" is not: its
+tag is a broad match, and the service offers the generic "ferrous metal" first with the steel
+grades below it. A query with no type gets the same ranked candidates but is never accepted,
+because a product type can share its name with a part: without a type, "speaker" would find the
+product type where a bill of materials means the component.
 
 Each scheme is a type. A query with `type` gets candidates from that scheme only. Deprecated
 concepts are never offered.
@@ -60,14 +63,15 @@ concepts are never offered.
 ## Agreement with two reference mappings
 
 `uv run python tests/reconcile_accuracy.py` prints this table, and `just py-test` fails if a name in
-either set is auto-matched outside its reference mapping when the query asks for materials and components.
+either set is auto-matched outside its reference mapping when the query asks for materials and
+components, or is auto-matched at all without a type.
 
 | Set | Names with a reference concept | Top 1 | Top 5 | Auto-match agrees | Auto-match differs | Names with none | Auto-matched |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | Tags, leave one out | 91 | 52 (57%) | 55 (60%) | 16 | 0 | 4 | 0 |
-| Tags, leave one out, no type | 91 | 52 (57%) | 55 (60%) | 16 | 1 | 4 | 0 |
+| Tags, leave one out, no type | 91 | 52 (57%) | 55 (60%) | 0 | 0 | 4 | 0 |
 | Babbitt et al. (2020) | 39 | 14 (36%) | 17 (44%) | 4 | 0 | 31 | 0 |
-| Babbitt et al. (2020), no type | 39 | 13 (33%) | 17 (44%) | 4 | 1 | 31 | 1 |
+| Babbitt et al. (2020), no type | 39 | 13 (33%) | 17 (44%) | 0 | 0 | 31 | 0 |
 | Babbitt et al. (2020), `--no-tags` | 39 | 8 (21%) | 10 (26%) | 4 | 0 | 31 | 0 |
 
 - **Tags, leave one out.** Each distinct tag in the tag mapping file is queried after its own
@@ -80,9 +84,10 @@ either set is auto-matched outside its reference mapping when the query asks for
   their reference concepts against materials and components. These assignments await human review.
   After normalization, 10 of the 70 names occur in the index as labels or tags. Five of the 70 occur as tags.
 - The main rows ask for the materials and components types, as both answer sets do. Without a
-  type, the exact labels of product types win: "graphics card", "remote control" and "speaker"
-  are auto-matched to the product types of those names, where the answers give a component or
-  none. Pick a type when your names are parts.
+  type, the exact labels of product types rank first: "graphics card", "remote control" and
+  "speaker" find the product types of those names, where the answers give a component or none.
+  That is why a query with no type is never auto-matched. Ranking is the same as before that
+  rule, so the top 1 and top 5 columns did not change. Pick a type to get auto-matches.
 - The counts measure agreement with the two reference mappings. Neither set establishes the error rate on new names.
 
 ## What OpenRefine can and cannot do with it
@@ -91,8 +96,9 @@ either set is auto-matched outside its reference mapping when the query asks for
   Suggestions that start with the text appear first. Use it when the right concept is not among the
   candidates.
 - **Reconcile against type** works: OpenRefine lists the schemes as types to pick from.
-- **Hover preview** and links from a candidate to a concept page do not: the service has no
-  preview or view endpoint. Read the concept's definition in `dist/labels.md` or the Turtle.
+- **Hover preview** shows a candidate's label, definition, scheme and broader concepts, from
+  `/preview?id=<concept IRI>`. Links from a candidate to a concept page do not work: the service
+  has no view endpoint.
 - **Add columns from reconciled values** (data extension) and property suggest do not exist.
 
 ## OpenRefine
@@ -104,8 +110,8 @@ Tested with OpenRefine 3.10.1.
 3. Choose **Add standard service...**, enter `http://127.0.0.1:8742/` and click **Add service**.
    OpenRefine keeps the service's description from this step: after updating the service,
    remove it and add it again.
-4. Pick a scheme as the type. **Reconcile against no particular type** also works, but then a
-   product type can be accepted for a part of the same name.
+4. Pick a scheme as the type. **Reconcile against no particular type** also works, but then no
+   cell is matched for you: every cell lists its candidates for you to choose.
 5. Leave **Auto-match candidates with high confidence** ticked and click **Start reconciling...**.
 
 Cells the service matched show the concept's label. The others list their candidates with
@@ -116,7 +122,8 @@ cell with the same name. **Search for match** under the candidates looks up any 
 
 Send the JSON batch in the `queries` field of an `application/x-www-form-urlencoded` POST, up to 1 MiB.
 GET also accepts a `queries` parameter. A GET with no parameters returns the service manifest.
-`/suggest/entity?prefix=alumin` returns suggestions.
+`/suggest/entity?prefix=alumin` returns suggestions, and `/preview?id=<concept IRI>` a concept's
+preview as HTML.
 
 ```sh
 curl -s http://127.0.0.1:8742/ \
@@ -151,6 +158,10 @@ print(reconcile.candidates(index, {"query": "palstic"}))
 
 ## Hosting
 
-The local Python service keeps its index in memory. Public hosting would require a fixed HTTPS URL,
-a choice of release, and a manifest that advertises the public HTTPS address for suggestions.
-The local manifest builds the suggestion URL from the request's `Host` header using `http://`.
+The local Python service keeps its index in memory. Public hosting would require a fixed HTTPS URL
+and a choice of release. The manifest builds its suggest and preview URLs from the request's
+`Host` header with `http://`. Behind a reverse proxy that ends HTTPS, start the service with
+`--trust-proxy`, and have the proxy set `X-Forwarded-Proto` and `X-Forwarded-Host`. The service
+then uses the last value of each, which is the one the nearest proxy added. Without the flag it
+ignores both headers, because any client can send them. The proxy must serve the service at the
+root path: the manifest has no path prefix.

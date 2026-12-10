@@ -5,7 +5,7 @@ import threading
 import urllib.error
 import urllib.request
 from typing import TYPE_CHECKING, Never
-from urllib.parse import urlencode, urlsplit
+from urllib.parse import quote, urlencode, urlsplit
 
 import pytest
 import reconcile_accuracy
@@ -134,7 +134,7 @@ def test_metadata_only_graph_is_refused(tmp_path: Path, index: reconcile.Index):
 
 @pytest.fixture(scope="module")
 def url(index: reconcile.Index) -> Iterator[str]:
-    server = reconcile.ThreadingHTTPServer(("127.0.0.1", 0), reconcile.handler(index))
+    server = reconcile.Server(("127.0.0.1", 0), reconcile.handler(index))
     threading.Thread(target=server.serve_forever, daemon=True).start()
     yield f"http://127.0.0.1:{server.server_port}/"
     server.shutdown()
@@ -191,7 +191,9 @@ def test_query_text_is_private_in_access_logs(url: str, capsys: pytest.CaptureFi
 
 
 def test_post_and_get_answer_a_batch_the_same(url: str):
-    queries = json.dumps({"q0": {"query": "palstic"}, "q1": {"query": "steel", "type": MATERIALS, "limit": 1}})
+    queries = json.dumps(
+        {"q0": {"query": "palstic", "type": MATERIALS}, "q1": {"query": "steel", "type": MATERIALS, "limit": 1}}
+    )
     posted, _ = fetch(url, urlencode({"queries": queries}).encode())
     got, _ = fetch(url + "?" + urlencode({"queries": queries}))
     assert posted == got
@@ -244,7 +246,7 @@ def test_serve_binds_to_localhost_by_default(monkeypatch: pytest.MonkeyPatch):
     bound = []
     monkeypatch.setattr(reconcile, "load", lambda *_: reconcile.Index())
     monkeypatch.setattr(
-        reconcile, "ThreadingHTTPServer", lambda address, _: bound.append(address) or contextlib.nullcontext(_Stop())
+        reconcile, "Server", lambda address, _: bound.append(address) or contextlib.nullcontext(_Stop())
     )
     reconcile.main(["serve", "--port", "0"])
     assert bound == [("127.0.0.1", 0)]
@@ -262,7 +264,7 @@ def test_serve_reports_a_bind_error(monkeypatch: pytest.MonkeyPatch, capsys: pyt
         msg = "address unavailable"
         raise OSError(msg)
 
-    monkeypatch.setattr(reconcile, "ThreadingHTTPServer", unavailable)
+    monkeypatch.setattr(reconcile, "Server", unavailable)
     assert reconcile.main(["serve", "--no-tags"]) == 3
     assert "cannot serve on 127.0.0.1" in capsys.readouterr().err
 
@@ -293,3 +295,152 @@ def test_typed_auto_matches_agree_with_the_reference_mappings(index: reconcile.I
     outcomes = [*reconcile_accuracy.leave_one_out(index, reconcile_accuracy.TYPES)]
     outcomes += reconcile_accuracy.babbitt(index, reconcile_accuracy.TYPES)
     assert [o.name for o in outcomes if o.false_match] == []
+
+
+PRODUCTS = scheme.BASE + "products/"
+
+
+@pytest.mark.parametrize("word", ["palstic", "graphics card", "remote control", "speaker", "transformer"])
+def test_a_query_without_a_type_never_auto_matches(index: reconcile.Index, word: str):
+    assert ask(index, word)
+    assert not any(c["match"] for c in ask(index, word))
+    assert not any(c["match"] for c in ask(index, word, type=[]))
+
+
+def test_untyped_queries_never_auto_match_in_either_reference_set(index: reconcile.Index):
+    outcomes = [*reconcile_accuracy.leave_one_out(index), *reconcile_accuracy.babbitt(index)]
+    assert not any(c["match"] for o in outcomes for c in o.result)
+
+
+def test_preview_shows_label_definition_scheme_and_broader(index: reconcile.Index):
+    page = reconcile.preview(index, PRODUCTS + "p0036")
+    assert page is not None
+    for text in ("desktop computer", "Personal computer made to stay at one desk", "computing equipment"):
+        assert text in page
+    assert index.types[PRODUCTS] in page
+    assert reconcile.preview(index, PRODUCTS + "p9999") is None
+
+
+def test_preview_escapes_concept_text():
+    iri = scheme.BASE + "materials/x"
+    index = reconcile.Index(
+        concepts={iri: {"id": iri, "name": "<script>", "description": "a & b", "type": [{"id": "s", "name": "<i>"}]}}
+    )
+    page = reconcile.preview(index, iri)
+    assert page is not None
+    assert "<script>" not in page
+    assert "&lt;script&gt;" in page
+    assert "a &amp; b" in page
+    assert "&lt;i&gt;" in page
+
+
+def test_preview_endpoint_serves_html_with_cors(url: str):
+    manifest, _ = fetch(url)
+    concept = COMPONENTS + "c0013"
+    preview_url = manifest["preview"]["url"].replace("{{id}}", quote(concept, safe=""))
+    request = urllib.request.Request(preview_url)  # noqa: S310 - a local test server
+    with urllib.request.urlopen(request) as r:  # noqa: S310
+        assert r.headers.get_content_type() == "text/html"
+        assert r.headers["Access-Control-Allow-Origin"] == "*"
+        assert "transformer" in r.read().decode()
+    assert status(url + "preview?" + urlencode({"id": COMPONENTS + "c9999"})) == 404
+    assert status(url + "preview") == 400
+
+
+@pytest.fixture(scope="module")
+def proxied_url(index: reconcile.Index) -> Iterator[str]:
+    server = reconcile.Server(("127.0.0.1", 0), reconcile.handler(index, trust_proxy=True))
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    yield f"http://127.0.0.1:{server.server_port}/"
+    server.shutdown()
+    server.server_close()
+
+
+FORWARDED = {"X-Forwarded-Proto": "https", "X-Forwarded-Host": "vocab.example.org"}
+
+
+def test_forwarded_headers_are_ignored_by_default(url: str):
+    body, _ = fetch(url, headers=FORWARDED)
+    assert body["suggest"]["entity"]["service_url"] == url.rstrip("/")
+    assert body["preview"]["url"].startswith(url)
+
+
+@pytest.mark.parametrize(
+    ("headers", "base"),
+    [
+        (FORWARDED, "https://vocab.example.org"),
+        # A proxy appends to a header the client sent, so only the last value is the proxy's own.
+        ({"X-Forwarded-Proto": "http, https", "X-Forwarded-Host": "evil.example, vocab.example.org"}, None),
+        ({"X-Forwarded-Proto": "https"}, "https://{direct}"),
+        ({"X-Forwarded-Proto": "javascript", "X-Forwarded-Host": "vocab.example.org"}, "http://vocab.example.org"),
+        ({"X-Forwarded-Proto": "https", "X-Forwarded-Host": "a/b@evil.example"}, "https://{direct}"),
+        ({"X-Forwarded-Proto": "https", "X-Forwarded-Host": "vocab example.org"}, "https://{direct}"),
+        ({"X-Forwarded-Proto": "HTTPS", "X-Forwarded-Host": "[::1]:8443"}, "https://[::1]:8443"),
+    ],
+)
+def test_a_trusted_proxy_sets_the_scheme_and_host_of_service_urls(
+    proxied_url: str, headers: dict[str, str], base: str | None
+):
+    base = (base or "https://vocab.example.org").format(direct=urlsplit(proxied_url).netloc)
+    body, _ = fetch(proxied_url, headers=headers)
+    assert body["suggest"]["entity"]["service_url"] == base
+    assert body["preview"]["url"] == base + "/preview?id={{id}}"
+
+
+def test_serve_trusts_a_proxy_only_when_asked(monkeypatch: pytest.MonkeyPatch):
+    handlers = []
+    monkeypatch.setattr(reconcile, "load", lambda *_: reconcile.Index())
+    monkeypatch.setattr(
+        reconcile,
+        "Server",
+        lambda _, handler: handlers.append(handler.trust_proxy) or contextlib.nullcontext(_Stop()),
+    )
+    reconcile.main(["serve", "--port", "0"])
+    reconcile.main(["serve", "--port", "0", "--trust-proxy"])
+    assert handlers == [False, True]
+
+
+# Shapes the Reconciliation Service API 0.2 (W3C Entity Reconciliation Community Group final report,
+# 10 April 2023) requires: the manifest (section 3.1, schema A.1), CORS on every endpoint (3.3),
+# candidates (4.2, A.3), preview metadata (5.1) and entity suggestions (6.3, A.4).
+def test_the_endpoint_conforms_to_the_0_2_shapes(url: str):
+    manifest, headers = fetch(url)
+    assert {"versions", "name", "identifierSpace", "schemaSpace"} <= manifest.keys()
+    assert "0.2" in manifest["versions"]
+    assert all(isinstance(manifest[k], str) for k in ("name", "identifierSpace", "schemaSpace", "documentation"))
+    types = manifest["defaultTypes"]
+    assert all(set(t) == {"id", "name"} and all(isinstance(v, str) for v in t.values()) for t in types)
+    assert len({t["id"] for t in types}) == len(types)
+    preview = manifest["preview"]
+    assert "{{id}}" in preview["url"]
+    assert all(type(preview[k]) is int and preview[k] > 0 for k in ("width", "height"))
+    entity = manifest["suggest"]["entity"]
+    assert all(isinstance(entity[k], str) for k in ("service_url", "service_path"))
+
+    queries = {"q0": {"query": "steel", "type": MATERIALS}, "q1": {"query": "transformer"}, "q2": {"query": "zzzz"}}
+    batch, batch_headers = fetch(url, urlencode({"queries": json.dumps(queries)}).encode())
+    assert batch.keys() == queries.keys()
+    candidates = [c for answer in batch.values() for c in answer["result"]]
+    assert candidates
+    assert batch["q2"] == {"result": []}
+    for c in candidates:
+        assert isinstance(c["id"], str)
+        assert isinstance(c["name"], str)
+        assert type(c["score"]) in {int, float}
+        assert type(c["match"]) is bool
+        assert all(isinstance(t["id"], str) and isinstance(t["name"], str) for t in c["type"])
+        assert len({f["id"] for f in c["features"]}) == len(c["features"])
+        assert all(type(f["value"]) in {int, float, bool} for f in c["features"])
+    for answer in batch.values():
+        scores = [c["score"] for c in answer["result"]]
+        assert scores == sorted(scores, reverse=True)
+
+    suggest_url = entity["service_url"] + entity["service_path"] + "?" + urlencode({"prefix": "alu"})
+    suggestions, suggest_headers = fetch(suggest_url)
+    assert suggestions["result"]
+    for s in suggestions["result"]:
+        assert isinstance(s["id"], str)
+        assert isinstance(s["name"], str)
+        assert all(isinstance(t, str) or {"id", "name"} <= t.keys() for t in s["notable"])
+    for h in (headers, batch_headers, suggest_headers):
+        assert h["Access-Control-Allow-Origin"] == "*"
