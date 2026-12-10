@@ -6,8 +6,9 @@ graph (`--graph r9lab-vocabulary.ttl`, or the graph `vocabulary/` builds) and ta
 
 A query is matched against each concept's preferred label, its hidden labels (misspellings) and
 the tags mapped to it. `SCORES` and `TAG_SCORES` set how much each kind of hit is worth. A candidate is a
-`match` only when its score is at least `MATCH_AT` and no other candidate ties it, so a broad
-tag such as "steel", or a label two schemes share, is offered but never accepted for the user.
+`match` only when the query names a type, its score is at least `MATCH_AT` and no other candidate
+ties it. So a broad tag such as "steel", a label two schemes share, or a product type named like a
+part is offered but never accepted for the user.
 Scores rank candidates; they are not probabilities and no match here has been validated.
 """
 
@@ -16,6 +17,7 @@ from __future__ import annotations
 import argparse
 import contextlib
 import csv
+import html
 import json
 import re
 import sys
@@ -67,6 +69,15 @@ FORM_CONTENT_TYPE = "application/x-www-form-urlencoded"
 QUERIES = "queries"
 SUGGEST = "/suggest/entity"
 PREFIX = "prefix"
+PREVIEW = "/preview"
+PREVIEW_ID = "id"
+# The iframe OpenRefine shows a preview in, in pixels.
+PREVIEW_SIZE = {"width": 400, "height": 200}
+PUBLIC_SCHEMES = {"http", "https"}
+# Seconds a client may stay silent before its connection is closed, so it cannot hold a thread.
+TIMEOUT = 30
+# The preview may only show its own inline style: no scripts, images, frames or forms.
+PREVIEW_POLICY = "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'"
 
 
 def norm(text: str) -> str:
@@ -82,6 +93,8 @@ class Index:
     types: dict[str, str] = field(default_factory=dict)
     # norm(label) -> [(concept IRI, how it was found, score)]
     labels: dict[str, list[tuple[str, str, int]]] = field(default_factory=dict)
+    # concept IRI -> the IRIs of its broader concepts in use
+    broader: dict[str, list[str]] = field(default_factory=dict)
     version: str = ""
 
     def add(self, label: str, iri: str, how: str, score: int) -> None:
@@ -106,6 +119,7 @@ def build(graph: Graph, tags: Iterable[dict[str, str]] = (), curie_map: dict[str
             "type": [{"id": in_scheme, "name": index.types.get(in_scheme, in_scheme)}],
         }
     for c in index.concepts:
+        index.broader[c] = sorted(b for b in map(str, graph.objects(URIRef(c), SKOS.broader)) if b in index.concepts)
         index.add(index.concepts[c]["name"], c, "prefLabel", SCORES["prefLabel"])
         for hidden in graph.objects(URIRef(c), SKOS.hiddenLabel):
             index.add(str(hidden), c, "hiddenLabel", SCORES["hiddenLabel"])
@@ -184,7 +198,8 @@ def candidates(index: Index, query: dict[str, Any]) -> list[dict[str, Any]]:
             best[iri] = (score, how, similarity)
     ranked = sorted(best.items(), key=lambda kv: (-kv[1][0], index.concepts[kv[0]]["name"], kv[0]))
     top = ranked[0][1][0] if ranked else 0
-    unique = len(ranked) < 2 or ranked[1][1][0] < top
+    # Without a type, a product type can win over a part of the same name, so nothing is accepted.
+    unique = bool(types) and (len(ranked) < 2 or ranked[1][1][0] < top)
     limit = query.get("limit")
     limit = limit if type(limit) is int and limit > 0 else DEFAULT_LIMIT  # not a bool
     return [
@@ -227,6 +242,24 @@ def suggest(index: Index, prefix: str, type_: str | None = None, cursor: int = 0
     }
 
 
+def preview(index: Index, iri: str) -> str | None:
+    """A small HTML page with the concept's label, definition, scheme and broader concepts, or None."""
+    concept = index.concepts.get(iri)
+    if concept is None:
+        return None
+    e = html.escape
+    broader = ", ".join(e(index.concepts[b]["name"]) for b in index.broader.get(iri, []))
+    rows = [f"<h1>{e(concept['name'])}</h1>", f"<p>{e(concept['description'])}</p>"]
+    rows.append(f"<p>Scheme: {e(concept['type'][0]['name'])}</p>")
+    if broader:
+        rows.append(f"<p>Broader: {broader}</p>")
+    style = "body{font:14px/1.4 sans-serif;margin:8px}h1{font-size:16px;margin:0 0 4px}p{margin:4px 0}"
+    return (
+        f'<!doctype html><html><head><meta charset="utf-8"><title>{e(concept["name"])}</title>'
+        f"<style>{style}</style></head><body>{''.join(rows)}</body></html>"
+    )
+
+
 def manifest(index: Index, base_url: str) -> dict[str, Any]:
     """The service manifest: the API version, the identifier and schema spaces, each scheme as a type, and suggest."""
     return {
@@ -239,6 +272,7 @@ def manifest(index: Index, base_url: str) -> dict[str, Any]:
         "defaultTypes": [{"id": iri, "name": name} for iri, name in sorted(index.types.items())],
         # OpenRefine offers "Search for match" only with an entity suggest service, and needs its full URL.
         "suggest": {"entity": {"service_url": base_url, "service_path": SUGGEST}},
+        "preview": {"url": base_url + PREVIEW + "?id={{id}}", **PREVIEW_SIZE},
     }
 
 
@@ -265,15 +299,28 @@ def _post_error(length: int | None, content_type: str) -> tuple[int, dict[str, s
     return None
 
 
+def _preview_response(index: Index, params: dict[str, list[str]]) -> tuple[int, dict[str, Any] | str]:
+    if PREVIEW_ID not in params:
+        return 400, {"error": "preview needs an id"}
+    page = preview(index, params[PREVIEW_ID][0])
+    return (200, page) if page is not None else (404, {"error": "no such concept"})
+
+
+def _suggest_response(index: Index, params: dict[str, list[str]]) -> tuple[int, dict[str, Any]]:
+    cursor = whole(params.get("cursor", ["0"])[0])
+    if PREFIX not in params or cursor is None:
+        return 400, {"error": "suggest needs a prefix, and a cursor that is a whole number"}
+    return 200, suggest(index, params[PREFIX][0], params.get("type", [None])[0], cursor)
+
+
 def respond(
     index: Index, path: str, params: dict[str, list[str]], base_url: str, *, post: bool = False
-) -> tuple[int, dict[str, Any]]:
-    """The status and JSON body for a request to `path` with form or query string `params`."""
+) -> tuple[int, dict[str, Any] | str]:
+    """The status and body, JSON or a preview's HTML, for a request to `path` with form or query string `params`."""
+    if path == PREVIEW:
+        return _preview_response(index, params)
     if path == SUGGEST:
-        cursor = whole(params.get("cursor", ["0"])[0])
-        if PREFIX not in params or cursor is None:
-            return 400, {"error": "suggest needs a prefix, and a cursor that is a whole number"}
-        return 200, suggest(index, params[PREFIX][0], params.get("type", [None])[0], cursor)
+        return _suggest_response(index, params)
     if path not in {"", "/"}:
         return 404, {"error": f"no such path: {path}"}
     if not post and QUERIES not in params:
@@ -287,18 +334,25 @@ def respond(
     return 200, reconcile(index, batch)
 
 
-def handler(index: Index) -> type[BaseHTTPRequestHandler]:
+def handler(index: Index, *, public_url: str | None = None) -> type[BaseHTTPRequestHandler]:
     """A request handler answering GET and form POST, with CORS on every response, as 0.2 requires."""
 
     class Handler(BaseHTTPRequestHandler):
         def log_message(self, format: str, *args: object) -> None:  # noqa: A002 - stdlib keyword argument
             """Omit request lines, including any query text from OpenRefine."""
 
+        timeout = TIMEOUT
+        public_url: str | None
+
         def send(self, status: int, body: object) -> None:
-            data = json.dumps(body).encode()
+            page = isinstance(body, str)
+            data = body.encode() if isinstance(body, str) else json.dumps(body).encode()
             self.send_response(status)
-            self.send_header("Content-Type", "application/json; charset=utf-8")
+            self.send_header("Content-Type", f"{'text/html' if page else 'application/json'}; charset=utf-8")
             self.send_header("Access-Control-Allow-Origin", "*")
+            self.send_header("X-Content-Type-Options", "nosniff")
+            if page:
+                self.send_header("Content-Security-Policy", PREVIEW_POLICY)
             self.send_header("Content-Length", str(len(data)))
             self.end_headers()
             self.wfile.write(data)
@@ -310,9 +364,9 @@ def handler(index: Index) -> type[BaseHTTPRequestHandler]:
             except UnicodeDecodeError:
                 self.send(400, {"error": "form fields must be UTF-8"})
                 return
-            # Host comes from the client, but only names this service back to it in the manifest.
+            # Host comes from the client, so it names this service back only to that client.
             host = self.headers.get("Host") or "{}:{}".format(*self.connection.getsockname()[:2])
-            self.send(*respond(index, path, params, f"http://{host}", post=post))
+            self.send(*respond(index, path, params, self.public_url or f"http://{host}", post=post))
 
         def do_GET(self) -> None:
             url = urlsplit(self.path)
@@ -332,7 +386,24 @@ def handler(index: Index) -> type[BaseHTTPRequestHandler]:
             self.send_header("Access-Control-Allow-Headers", "Content-Type")
             self.end_headers()
 
+    Handler.public_url = public_url
     return Handler
+
+
+class Server(ThreadingHTTPServer):
+    """The threaded server, with a listen backlog that holds a burst of parallel requests."""
+
+    # The stdlib default of 5 resets connections when a client opens a few dozen at once.
+    request_queue_size = 64
+
+
+def public_url(text: str) -> str:
+    """`text` without a trailing slash, if it is an http or https URL with a host and no path, query or fragment."""
+    url = urlsplit(text)
+    if url.scheme not in PUBLIC_SCHEMES or not url.hostname or url.path not in {"", "/"} or url.query or url.fragment:
+        msg = "must be an http or https URL with no path, query or fragment"
+        raise argparse.ArgumentTypeError(msg)
+    return text.rstrip("/")
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -347,6 +418,11 @@ def main(argv: list[str] | None = None) -> int:
     serve.add_argument("--no-tags", action="store_true", help="match concept labels only")
     serve.add_argument("--host", default="127.0.0.1")
     serve.add_argument("--port", type=int, default=PORT)
+    serve.add_argument(
+        "--public-url",
+        type=public_url,
+        help="the http or https address clients reach the service at, such as a proxy's; the manifest's URLs use it",
+    )
     args = parser.parse_args(argv)
     if not 0 <= args.port <= 65535:
         parser.error("--port must be between 0 and 65535")
@@ -362,7 +438,7 @@ def main(argv: list[str] | None = None) -> int:
         sys.stderr.write(f"error: {e}\n")
         return 3
     try:
-        with ThreadingHTTPServer((args.host, args.port), handler(index)) as server:
+        with Server((args.host, args.port), handler(index, public_url=args.public_url)) as server:
             sys.stderr.write(f"{len(index.concepts)} concepts; serving http://{args.host}:{server.server_port}/\n")
             with contextlib.suppress(KeyboardInterrupt):
                 server.serve_forever()
