@@ -85,6 +85,29 @@ either set is auto-matched outside its reference mapping when the query asks for
   none. Pick a type when your names are parts.
 - The counts measure agreement with the two reference mappings. Neither set establishes the error rate on new names.
 
+### Review the Babbitt reference
+
+The Babbitt answers become a measured reference once a person has rated them blind.
+[`tests/fixtures/reconcile/babbitt-2020-review-sheet.tsv`](../tests/fixtures/reconcile/babbitt-2020-review-sheet.tsv)
+gives each of the 70 names six concepts in a fixed random order: the service's top five for
+materials and components, the drafted answer, and random concepts to make up six. The sheet does
+not say which is which. The rater picks a letter, names a concept outside the options, or marks
+that none fits. Instructions are at the top of the sheet.
+
+```sh
+uv run python tests/babbitt_review.py score                    # a partial sheet scores its rated rows
+uv run python tests/babbitt_review.py score --write-fixture    # all rows rated: the answers replace the draft
+```
+
+`score` prints top 1, 3 and 5 for the names a concept fits, how often the drafted answer was right,
+the share of names no concept fits and the auto-matches outside the reviewed answer, each with a
+Wilson 95% interval. With `--write-fixture` the table above and the auto-match test in `just py-test`
+then run against the reviewed answers.
+
+The options come from the service, so a concept it never offers is easier to miss. That makes the
+top-k counts an upper bound; the column for a concept outside the options is the check on it. One
+rater gives no agreement figure: a second rater on the same sheet would.
+
 ## What OpenRefine can and cannot do with it
 
 - **Search for match** finds a concept by its exact IRI or by text within a label or indexed tag.
