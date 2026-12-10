@@ -28,7 +28,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from importlib.metadata import version
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
-from urllib.parse import parse_qs, urlsplit, urlunsplit
+from urllib.parse import parse_qs, urlsplit
 
 import yaml
 from rdflib import OWL, RDF, SKOS, Graph, URIRef
@@ -40,7 +40,6 @@ from r9lab_vocabulary.curate import PUBLISHED, PUBLISHED_META
 
 if TYPE_CHECKING:
     from collections.abc import Iterable, Iterator
-    from email.message import Message
 
 # What a hit on each kind of label scores, out of 100. A tag hit takes its SSSOM predicate's
 # score, less UNREVIEWED when no rater agreed with the row.
@@ -74,9 +73,11 @@ PREVIEW = "/preview"
 PREVIEW_ID = "id"
 # The iframe OpenRefine shows a preview in, in pixels.
 PREVIEW_SIZE = {"width": 400, "height": 200}
-PROXY_SCHEMES = {"http", "https"}
-# A host name or IPv4 address, or an IPv6 address in brackets, with an optional port.
-HOST = re.compile(r"(?:[A-Za-z0-9.-]+|\[[0-9A-Fa-f:.]+\])(?::\d{1,5})?")
+PUBLIC_SCHEMES = {"http", "https"}
+# Seconds a client may stay silent before its connection is closed, so it cannot hold a thread.
+TIMEOUT = 30
+# The preview may only show its own inline style: no scripts, images, frames or forms.
+PREVIEW_POLICY = "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'"
 
 
 def norm(text: str) -> str:
@@ -333,38 +334,15 @@ def respond(
     return 200, reconcile(index, batch)
 
 
-def _forwarded(value: str | None) -> str:
-    # A proxy appends to a header the client already sent, so only the last value is the proxy's own.
-    return (value or "").rpartition(",")[2].strip()
-
-
-def base_url(headers: Message, direct_host: str, *, trust_proxy: bool) -> str:
-    """The scheme and host clients reach this service at, for the URLs in the manifest.
-
-    Only behind a trusted proxy are X-Forwarded-Proto and X-Forwarded-Host read. Without that,
-    any client could make the manifest point elsewhere. Invalid values fall back to the direct ones.
-    """
-    scheme_, host = "http", headers.get("Host") or direct_host
-    if trust_proxy:
-        proto, forwarded_host = (
-            _forwarded(headers.get("X-Forwarded-Proto")).lower(),
-            _forwarded(headers.get("X-Forwarded-Host")),
-        )
-        if proto in PROXY_SCHEMES:
-            scheme_ = proto
-        if HOST.fullmatch(forwarded_host):
-            host = forwarded_host
-    return urlunsplit((scheme_, host, "", "", ""))
-
-
-def handler(index: Index, *, trust_proxy: bool = False) -> type[BaseHTTPRequestHandler]:
+def handler(index: Index, *, public_url: str | None = None) -> type[BaseHTTPRequestHandler]:
     """A request handler answering GET and form POST, with CORS on every response, as 0.2 requires."""
 
     class Handler(BaseHTTPRequestHandler):
         def log_message(self, format: str, *args: object) -> None:  # noqa: A002 - stdlib keyword argument
             """Omit request lines, including any query text from OpenRefine."""
 
-        trust_proxy: bool
+        timeout = TIMEOUT
+        public_url: str | None
 
         def send(self, status: int, body: object) -> None:
             page = isinstance(body, str)
@@ -372,6 +350,9 @@ def handler(index: Index, *, trust_proxy: bool = False) -> type[BaseHTTPRequestH
             self.send_response(status)
             self.send_header("Content-Type", f"{'text/html' if page else 'application/json'}; charset=utf-8")
             self.send_header("Access-Control-Allow-Origin", "*")
+            self.send_header("X-Content-Type-Options", "nosniff")
+            if page:
+                self.send_header("Content-Security-Policy", PREVIEW_POLICY)
             self.send_header("Content-Length", str(len(data)))
             self.end_headers()
             self.wfile.write(data)
@@ -383,10 +364,9 @@ def handler(index: Index, *, trust_proxy: bool = False) -> type[BaseHTTPRequestH
             except UnicodeDecodeError:
                 self.send(400, {"error": "form fields must be UTF-8"})
                 return
-            # Host comes from the client, but only names this service back to it in the manifest.
-            direct = "{}:{}".format(*self.connection.getsockname()[:2])
-            base = base_url(self.headers, direct, trust_proxy=self.trust_proxy)
-            self.send(*respond(index, path, params, base, post=post))
+            # Host comes from the client, so it names this service back only to that client.
+            host = self.headers.get("Host") or "{}:{}".format(*self.connection.getsockname()[:2])
+            self.send(*respond(index, path, params, self.public_url or f"http://{host}", post=post))
 
         def do_GET(self) -> None:
             url = urlsplit(self.path)
@@ -406,7 +386,7 @@ def handler(index: Index, *, trust_proxy: bool = False) -> type[BaseHTTPRequestH
             self.send_header("Access-Control-Allow-Headers", "Content-Type")
             self.end_headers()
 
-    Handler.trust_proxy = trust_proxy
+    Handler.public_url = public_url
     return Handler
 
 
@@ -415,6 +395,15 @@ class Server(ThreadingHTTPServer):
 
     # The stdlib default of 5 resets connections when a client opens a few dozen at once.
     request_queue_size = 64
+
+
+def public_url(text: str) -> str:
+    """`text` without a trailing slash, if it is an http or https URL with a host and no path, query or fragment."""
+    url = urlsplit(text)
+    if url.scheme not in PUBLIC_SCHEMES or not url.hostname or url.path not in {"", "/"} or url.query or url.fragment:
+        msg = "must be an http or https URL with no path, query or fragment"
+        raise argparse.ArgumentTypeError(msg)
+    return text.rstrip("/")
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -430,9 +419,9 @@ def main(argv: list[str] | None = None) -> int:
     serve.add_argument("--host", default="127.0.0.1")
     serve.add_argument("--port", type=int, default=PORT)
     serve.add_argument(
-        "--trust-proxy",
-        action="store_true",
-        help="take the manifest URLs from X-Forwarded-Proto and X-Forwarded-Host, set by a proxy in front",
+        "--public-url",
+        type=public_url,
+        help="the http or https address clients reach the service at, such as a proxy's; the manifest's URLs use it",
     )
     args = parser.parse_args(argv)
     if not 0 <= args.port <= 65535:
@@ -449,7 +438,7 @@ def main(argv: list[str] | None = None) -> int:
         sys.stderr.write(f"error: {e}\n")
         return 3
     try:
-        with Server((args.host, args.port), handler(index, trust_proxy=args.trust_proxy)) as server:
+        with Server((args.host, args.port), handler(index, public_url=args.public_url)) as server:
             sys.stderr.write(f"{len(index.concepts)} concepts; serving http://{args.host}:{server.server_port}/\n")
             with contextlib.suppress(KeyboardInterrupt):
                 server.serve_forever()

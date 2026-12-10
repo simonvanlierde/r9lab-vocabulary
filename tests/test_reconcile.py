@@ -1,6 +1,7 @@
 import contextlib
 import http.client
 import json
+import socket
 import threading
 import urllib.error
 import urllib.request
@@ -347,57 +348,98 @@ def test_preview_endpoint_serves_html_with_cors(url: str):
     assert status(url + "preview") == 400
 
 
+def test_preview_page_cannot_run_scripts_or_be_sniffed(url: str):
+    preview_url = url + "preview?" + urlencode({"id": COMPONENTS + "c0013"})
+    with urllib.request.urlopen(preview_url) as r:  # noqa: S310 - a local test server
+        policy = r.headers["Content-Security-Policy"]
+        assert "default-src 'none'" in policy
+        assert "script-src" not in policy
+        # OpenRefine shows the page in an iframe, so nothing may forbid framing.
+        assert "frame-ancestors" not in policy
+        assert r.headers["X-Frame-Options"] is None
+        assert r.headers["X-Content-Type-Options"] == "nosniff"
+    with urllib.request.urlopen(url) as r:  # noqa: S310
+        assert r.headers["X-Content-Type-Options"] == "nosniff"
+
+
+PUBLIC = "https://vocab.example.org"
+
+
 @pytest.fixture(scope="module")
-def proxied_url(index: reconcile.Index) -> Iterator[str]:
-    server = reconcile.Server(("127.0.0.1", 0), reconcile.handler(index, trust_proxy=True))
+def public_url(index: reconcile.Index) -> Iterator[str]:
+    server = reconcile.Server(("127.0.0.1", 0), reconcile.handler(index, public_url=PUBLIC))
     threading.Thread(target=server.serve_forever, daemon=True).start()
     yield f"http://127.0.0.1:{server.server_port}/"
     server.shutdown()
     server.server_close()
 
 
-FORWARDED = {"X-Forwarded-Proto": "https", "X-Forwarded-Host": "vocab.example.org"}
+@pytest.mark.parametrize(
+    "headers",
+    [
+        {},
+        {"Host": "evil.example"},
+        {"X-Forwarded-Proto": "http", "X-Forwarded-Host": "evil.example"},
+        {"Forwarded": "proto=http;host=evil.example"},
+    ],
+)
+def test_a_public_url_fixes_the_service_urls_whatever_the_client_sends(public_url: str, headers: dict[str, str]):
+    body, _ = fetch(public_url, headers=headers)
+    assert body["suggest"]["entity"]["service_url"] == PUBLIC
+    assert body["preview"]["url"] == PUBLIC + "/preview?id={{id}}"
 
 
-def test_forwarded_headers_are_ignored_by_default(url: str):
-    body, _ = fetch(url, headers=FORWARDED)
+def test_forwarded_headers_are_ignored_without_a_public_url(url: str):
+    body, _ = fetch(url, headers={"X-Forwarded-Proto": "https", "X-Forwarded-Host": "evil.example"})
     assert body["suggest"]["entity"]["service_url"] == url.rstrip("/")
     assert body["preview"]["url"].startswith(url)
 
 
-@pytest.mark.parametrize(
-    ("headers", "base"),
-    [
-        (FORWARDED, "https://vocab.example.org"),
-        # A proxy appends to a header the client sent, so only the last value is the proxy's own.
-        ({"X-Forwarded-Proto": "http, https", "X-Forwarded-Host": "evil.example, vocab.example.org"}, None),
-        ({"X-Forwarded-Proto": "https"}, "https://{direct}"),
-        ({"X-Forwarded-Proto": "javascript", "X-Forwarded-Host": "vocab.example.org"}, "http://vocab.example.org"),
-        ({"X-Forwarded-Proto": "https", "X-Forwarded-Host": "a/b@evil.example"}, "https://{direct}"),
-        ({"X-Forwarded-Proto": "https", "X-Forwarded-Host": "vocab example.org"}, "https://{direct}"),
-        ({"X-Forwarded-Proto": "HTTPS", "X-Forwarded-Host": "[::1]:8443"}, "https://[::1]:8443"),
-    ],
-)
-def test_a_trusted_proxy_sets_the_scheme_and_host_of_service_urls(
-    proxied_url: str, headers: dict[str, str], base: str | None
-):
-    base = (base or "https://vocab.example.org").format(direct=urlsplit(proxied_url).netloc)
-    body, _ = fetch(proxied_url, headers=headers)
-    assert body["suggest"]["entity"]["service_url"] == base
-    assert body["preview"]["url"] == base + "/preview?id={{id}}"
-
-
-def test_serve_trusts_a_proxy_only_when_asked(monkeypatch: pytest.MonkeyPatch):
+def test_serve_passes_the_public_url_on(monkeypatch: pytest.MonkeyPatch):
     handlers = []
     monkeypatch.setattr(reconcile, "load", lambda *_: reconcile.Index())
     monkeypatch.setattr(
-        reconcile,
-        "Server",
-        lambda _, handler: handlers.append(handler.trust_proxy) or contextlib.nullcontext(_Stop()),
+        reconcile, "Server", lambda _, handler: handlers.append(handler.public_url) or contextlib.nullcontext(_Stop())
     )
     reconcile.main(["serve", "--port", "0"])
-    reconcile.main(["serve", "--port", "0", "--trust-proxy"])
-    assert handlers == [False, True]
+    reconcile.main(["serve", "--port", "0", "--public-url", PUBLIC + "/"])
+    assert handlers == [None, PUBLIC]
+
+
+@pytest.mark.parametrize(
+    "bad", ["vocab.example.org", "ftp://vocab.example.org", "https://", "https://a/sub", "https://a/?q", "https://a/#f"]
+)
+def test_serve_refuses_a_public_url_it_cannot_serve(
+    bad: str, capsys: pytest.CaptureFixture, monkeypatch: pytest.MonkeyPatch
+):
+    monkeypatch.setattr(reconcile, "load", lambda *_: reconcile.Index())
+    monkeypatch.setattr(reconcile, "Server", lambda *_: contextlib.nullcontext(_Stop()))
+    with pytest.raises(SystemExit) as e:
+        reconcile.main(["serve", "--public-url", bad])
+    assert e.value.code == 2
+    assert "--public-url: must be" in capsys.readouterr().err
+
+
+def test_a_silent_client_is_dropped(index: reconcile.Index):
+    handler = reconcile.handler(index)
+    assert handler.timeout == reconcile.TIMEOUT
+    handler.timeout = 0.2
+    server = reconcile.Server(("127.0.0.1", 0), handler)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    try:
+        # A request line with no end, and a POST whose body never comes.
+        for sent in (
+            b"GET / HTTP/1.1\r\n",
+            b"POST / HTTP/1.1\r\nContent-Type: "
+            + reconcile.FORM_CONTENT_TYPE.encode()
+            + b"\r\nContent-Length: 10\r\n\r\nqueri",
+        ):
+            with socket.create_connection(("127.0.0.1", server.server_port), timeout=5) as client:
+                client.sendall(sent)
+                assert client.recv(1024) == b""  # closed by the server, not timed out here
+    finally:
+        server.shutdown()
+        server.server_close()
 
 
 # Shapes the Reconciliation Service API 0.2 (W3C Entity Reconciliation Community Group final report,

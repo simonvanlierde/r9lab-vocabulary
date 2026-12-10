@@ -159,9 +159,12 @@ print(reconcile.candidates(index, {"query": "palstic"}))
 ## Hosting
 
 The local Python service keeps its index in memory. Public hosting would require a fixed HTTPS URL
-and a choice of release. The manifest builds its suggest and preview URLs from the request's
-`Host` header with `http://`. Behind a reverse proxy that ends HTTPS, start the service with
-`--trust-proxy`, and have the proxy set `X-Forwarded-Proto` and `X-Forwarded-Host`. The service
-then uses the last value of each, which is the one the nearest proxy added. Without the flag it
-ignores both headers, because any client can send them. The proxy must serve the service at the
-root path: the manifest has no path prefix.
+and a choice of release. By default the manifest builds its suggest and preview URLs from the
+request's `Host` header with `http://`. Behind a reverse proxy that ends HTTPS, start the service
+with `--public-url https://vocab.example.org`, the address clients reach. The manifest then always
+names that address, whatever `Host`, `X-Forwarded-Host` or `Forwarded` header a client sends, so no
+client can point another user's cached service description elsewhere. The proxy must serve the
+service at the root path: the manifest has no path prefix.
+
+The service closes a connection that stays silent for 30 seconds, and refuses a POST over 1 MiB.
+The preview page sends a Content-Security-Policy that allows its own inline style and nothing else.
