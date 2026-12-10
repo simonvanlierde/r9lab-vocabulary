@@ -4,6 +4,7 @@ Apple Mouse	Mac / Mac Hardware / Apple Mouse
 Bluetooth speaker	Electronics / Bluetooth speaker
 Clothes Iron	Appliance / Clothes Iron
 Coffee Grinder	Appliance / Kitchen Appliance / Coffee Grinder
+Coffee Maker	Appliance / Kitchen Appliance / Coffee Maker
 Computer Speakers	Computer Hardware / Computer Speakers
 Docking Station	Computer Hardware / Docking Station
 Fan	Household / HVAC / Fan
@@ -13,10 +14,13 @@ Headphone	Electronics / Headphone
 Keyboard	Computer Hardware / Keyboard
 Landline Phone	Phone / Landline Phone
 Lighting	Household / Lighting
+Mac Desktop	Mac / Mac Desktop
 Mac Laptop	Mac / Mac Laptop
 Mouse	Computer Hardware / Mouse
+PC Desktop	PC / PC Desktop
 PC Laptop	PC / PC Laptop
 Phone	Phone
+Printer	Computer Hardware / Printer
 Radio	Electronics / Radio
 Razor	Household / Health And Personal Care / Razor
 Remote Control	Electronics / Home Stereo and Theater / Remote Control
@@ -26,4 +30,5 @@ Speaker	Electronics / Home Stereo and Theater / Speaker
 Tablet	Tablet
 Tea Kettle	Appliance / Kitchen Appliance / Tea Kettle
 Toaster	Appliance / Kitchen Appliance / Toaster
+Vacuum Cleaner	Appliance / Vacuum Cleaner
 Video Card	Computer Hardware / Video Card

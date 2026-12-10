@@ -32,3 +32,8 @@ p0030,,no_match,No power strip category. One branded strip sits under Electrical
 p0031,Razor,broad,The category also holds beard trimmers and hair clippers.
 p0032,Hair Dryer,broad,The category page also covers fixed salon hood dryers. The listed dryers are hand-held. Hot air brushes sit apart under Hair Blower Brush.
 p0033,,no_match,No foot care category under Health And Personal Care.
+p0034,Vacuum Cleaner,close,The category also holds steam mops and steam cleaners. Industrial vacuums sit apart under Industrial Vacuum Cleaner. Carpet washers under Carpet Cleaner suck dirt into a tank and count as this type.
+p0035,Coffee Maker,broad,The category also holds coffee roasters and a heated mug. Espresso and capsule machines sit inside it.
+p0036,PC Desktop,narrow,iFixit files Apple desktops apart under Mac Desktop.
+p0036,Mac Desktop,narrow,Holds the Apple desktops that PC Desktop leaves out.
+p0037,Printer,close,The category also holds handheld label makers under Label Printer. Apple and medical imaging printers sit apart under Apple Printer and Medical Printer.

@@ -1,8 +1,8 @@
 # iFixit device category crosswalk
 
-Status **draft pending permission to publish**, 2026-12-08.
+Status **draft pending permission to publish**, 2026-12-10.
 
-The [review table](../../mappings/ifixit-categories.csv) gives each of the 27
+The [review table](../../mappings/ifixit-categories.csv) gives each of the 31
 live leaf product types in the [product scheme](../../vocabulary/products.yaml)
 its best iFixit device category, or an explicit `no_match` with its reason.
 An app can then go from a product type to the iFixit category and its repair
@@ -24,10 +24,13 @@ and forms the page address, such as `https://www.ifixit.com/Device/Tea_Kettle`.
 
 The categories come from one request to the
 [iFixit API v2.0 categories tree](https://www.ifixit.com/api/2.0/categories)
-on 8 December 2026, which held 49,977 categories.
+on 8 December 2026, which held 49,977 categories. The rows for vacuum cleaner,
+coffee maker, desktop computer and printer come from a second request on
+10 December 2026, which held the same number, with all 28 earlier paths
+unchanged.
 iFixit content is CC BY-NC-SA 3.0, and its
 [terms of use](https://www.ifixit.com/Info/Terms_of_Use) bar replicating its
-database. So the repository keeps only the titles and paths of the 28
+database. So the repository keeps only the titles and paths of the 33
 categories the table names, in
 [`ifixit-category-paths.tsv`](../../mappings/ifixit-category-paths.tsv). It holds
 no guide text, images or other content.
@@ -43,7 +46,8 @@ On 8 December 2026 the category endpoint,
 titles. Six of them list no guides of their own, only child categories:
 Apple Keyboard, Computer Speakers, Docking Station, GPS, Residential gateway
 and Tablet. Landline Phone lists one. An app that shows a category's guides
-must look one level down for these.
+must look one level down for these. On 10 December 2026 the endpoint also
+answered for the five titles added then, and each lists guides of its own.
 
 ## Check the draft
 
@@ -66,23 +70,16 @@ uv run --locked python -m r9lab_vocabulary.ifixit --tree data/raw/ifixit-categor
 Exit status is 0 for a valid table, 1 for findings, 2 for command-line
 usage errors, and 3 for I/O errors.
 
-## Rows that wait for new product types
-
-Once [the four product types](https://github.com/simonvanlierde/r9lab-vocabulary/pull/74)
-land and iFixit grants permission, add a disposition for each. Check the
-following candidates against the product definitions before assigning relations.
-
-| Product type | Candidates to review |
-| --- | --- |
-| vacuum cleaner (p0034) | Check whether the candidate also covers carpet washers. |
-| coffee maker (p0035) | Check the overlap with Coffee Maker. |
-| desktop computer (p0036) | Check the proposed split between PC Desktop and Mac Desktop. |
-| printer (p0037) | Check Printer and Apple Printer against the product definition's exclusion of standalone label makers. |
-
 ## Before publication
 
 Use the [blind crosswalk review](../review-protocol.md#review-a-draft-crosswalk)
 with `--crosswalk ifixit` to judge positive proposals. Review the `broad` rows
 for lighting, where no category holds lamps or fittings alone, and the split
-`narrow` rows. The table stays separate from the vocabulary's production RDF
-and SSSOM exports.
+`narrow` rows. Floor Lamp and Table Lamp stay out of the luminaire row. On
+10 December 2026 they held no child category and one, against 93 categories
+under Lighting, and two floor lamps sat directly under Lighting. A type takes
+either one row of another relation or only `narrow` rows, so naming them would
+mean dropping Lighting and with it the ceiling and LED fittings.
+
+The table stays separate from the vocabulary's production RDF and SSSOM
+exports.
