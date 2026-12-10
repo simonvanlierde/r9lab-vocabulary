@@ -543,7 +543,11 @@ def test_the_page_will_not_start_with_a_weak_secret(
 
 @pytest.mark.parametrize(
     ("crosswalk", "heading", "source_id"),
-    [("ords", "ORDS v0.3", "ords-v0.3/"), ("cirpass", "CIRPASS-2", "electronics-v1/")],
+    [
+        ("ords", "ORDS v0.3", "ords-v0.3/"),
+        ("ifixit", "iFixit category", "ifixit/"),
+        ("cirpass", "CIRPASS-2", "electronics-v1/"),
+    ],
 )
 def test_crosswalk_card_records_a_separate_blind_verdict(
     tmp_path: Path, crosswalk: str, heading: str, source_id: str
@@ -551,8 +555,8 @@ def test_crosswalk_card_records_a_separate_blind_verdict(
     root = make_root(tmp_path)
     copytree(ROOT / "vocabulary", root / "vocabulary", dirs_exist_ok=True)
     copytree(ROOT / "docs" / "crosswalks", root / "docs" / "crosswalks")
-    path = "mappings/ords-v0.3-eee.csv"
-    (root / path).write_bytes((ROOT / path).read_bytes())
+    for path in ("mappings/ords-v0.3-eee.csv", "mappings/ifixit-categories.csv", "mappings/ifixit-category-paths.tsv"):
+        (root / path).write_bytes((ROOT / path).read_bytes())
     app = create_app(root, [RATER], SECRET, crosswalk=crosswalk)
     c = signed_in(app, RATER)
     html = c.get("/").text
