@@ -68,7 +68,6 @@ MIN_SIMILARITY = 0.8
 MATCH_AT = 90
 # A query longer than this, in characters, is not a name and gets no candidates.
 MAX_QUERY = 500
-LANG = "en"
 DEFAULT_LIMIT = 5
 SUGGEST_LIMIT = 10
 PORT = 8742
@@ -108,7 +107,7 @@ def build(graph: Graph, tags: Iterable[dict[str, str]] = (), curie_map: dict[str
     """The index of `graph`'s concepts that are not deprecated, and of the tag rows that map to them."""
     index = Index(version=str(graph.value(URIRef(scheme.BASE), OWL.versionInfo, any=False) or ""))
     for s in graph.subjects(RDF.type, SKOS.ConceptScheme):
-        index.types[str(s)] = pick(_names(graph, s), [LANG])
+        index.types[str(s)] = pick(_names(graph, s), [export.LANG])
     for c in graph.subjects(RDF.type, SKOS.Concept):
         if graph.value(c, OWL.deprecated):  # an xsd:boolean Literal, false when "false"
             continue
@@ -116,7 +115,7 @@ def build(graph: Graph, tags: Iterable[dict[str, str]] = (), curie_map: dict[str
         index.names[str(c)] = _names(graph, c)
         index.concepts[str(c)] = {
             "id": str(c),
-            "name": pick(index.names[str(c)], [LANG]),
+            "name": pick(index.names[str(c)], [export.LANG]),
             "description": str(graph.value(c, SKOS.definition) or ""),
             "type": [{"id": in_scheme, "name": index.types.get(in_scheme, in_scheme)}],
         }
@@ -139,7 +138,7 @@ def pick(names: dict[str, str], langs: list[str]) -> str:
 
     A tag such as "de-CH" falls back to its base language, "de", before the next tag.
     """
-    for lang in [*langs, LANG]:
+    for lang in [*langs, export.LANG]:
         for tag in (lang, lang.partition("-")[0]):
             if tag in names:
                 return names[tag]
