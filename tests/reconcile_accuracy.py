@@ -1,6 +1,8 @@
 """Compare reconciliation candidates with the tag mappings and a model-drafted external reference.
 
-`uv run python tests/reconcile_accuracy.py` prints the table in docs/reconcile.md. Two sets:
+`uv run python tests/reconcile_accuracy.py` prints the table in docs/reconcile.md. With
+`--aliases GRAPH` every row indexes that graph's labels too, as `serve --aliases` does, and a
+`--no-aliases` row repeats the main Babbitt row without them. Two sets:
 
 - Leave one out: each tag in the tag mapping file, queried after its own tag rows and any
   hidden label spelt the same are taken out of the index. The concepts' preferred labels stay,
@@ -15,6 +17,7 @@ match on a name the reference maps to no concept.
 
 from __future__ import annotations
 
+import argparse
 import dataclasses
 import sys
 from pathlib import Path
@@ -26,6 +29,7 @@ from r9lab_vocabulary.checks import read_sssom
 ROOT = Path(__file__).resolve().parent.parent
 TAGS = ROOT / "mappings" / "r9lab-tags.sssom.tsv"
 BABBITT = ROOT / "tests" / "fixtures" / "reconcile" / "babbitt-2020-names.tsv"
+ALIASES = ROOT / "tests" / "fixtures" / "reconcile" / "aliases.ttl"
 # Both references map names to materials and components only, so the main rows ask for those two types.
 TYPES = [scheme.BASE + "materials/", scheme.BASE + "components/"]
 
@@ -100,9 +104,12 @@ def row(label: str, outcomes: list[Outcome]) -> str:
     )
 
 
-def main() -> int:
-    index = reconcile.load(None, TAGS)
-    labels_only = reconcile.load(None, None)
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("--aliases", type=Path, help=f"a graph of extra labels, such as {ALIASES.relative_to(ROOT)}")
+    args = parser.parse_args(argv)
+    index = reconcile.load(None, TAGS, args.aliases)
+    labels_only = reconcile.load(None, None, args.aliases)
     head = ["Set", "Names with a reference concept", "Top 1", "Top 5", "Auto-match agrees", "Auto-match differs"]
     head += ["Names with none", "Auto-matched"]
     sys.stdout.write(f"| {' | '.join(head)} |\n|{' --- |' * len(head)}\n")
@@ -113,6 +120,8 @@ def main() -> int:
         "Babbitt et al. (2020), no type": babbitt(index),
         "Babbitt et al. (2020), `--no-tags`": babbitt(labels_only, TYPES),
     }
+    if args.aliases:
+        sets["Babbitt et al. (2020), `--no-aliases`"] = babbitt(reconcile.load(None, TAGS), TYPES)
     for label, outcomes in sets.items():
         sys.stdout.write(row(label, outcomes) + "\n")
     for label, outcomes in sets.items():

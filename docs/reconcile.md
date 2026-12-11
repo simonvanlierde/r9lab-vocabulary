@@ -22,19 +22,31 @@ The service checks that both files name the same release, as the [PyST prototype
 uv run python -m r9lab_vocabulary.reconcile serve --graph r9lab-vocabulary.ttl --tags r9lab-tags.sssom.tsv
 ```
 
-`--no-tags` matches concept labels only, and `--host` and `--port` move it. The service reads
-both files once at start and keeps nothing between requests. Ctrl-C stops it.
+`--no-tags` matches concept labels only, and `--host` and `--port` move it. `--aliases GRAPH`
+adds the `skos:prefLabel`, `skos:altLabel` and `skos:hiddenLabel` triples of another graph, such as
+labels in other languages kept outside the vocabulary;
+[`tests/fixtures/reconcile/aliases.ttl`](../tests/fixtures/reconcile/aliases.ttl) is a small example.
+The service reads every file once at start and keeps nothing between requests. Ctrl-C stops it.
+
+## Languages
+
+Labels in every language are matched, so with the example aliases "Kunststoff" finds the
+polymer concept and "Li-ion" the lithium-ion battery. A candidate's `name` is its preferred
+label in the language the request asks for: the `lang` parameter (`?lang=de`, or a `lang`
+form field beside `queries`), else the `Accept-Language` header, else English. A tag such as
+`de-CH` falls back to `de`. A hidden label finds a concept but never names it.
 
 ## How a name is scored
 
 A name is folded to lower case, with each run of spaces and punctuation read as one space, so
-"PC/ABS" finds the tag "pc+abs". It is then compared with each concept's preferred label, its hidden labels (misspellings that
-records use) and tags with one of the three scored predicates below. The service skips
+"PC/ABS" finds the tag "pc+abs". It is then compared with each concept's preferred and alternative labels in every language, its
+hidden labels (misspellings that records use) and tags with one of the three scored predicates below. The service skips
 `skos:narrowMatch`, `skos:relatedMatch` and rows with no mapped concept.
 
 | Hit | Score |
 | --- | --- |
 | The concept's IRI, or its preferred label | 100 |
+| An alternative label (`skos:altLabel`), a reviewed synonym | 95 |
 | A tag mapped with `skos:exactMatch` | 95 |
 | A hidden label | 90 |
 | A tag mapped with `skos:closeMatch` | 80 |
@@ -44,11 +56,13 @@ records use) and tags with one of the three scored predicates below. The service
 
 A near spelling has a similarity of at least 0.8 (Python's `difflib`). Its score is the label's
 score times 0.6 times that similarity. Each candidate's `features` say how it was found.
+A query longer than 500 characters is not a name and gets no candidates, which keeps the slowest
+query to milliseconds.
 
 A candidate has `match: true` only when it scores 90 or more and no other candidate ties it.
 OpenRefine accepts those on its own when "Auto-match candidates with high confidence" is ticked.
-Only four kinds of hit reach 90: the IRI, the preferred label, a hidden label, and an exact tag a
-rater agreed with. A near spelling, a close or broad tag, or a tag no rater has seen is never
+Only five kinds of hit reach 90: the IRI, the preferred label, an alternative label, a hidden
+label, and an exact tag a rater agreed with. A near spelling, a close or broad tag, or a tag no rater has seen is never
 accepted for you.
 So "palstic", a reviewed exact tag, is accepted, but "steel" is not: its tag is a broad match,
 and the service offers the generic "ferrous metal" first with the steel grades below it. A
@@ -83,6 +97,10 @@ either set is auto-matched outside its reference mapping when the query asks for
   type, the exact labels of product types win: "graphics card", "remote control" and "speaker"
   are auto-matched to the product types of those names, where the answers give a component or
   none. Pick a type when your names are parts.
+- `--aliases GRAPH` adds that graph's labels to every row and a `--no-aliases` row without them.
+  With the example aliases, which include "Li-ion battery", one more Babbitt name is
+  auto-matched, in agreement with its reference. The example labels are test data, not reviewed,
+  and that name was in view when they were written.
 - The counts measure agreement with the two reference mappings. Neither set establishes the error rate on new names.
 
 ## What OpenRefine can and cannot do with it
