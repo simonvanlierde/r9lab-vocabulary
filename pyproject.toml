@@ -9,6 +9,7 @@ license         = "Apache-2.0"
 license-files   = ["LICENSE"]
 # Parquet outputs. Add the `xlsx` extra to read Excel sources.
 dependencies    = [
+  "jsonschema>=4.26.0",
   "pyyaml>=6.0.3",
   "rdflib>=7.6.0",
   "sourceledger[parquet]>=0.5.0",

@@ -190,6 +190,8 @@ def test_labels_list_every_live_concept_once_in_id_order(schemes: Schemes, tmp_p
         "definition": schemes["materials"].concepts["m0003"]["definition"],
         "pilot": ["ferrous"],
         "pilot_any": ["ferrous"],
+        "labels": {},
+        "aliases": {},
     }
     assert concepts["s01"]["pilot"] == ["ferrous"]
     assert concepts["c0006"]["pilot"] == ["electronics"]
@@ -220,6 +222,8 @@ def test_labels_leave_out_a_deprecated_concept(tmp_path: Path):
             "example": ["e"],
             "pilot": [],
             "pilot_any": [],
+            "labels": {},
+            "aliases": {},
         }
     ]
     assert "t01" not in md_path.read_text(encoding="utf-8")
@@ -339,8 +343,8 @@ def test_labels_md_has_a_column_for_the_pilot_keys(tmp_path: Path):
     schemes = pilot_fixture({"m01": {"label": "a", "definition": "An a."}}, {"exact": ["m:m01"]})
     _, md_path = export.write_labels(schemes, "test", tmp_path)
     lines = md_path.read_text(encoding="utf-8").splitlines()
-    assert "| id | label | path | definition | pilot |" in lines
-    assert "| m01 | a | a | An a. | x |" in lines
+    assert "| id | label | path | definition | pilot | aliases |" in lines
+    assert "| m01 | a | a | An a. | x |  |" in lines
 
 
 # Builds the real vocabulary in a fresh interpreter, so each run gets its own hash seed.
