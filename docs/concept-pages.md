@@ -40,7 +40,8 @@ just rdf && just site && scripts/site-check.sh
 The script needs Docker. It runs axe at 390 and 1280 px in light and dark mode, and checks that no
 page scrolls sideways, the skip link works, the language switch works, and no page asks for
 anything outside the site. It also builds a small site from the golden test graph, to cover a
-deprecated concept and a second language. Screenshots go to `dist/site-check/shots/`.
+deprecated concept and a second language. Screenshots go to `dist/site-check/shots/`. CI runs it
+in `.github/workflows/site.yml` when the pages or the check change.
 
 ## Resolve the IRIs to the pages
 
@@ -49,11 +50,13 @@ the one below in `ids/r9lab/.htaccess` of [perma-id/w3id.org](https://github.com
 sends a browser to the concept's page with a 303 redirect. An RDF client gets the whole graph,
 until the per-scheme and per-concept files of [ADR 0010](decisions/0010-resolve-vocabulary-iris.md)
 exist. The host below assumes GitHub Pages for this repository; change it to wherever the site lives.
-Before you change w3id, test the cases ADR 0010 lists.
+Before you change w3id, test the cases ADR 0010 lists. There is no RDF/XML file, so a client that asks
+for `application/rdf+xml` gets the HTML page.
 
 ```apache
 RewriteEngine on
-Header append Vary Accept
+# `always`: without it Apache adds the header to 2xx responses only, never to the 303.
+Header always merge Vary Accept
 
 # RDF: the whole graph.
 RewriteCond %{HTTP_ACCEPT} text/turtle
