@@ -31,7 +31,7 @@ body {
   background-color: var(--bg);
   color: var(--ink);
   font: 1rem/1.5 var(--sans);
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 ::selection {
   background: var(--ink);
@@ -55,6 +55,7 @@ main:focus {
 code {
   font-family: var(--mono);
   font-size: 0.9em;
+  overflow-wrap: anywhere; /* IRIs have no spaces to break at */
 }
 h1 {
   font-size: var(--t-5);

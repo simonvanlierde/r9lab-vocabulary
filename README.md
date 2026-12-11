@@ -88,6 +88,7 @@ just update      # fetch the pinned CPC 2.1, PMDco and BAFU files, then write di
 just names       # print every name each pattern matches (--summary for counts)
 just wikidata    # print every Wikidata link beside the item's current label
 just diff v0.1.0 # what changed since a release, as Markdown for its notes
+just site        # write the concept pages to dist/site/ (after just rdf)
 ```
 
 `just diff <tag>` reads `vocabulary/` at the tag and lists the concepts added, deprecated and
@@ -120,6 +121,10 @@ tag is gone: deprecate a concept with `replaced_by`, never delete it.
   accepted `alt` aliases from the CC0 layers by language. A model prompt can quote them. `labels.json` also carries
   each scope note and example; the editorial note stays out. Evaluation answers are not kept
   in this repository.
+
+`just site` writes an HTML page per scheme and per concept, at the concept IRI's path, from the
+graph `just rdf` wrote. [Concept pages](docs/concept-pages.md) says what is on them, how to check
+them in a browser, and the w3id rule that would send a concept IRI to its page.
 
 The shapes require an English `prefLabel` and an `inScheme` on every concept, IRIs as mapping
 targets, a replacement in use for a deprecated concept, and the release metadata above on every

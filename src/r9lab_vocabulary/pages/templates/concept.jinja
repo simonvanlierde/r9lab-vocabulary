@@ -65,7 +65,7 @@
   {% for r in c.matches %}
     <tr>
       <td>{{ r.scheme }}</td>
-      <td>{% if r.iri and r.iri in by_iri %}<a href="{{ root }}{{ by_iri[r.iri].href }}">{{ r.code }}</a>{% elif r.iri %}<a href="{{ r.iri }}">{{ r.code }}</a>{% elif r.scheme.startswith("ORDS") %}<a href="{{ ords_codelist }}">{{ r.code }}</a>{% else %}<code>{{ r.code }}</code>{% endif %}</td>
+      <td>{% if r.iri and r.iri in by_iri %}{{ m.link(by_iri[r.iri]) }} <code class="id">{{ r.code }}</code>{% elif r.iri %}<a href="{{ r.iri }}">{{ r.code }}</a>{% elif r.scheme.startswith("ORDS") %}<a href="{{ ords_codelist }}">{{ r.code }}</a>{% else %}<code>{{ r.code }}</code>{% endif %}</td>
       <td>{{ r.match }}</td>
     </tr>
   {% endfor %}

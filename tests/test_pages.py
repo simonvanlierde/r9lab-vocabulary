@@ -57,7 +57,7 @@ def test_each_concept_page_sits_at_its_iri_path(site: Path):
 def test_a_concept_page_links_up_down_and_across_schemes(site: Path):
     t02 = read(site, "tools/t02.html")
     assert '<a href="../tools/t01.html">' in t02  # broader
-    assert '<a href="../parts/p01.html">parts/p01</a>' in t02  # close match into another scheme
+    assert re.search(r'<a href="../parts/p01.html">.*screw.*</a> <code class="id">parts/p01</code>', t02)  # close match
     assert "Hand tool that turns screws." in t02
     assert '<a href="../tools/t02.html">' in read(site, "tools/t01.html")  # narrower
 
