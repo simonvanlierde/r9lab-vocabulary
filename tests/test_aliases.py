@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import shutil
+from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 import pytest
@@ -12,11 +13,10 @@ import yaml
 from conftest import ROOT, Schemes, one
 from rdflib import DCTERMS, SKOS, Literal, URIRef
 
-from r9lab_vocabulary import aliases, export, pipeline
+from r9lab_vocabulary import aliases, export, pipeline, reconcile
 
 if TYPE_CHECKING:
     from collections.abc import Callable
-    from pathlib import Path
 
 ORCID = "orcid:0000-0002-1825-0097"
 LICENSE = {"curated": "CC0-1.0", "wikidata": "CC0-1.0", "kaikki": "CC-BY-SA-4.0"}
@@ -123,11 +123,24 @@ def _pref_in_the_scheme_language(root: Path) -> None:
     side_file(root, "curated", "en", [row("t:t01", "battery", kind="pref")])
 
 
+def _yml_suffix(root: Path) -> None:
+    side_file(root, "curated", "en", [row("t:t01", "accu")])
+    (root / "curated" / "en.yaml").rename(root / "curated" / "en.yml")
+
+
+def _nested_file(root: Path) -> None:
+    side_file(root, "curated", "en", [row("t:t01", "accu")])
+    (root / "curated" / "nl").mkdir()
+    (root / "curated" / "en.yaml").rename(root / "curated" / "nl" / "en.yaml")
+
+
 @pytest.mark.parametrize(
     ("make", "message"),
     [
         (_kaikki_pref, "aliases/0/kind: 'pref' should not be valid"),
         (_pref_in_the_scheme_language, "aliases/0: pref in en, which the scheme YAML labels"),
+        (_yml_suffix, "en.yml: not a <layer>/<lang>.yaml side file"),
+        (_nested_file, "nl/en.yaml: not a <layer>/<lang>.yaml side file"),
         (_kaikki_word_in_a_cc0_layer, "layer 'kaikki' is not its folder's"),
         (_lang_not_the_file_name, "lang 'fr' is not the file's"),
         (_unknown_concept, "no concept t:t99"),
@@ -265,3 +278,15 @@ def test_a_deprecated_concept_may_keep_its_replacements_label():
 def test_load_reads_nothing_from_a_missing_folder(tmp_path: Path, schemes: Schemes):
     assert aliases.load(tmp_path / "aliases", schemes) == ([], [])
     assert json.loads(aliases.SCHEMA.read_text(encoding="utf-8"))["title"] == "Alias side file"
+
+
+def test_reconcile_finds_an_accepted_alias_of_the_vocabulary_it_builds(stub_sources: Callable[..., None]):
+    stub_sources(concepts=CONCEPTS)
+    rows = [
+        row("t:t01", "accu", kind="hidden", lang="nl"),
+        row("t:t02", "lader", kind="hidden", lang="nl", status="proposed"),
+    ]
+    side_file(Path("vocabulary", "aliases"), "wikidata", "nl", rows)
+    index = reconcile.load(None, None)
+    assert [c["id"] for c in reconcile.candidates(index, {"query": "accu"})] == [export.BASE + "t/t01"]
+    assert reconcile.candidates(index, {"query": "lader"}) == []

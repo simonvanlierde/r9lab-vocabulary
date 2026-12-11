@@ -110,7 +110,7 @@ row resolves to the line that accepted it, with the candidate's source and licen
 * The build fails on an alias equal to the same concept's preferred label in that language, on
   one label that is both `alt` and `hidden` on one concept (SKOS keeps the two disjoint), and on
   one normalised alias on two concepts of one scheme. An alias is normalised as the reconciliation
-  service matches names (`r9lab_vocabulary.reconcile.norm`): Unicode NFKC, case-folded, each run
+  service matches names (`r9lab_vocabulary.norm`): Unicode NFKC, case-folded, each run
   of spaces and punctuation one space.
 
 ### Consequences

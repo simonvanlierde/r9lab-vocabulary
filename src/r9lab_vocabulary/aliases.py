@@ -17,7 +17,7 @@ from jsonschema import Draft202012Validator
 from rdflib import OWL, RDF, SKOS, XSD, Literal
 
 from r9lab_vocabulary.export import KINDS, LANG
-from r9lab_vocabulary.reconcile import norm
+from r9lab_vocabulary.norm import norm
 from r9lab_vocabulary.scheme import BASE
 
 if TYPE_CHECKING:
@@ -28,6 +28,8 @@ if TYPE_CHECKING:
 
 SCHEMA = Path(__file__).resolve().parents[2] / "schemas" / "alias-file.schema.json"
 TRUE = Literal("true", datatype=XSD.boolean)
+# What `load` allows under its folder besides side files: decision logs, and Markdown at the top.
+OTHER_FILES = ("*.md", "*/decisions/*.jsonl")
 
 
 def load(directory: Path, schemes: dict[str, Scheme]) -> tuple[list[dict[str, Any]], list[str]]:
@@ -36,13 +38,23 @@ def load(directory: Path, schemes: dict[str, Scheme]) -> tuple[list[dict[str, An
     An error is a file the schema rejects, a `layer` or row `lang` that differs from the file's
     path, a concept the vocabulary does not have, or a `pref` row in the language the scheme YAML
     labels, which holds that prefLabel. No `directory` means no rows.
+
+    Any file under `directory` that is neither a side file nor in `OTHER_FILES` is an error too, so a
+    `.yml` or nested side file is not skipped unread.
     """
     validator = Draft202012Validator(
         json.loads(SCHEMA.read_text(encoding="utf-8")), format_checker=Draft202012Validator.FORMAT_CHECKER
     )
     rows: list[dict[str, Any]] = []
-    errors: list[str] = []
-    for path in sorted(directory.glob("*/*.yaml")):
+    side = sorted(directory.glob("*/*.yaml"))
+    errors = [
+        f"{path}: not a <layer>/<lang>.yaml side file"
+        for path in sorted(directory.rglob("*"))
+        if path.is_file()
+        and path not in side
+        and not any(path.relative_to(directory).full_match(p) for p in OTHER_FILES)
+    ]
+    for path in side:
         where = path
         # Through JSON, so YAML dates become the ISO strings the schema expects.
         data = json.loads(json.dumps(yaml.safe_load(path.read_text(encoding="utf-8")), default=str))
@@ -67,7 +79,7 @@ def check_labels(g: Graph) -> list[str]:
     """Every SKOS label rule `g` breaks, as `scheme/id: message` (qSKOS and Skosify label checks).
 
     At most one `skos:prefLabel` per language on any node, side-file `pref` rows included. On a
-    concept, no alt or hidden label that normalises (`reconcile.norm`) to its prefLabel in the same
+    concept, no alt or hidden label that normalises (`norm.norm`) to its prefLabel in the same
     language, and no label both alt and hidden. Within one scheme, no normalised label in one
     language on two live concepts: a name would then find both.
     """
