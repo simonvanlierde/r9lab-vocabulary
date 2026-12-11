@@ -89,3 +89,45 @@ Each mode stores verdicts in its own ignored TSV under `mappings/`
 (`.ords-reviews.tsv` or `.cirpass-reviews.tsv`). Keep that file with the draft
 you review. The crosswalk mode does not write to the tag review log. Use the
 verdicts when curating the drafts before publication.
+
+## Score mappings by relation
+
+`just score-mappings` scores the mappings as drafted against the ones raters accepted in the tag
+review log. `just score-mappings PREDICTED.tsv REFERENCE.tsv` scores any two SSSOM files. The
+module docstring in `src/r9lab_vocabulary/score.py` holds the definitions.
+
+The output has two tables. The first counts, per relation class, the mappings in each set and
+those that agree on subject, object and class: exact (`exactMatch`), broader (`broadMatch`),
+narrower (`narrowMatch`) and overlap (`closeMatch` and `relatedMatch`). The second gives two
+precision, recall and F1 scores:
+
+- **strict**: a predicted mapping counts only with the reference's object and relation class.
+- **containment-aware**: a predicted mapping with the reference's object earns 1 for the right
+  class, 1/2 for a class one containment step away (exact where the reference says broader or
+  narrower, or overlap against any other class) and 0 for the opposite containment (broader
+  where the reference says narrower).
+
+A worked example, the one the tests check. The reference maps tag a exactly to x, b broader to
+y, c narrower to z, d close to w and e exactly to v. A draft predicts a exact x, b exact y, c
+broader z and d related w, and leaves e out. Strict: a and d agree, so precision 2/4, recall 2/5,
+F1 0.444. Containment-aware: credit 1 + 1/2 + 0 + 1 = 2.5, so precision 2.5/4, recall 2.5/5, F1
+0.556.
+
+What the numbers mean and what they cannot show:
+
+- The containment-aware score follows the idea of the isAmong evaluation in the OAEI 2025 Beyond
+  Equivalence track, which rewards containment and partial overlap. It is not that evaluation.
+  isAmong measures overlap between the classes each mapping covers in both hierarchies, with no
+  fixed weights. The tags have no hierarchy, so the weights here are a fixed convention, and
+  scores from the two are not comparable.
+- A mapping to another concept earns nothing, even to the parent of the reference concept.
+- The review-log reference holds only proposals raters accepted, so it measures how often the
+  draft survived review, not recall over every tag a rater could have mapped. Raters judged
+  proposals, so the reference leans toward what was drafted.
+- The draft is the first mapping the log reviews for each tag. A tag with two accepted concepts
+  keeps one drafted mapping, so its second concept counts against recall.
+- The counts are small (a few dozen mappings); a difference of one mapping
+  moves a score by several points. Report the counts with the scores.
+- The crosswalks to CPC, UNU-KEY, PMDco, ORDS, BAFU and Wikidata have no human reference yet,
+  so they are not scored. Comparing a crosswalk with its own earlier draft measures how much it
+  changed, not whether it is right.

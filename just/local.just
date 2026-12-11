@@ -86,3 +86,7 @@ pyst-round-trip port="8741":
 # Rehearse staging, activation and rollback with two disposable local PyST stacks.
 pyst-replay:
     uv run --locked python tests/pyst/replay_staging.py
+
+# Score drafted tag mappings against the reviewed ones by relation, strict and containment-aware (docs/review-protocol.md). `just score-mappings PREDICTED.tsv REFERENCE.tsv` scores two SSSOM files.
+score-mappings *args:
+    uv run python -m r9lab_vocabulary.score {{ args }}
