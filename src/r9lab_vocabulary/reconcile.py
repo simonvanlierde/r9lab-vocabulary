@@ -17,9 +17,7 @@ import argparse
 import contextlib
 import csv
 import json
-import re
 import sys
-import unicodedata
 from dataclasses import dataclass, field
 from difflib import SequenceMatcher
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -32,9 +30,10 @@ import yaml
 from rdflib import OWL, RDF, SKOS, Graph, URIRef
 from rdflib.exceptions import Error as RDFError
 
-from r9lab_vocabulary import export, scheme
+from r9lab_vocabulary import aliases, export, scheme
 from r9lab_vocabulary.checks import read_sssom
 from r9lab_vocabulary.curate import PUBLISHED, PUBLISHED_META
+from r9lab_vocabulary.norm import norm
 
 if TYPE_CHECKING:
     from collections.abc import Iterable, Iterator
@@ -67,11 +66,6 @@ FORM_CONTENT_TYPE = "application/x-www-form-urlencoded"
 QUERIES = "queries"
 SUGGEST = "/suggest/entity"
 PREFIX = "prefix"
-
-
-def norm(text: str) -> str:
-    """`text` in Unicode NFKC, folded to lower case, with each run of spaces and punctuation as one space."""
-    return re.sub(r"[\W_]+", " ", unicodedata.normalize("NFKC", text).casefold()).strip()
 
 
 @dataclass
@@ -125,9 +119,16 @@ def _add_tags(index: Index, tags: Iterable[dict[str, str]], prefixes: dict[str, 
 
 
 def load(graph_path: Path | None, tags_path: Path | None) -> Index:
-    """The index of a release's graph file (Turtle or JSON-LD), or of the graph `vocabulary/` builds, and tag file."""
+    """The index of a release's graph file (Turtle or JSON-LD), or of the graph `vocabulary/` builds, and tag file.
+
+    The graph `vocabulary/` builds holds the accepted aliases of its CC0 side files, as `just rdf` builds them.
+    """
     if graph_path is None:
-        graph = export.to_graph(scheme.load(Path("vocabulary")), export.About(version("r9lab-vocabulary")))
+        schemes = scheme.load(Path("vocabulary"))
+        rows, errors = aliases.load(Path("vocabulary", "aliases"), schemes)
+        if errors:
+            raise ValueError("\n".join(errors))
+        graph = export.to_graph(schemes, export.About(version("r9lab-vocabulary")), rows)
     else:
         graph = Graph().parse(graph_path)
     index = build(graph)
