@@ -409,7 +409,13 @@ this project's own commands:
 
 def _sourceledger[T](run: Callable[..., T], args: list[str] | None = None) -> T:
     """`run`, sourceledger's `main` or `entry`, with this project's reader, name and user agent."""
-    return run(args, parse=_parse_for_build, prog="r9lab-vocabulary", user_agent=USER_AGENT)
+    return run(
+        args,
+        parse=_parse_for_build,
+        prog="r9lab-vocabulary",
+        user_agent=USER_AGENT,
+        build_revision=build_revision(),
+    )
 
 
 def _stages(args: list[str]) -> int:
@@ -420,6 +426,23 @@ def _stages(args: list[str]) -> int:
         sys.stdout.write(EPILOG)
         return 0
     return _sourceledger(sourceledger.main, args)
+
+
+def build_revision() -> str | None:
+    """This checkout's `git describe`, which `build` records on each resource in datapackage.json.
+
+    None outside a git checkout or without git, and the resources then carry no revision.
+    """
+    try:
+        described = subprocess.run(
+            ["git", "describe", "--tags", "--always", "--dirty"],  # noqa: S607 # git from PATH
+            capture_output=True,
+            check=True,
+            text=True,
+        ).stdout.strip()
+    except OSError, subprocess.CalledProcessError:
+        return None
+    return described or None
 
 
 def main(argv: list[str] | None = None) -> int:
