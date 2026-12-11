@@ -1,0 +1,50 @@
+name: site
+
+# The concept pages in a browser: axe at 390 and 1280 px, light and dark, plus the keyboard
+# and language-switch checks of scripts/site-check.sh. Only when the pages or the check change,
+# since the Playwright image takes a minute or two to pull. Not in the template.
+on:
+  push:
+    branches: [main]
+    paths: &paths
+      - "src/r9lab_vocabulary/pages/**"
+      - "scripts/site-check.*"
+      - ".github/workflows/site.yml"
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+    paths: *paths
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  UV_MALWARE_CHECK: "1"
+  UV_PREVIEW_FEATURES: malware-check
+
+jobs:
+  check:
+    name: "site: axe and browser checks"
+    if: github.event_name != 'pull_request' || !github.event.pull_request.draft
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        with:
+          enable-cache: true
+          save-cache: false
+          version: "0.13.6"
+      - run: uv sync --locked
+      # The real site needs the built sources, as in python.yml.
+      - run: uv run r9lab-vocabulary fetch
+      - run: uv run r9lab-vocabulary build
+      - run: uv run r9lab-vocabulary rdf
+      - run: uv run r9lab-vocabulary site
+      - run: scripts/site-check.sh dist/site "$RUNNER_TEMP/site-check"

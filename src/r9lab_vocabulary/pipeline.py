@@ -40,7 +40,7 @@ import sourceledger
 import yaml
 from sourceledger import Source
 
-from r9lab_vocabulary import _bafu_cache, checks, export, scheme
+from r9lab_vocabulary import _bafu_cache, aliases, checks, export, ords, scheme
 from r9lab_vocabulary._bafu_cache import NAME_COLUMNS
 
 if TYPE_CHECKING:
@@ -48,6 +48,7 @@ if TYPE_CHECKING:
 
 ROOT = Path(__file__).resolve().parents[2]  # the checkout this module runs from, for its commit date
 VOCABULARY = Path("vocabulary")
+ALIASES = VOCABULARY / "aliases"  # side files, docs/decisions/0011-alias-layers.md
 CITATION = Path("CITATION.cff")
 SHAPES = Path("shapes/r9lab.shacl.ttl")  # published beside the graph, so users can check their copy
 TAG_MAPPINGS = Path("mappings/r9lab-tags.sssom.tsv")
@@ -259,7 +260,8 @@ def rdf(out: Path) -> int:
     except FileNotFoundError as e:
         sys.stderr.write(f"error: {e}\n")
         return 3
-    errors = checks.validate(schemes, lists) + checks.check_codes(schemes, known)
+    rows, errors = aliases.load(ALIASES, schemes)
+    errors += checks.validate(schemes, lists) + checks.check_codes(schemes, known)
     errors += checks.check_tag_mappings(schemes, TAG_MAPPINGS)
     if errors:  # a broken pattern would not compile below
         sys.stderr.writelines(f"error: {e}\n" for e in errors)
@@ -270,6 +272,11 @@ def rdf(out: Path) -> int:
         for slug, cid, family, ver, pattern, hits in matches
         if not hits
     ]
+    # Over the share-alike labels too, since a user may load both files into one graph.
+    check = export.About("check")
+    errors += aliases.check_labels(
+        export.to_graph(schemes, check, rows) + export.share_alike_graph(schemes, check, rows)
+    )
     if errors:
         sys.stderr.writelines(f"error: {e}\n" for e in errors)
         return 1
@@ -284,10 +291,10 @@ def rdf(out: Path) -> int:
         return 1
     about = export.About(version("r9lab-vocabulary"), list(authors), repo, modified, authors)
     paths = [
-        *export.write(schemes, about, out, matches),
+        *export.write(schemes, about, out, matches, rows),
         Path(shutil.copy(SHAPES, out)),
         export.write_sssom(schemes, about, out),
-        *export.write_labels(schemes, about.version, out),
+        *export.write_labels(schemes, about.version, out, rows),
     ]
     sys.stdout.writelines(f"{path}\n" for path in paths)
     return 0
@@ -394,7 +401,27 @@ def diff(ref: str) -> int:
     return 0 if ok else 1
 
 
-OWN = ("rdf", "wikidata", "names", "diff")  # the subcommands this module runs; sourceledger runs the rest
+def site(dist: Path, out: Path) -> int:
+    """Write the concept pages into `out` from what `rdf` wrote to `dist`: index, scheme and concept pages."""
+    graph = dist / "r9lab-vocabulary.ttl"
+    if not graph.exists():
+        sys.stderr.write(f"error: {graph} missing; run `just rdf` first\n")
+        return 3
+    try:
+        from r9lab_vocabulary import pages  # noqa: PLC0415 - jinja2 is in the `site` extra only
+    except ImportError as e:
+        sys.stderr.write(f"error: {e}; install the `site` extra (`uv run --extra site r9lab-vocabulary site`)\n")
+        return 3
+    try:
+        written = pages.write(rdflib.Graph().parse(graph), out, dist, ords.TABLE)
+    except FileExistsError as e:
+        sys.stderr.write(f"error: {e}\n")
+        return 3
+    sys.stdout.write(f"{out}: {len(written)} pages\n")
+    return 0
+
+
+OWN = ("rdf", "wikidata", "names", "diff", "site")  # the subcommands this module runs; sourceledger runs the rest
 HELP = ("-h", "--help")
 EPILOG = """
 this project's own commands:
@@ -402,6 +429,7 @@ this project's own commands:
   r9lab-vocabulary names     print every name each `names` pattern matches
   r9lab-vocabulary wikidata  check each Wikidata link against its item's label (live network)
   r9lab-vocabulary diff REF  print the vocabulary changes since a git tag, as Markdown
+  r9lab-vocabulary site      write the concept pages to dist/site/ (needs `just rdf` first)
 
 `just` lists every recipe, these among them.
 """
@@ -422,8 +450,8 @@ def _stages(args: list[str]) -> int:
     return _sourceledger(sourceledger.main, args)
 
 
-def main(argv: list[str] | None = None) -> int:
-    """Run one stage: `fetch|build|validate` (sourceledger), `rdf [--out DIR]`, `names`, `wikidata` or `diff REF`."""
+def main(argv: list[str] | None = None) -> int:  # noqa: PLR0911 - one return per subcommand
+    """Run one stage: `fetch|build|validate` (sourceledger), `rdf`, `names`, `wikidata`, `diff REF` or `site`."""
     args = sys.argv[1:] if argv is None else argv
     if not args or args[0] not in OWN:
         return _stages(args)
@@ -434,6 +462,12 @@ def main(argv: list[str] | None = None) -> int:
             return rdf(p.parse_args(args[1:]).out)
         if args[:1] == ["wikidata"]:
             return wikidata()
+        if args[:1] == ["site"]:
+            p = argparse.ArgumentParser(prog="r9lab-vocabulary site", description=site.__doc__)
+            p.add_argument("--dist", type=Path, default=DIST, help="where `rdf` wrote (default: dist)")
+            p.add_argument("--out", type=Path, help="output directory, emptied first (default: DIST/site)")
+            a = p.parse_args(args[1:])
+            return site(a.dist, a.out or a.dist / "site")
         if args[:1] == ["diff"]:
             p = argparse.ArgumentParser(prog="r9lab-vocabulary diff", description=diff.__doc__)
             p.add_argument("ref", help="the git tag (or other ref) to compare against, such as v0.1.0")

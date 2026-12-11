@@ -21,7 +21,7 @@ if TYPE_CHECKING:
     from collections.abc import Iterable, Iterator
     from pathlib import Path
 
-# NOTE: w3id.org/r9lab is not registered yet; the redirect is a PR to perma-id/w3id.org.
+# w3id.org/r9lab redirects to the repository for now (docs/concept-pages.md has the rule for the pages).
 BASE = "https://w3id.org/r9lab/vocabulary/"
 
 PREFIXES = {

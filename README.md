@@ -88,6 +88,7 @@ just update      # fetch the pinned CPC 2.1, PMDco and BAFU files, then write di
 just names       # print every name each pattern matches (--summary for counts)
 just wikidata    # print every Wikidata link beside the item's current label
 just diff v0.1.0 # what changed since a release, as Markdown for its notes
+just site        # write the concept pages to dist/site/ (after just rdf)
 ```
 
 `just diff <tag>` reads `vocabulary/` at the tag and lists the concepts added, deprecated and
@@ -101,6 +102,11 @@ tag is gone: deprecate a concept with `replaced_by`, never delete it.
   `just pyst-round-trip` loads it into a throwaway [PyST](https://github.com/cauldron/py-semantic-taxonomy)
   in Docker, reads every scheme and concept back and fails on a statement lost or added.
   `tests/pyst/round_trip.py` says how the graph is reshaped for PyST's API.
+  Accepted aliases from the CC0 layers of `vocabulary/aliases/` are in it as language-tagged
+  `skos:altLabel` and `skos:hiddenLabel` ([ADR 0011](docs/decisions/0011-alias-layers.md)).
+- `dist/r9lab-vocabulary-kaikki.ttl`, only when the `kaikki` layer has accepted rows: those
+  aliases under CC BY-SA 4.0, on the same concept IRIs, so loading both files gives every label.
+  It is never merged into the CC0 graph.
 - `dist/name-matches.csv`: each name pattern with its match count per version.
 - `dist/r9lab.shacl.ttl`: the vocabulary's own SHACL shapes. Check a copy of the graph with
   `pyshacl -s r9lab.shacl.ttl r9lab-vocabulary.ttl`.
@@ -111,9 +117,14 @@ tag is gone: deprecate a concept with `replaced_by`, never delete it.
   A UNU-KEY row is an SSSOM 1.0 literal mapping, with the code in `object_label` and no `object_id`.
 - `dist/labels.json` and `dist/labels.md`: per scheme, each non-deprecated concept by id with
   its IRI, label, label path from its top concept, definition, and the keys of the pilot
-  classes it falls under (`pilot`), plus the keys of every concept below it (`pilot_any`). A model prompt can quote them. `labels.json` also carries
+  classes it falls under (`pilot`), plus the keys of every concept below it (`pilot_any`), and its
+  accepted `alt` aliases from the CC0 layers by language. A model prompt can quote them. `labels.json` also carries
   each scope note and example; the editorial note stays out. Evaluation answers are not kept
   in this repository.
+
+`just site` writes an HTML page per scheme and per concept, at the concept IRI's path, from the
+graph `just rdf` wrote. [Concept pages](docs/concept-pages.md) says what is on them, how to check
+them in a browser, and the w3id rule that would send a concept IRI to its page.
 
 The shapes require an English `prefLabel` and an `inScheme` on every concept, IRIs as mapping
 targets, a replacement in use for a deprecated concept, and the release metadata above on every
@@ -298,5 +309,7 @@ hash once you have checked the revision.
 ## License
 
 The code is under [Apache-2.0](LICENSE). The vocabulary in `vocabulary/` and the files built
-from it are dedicated to the public domain under [CC0 1.0](LICENSES/CC0-1.0.txt).
+from it are dedicated to the public domain under [CC0 1.0](LICENSES/CC0-1.0.txt), except
+the words from Wiktionary in `vocabulary/aliases/kaikki/` and the `r9lab-vocabulary-kaikki.ttl`
+built from them, which keep Wiktionary's [CC BY-SA 4.0](LICENSES/CC-BY-SA-4.0.txt).
 [ATTRIBUTION.md](ATTRIBUTION.md) lists what it links to and on what terms.

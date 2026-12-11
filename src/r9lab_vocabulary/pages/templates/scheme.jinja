@@ -1,0 +1,28 @@
+{% extends "base.jinja" %}
+{% import "macros.jinja" as m with context %}
+{% block title %}{{ s.title }}{% endblock %}
+{% block description %}{{ s.description or s.title }}{% endblock %}
+{% macro branch(nodes) %}
+<ul>
+  {% for n in nodes %}
+  <li>{{ m.link(n.c) }} <code class="id">{{ n.c.id }}</code>{% if n.kids %}{{ branch(n.kids) }}{% endif %}</li>
+  {% endfor %}
+</ul>
+{% endmacro %}
+{% block nav %}
+<nav aria-label="Breadcrumb"><ol class="crumbs"><li><a href="{{ root }}index.html">Schemes</a></li><li aria-current="page">{{ s.title }}</li></ol></nav>
+{% endblock %}
+{% block main %}
+<h1>{{ s.title }}</h1>
+<p class="iri">IRI: <code>{{ s.iri }}</code>{% if s.version_iri %}, this version: <code>{{ s.version_iri }}</code>{% endif %}</p>
+{% if s.description %}<p>{{ s.description }}</p>{% endif %}
+<h2>Concepts</h2>
+<div class="tree">{{ branch(s.tree()) }}</div>
+{% set gone = s.concepts.values()|selectattr("deprecated")|list %}
+{% if gone %}
+<h2>Deprecated concepts</h2>
+<ul>
+  {% for c in gone %}<li>{{ m.link(c) }} <code class="id">{{ c.id }}</code></li>{% endfor %}
+</ul>
+{% endif %}
+{% endblock %}

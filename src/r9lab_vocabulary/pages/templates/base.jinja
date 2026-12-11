@@ -1,0 +1,36 @@
+{#- Every page's frame. -#}
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}{% endblock %} · R9lab reference vocabulary</title>
+<meta name="description" content="{% block description %}{% endblock %}">
+<link rel="stylesheet" href="{{ root }}site.css">
+<script src="{{ root }}site.js" defer></script>
+{% block head %}{% endblock %}
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <a class="home" href="{{ root }}index.html">R9lab reference vocabulary</a>
+  {% if langs|length > 1 %}
+  <div class="langs" hidden>
+    <label for="lang">Label language</label>
+    <select id="lang">
+      {% for l in langs %}<option value="{{ l }}" lang="{{ l }}">{{ language_names.get(l, l) }}</option>{% endfor %}
+    </select>
+  </div>
+  {% endif %}
+</header>
+{% block nav %}{% endblock %}
+<main id="main" tabindex="-1">
+{% block main %}{% endblock %}
+</main>
+<footer>
+  <p>Version {{ version or "unreleased" }}. The vocabulary is dedicated to the public domain under
+    <a href="https://creativecommons.org/publicdomain/zero/1.0/">CC0 1.0</a>.
+    {% if repo %}<a href="{{ repo }}">Source and issues</a>.{% endif %}</p>
+</footer>
+</body>
+</html>

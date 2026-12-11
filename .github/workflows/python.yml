@@ -89,6 +89,10 @@ jobs:
       - run: uv run r9lab-vocabulary rdf
       - run: uvx --exclude-newer "1 week" --from sssom==0.4.22 sssom validate dist/r9lab-vocabulary.sssom.tsv
 
+      # The concept pages render from this graph (the browser checks are in site.yml).
+      # Not in the template: keep it on a copier update.
+      - run: uv run r9lab-vocabulary site
+
       # The release folder `just data-release` writes, checked as `just data-release-check` does.
       - run: uv run r9lab-vocabulary release "$RUNNER_TEMP/release"
       - run: uv run r9lab-vocabulary release --check "$RUNNER_TEMP/release"

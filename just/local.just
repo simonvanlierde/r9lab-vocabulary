@@ -4,6 +4,10 @@
 rdf:
     uv run r9lab-vocabulary rdf
 
+# Write the concept pages to dist/site/: an index of schemes, a page per scheme and a page per concept at its IRI's path (docs/concept-pages.md). Needs `just rdf` first.
+site:
+    uv run --extra site r9lab-vocabulary site
+
 # Print every name each `names` pattern matches, as scheme/id, source, pattern, name. `--source bafu-2026-v1` for one source, `--summary` for counts.
 names *args:
     uv run r9lab-vocabulary names {{ args }}
