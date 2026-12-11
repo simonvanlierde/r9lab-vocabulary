@@ -54,7 +54,11 @@ def test_rdf_builds_accepted_cc0_aliases_and_keeps_kaikki_apart(
         side,
         "wikidata",
         "nl",
-        [row("t:t01", "accu", lang="nl"), row("t:t01", "batterij", lang="nl", status="proposed")],
+        [
+            row("t:t01", "accu", lang="nl"),
+            row("t:t01", "batterij", lang="nl", status="proposed"),
+            row("t:t02", "lader", kind="pref", lang="nl"),
+        ],
     )
     side_file(side, "curated", "en", [row("t:t01", "batt", kind="hidden")])
     side_file(side, "kaikki", "fr", [row("t:t01", "accumulateur", lang="fr"), row("t:t02", "adaptateur", lang="fr")])
@@ -68,6 +72,7 @@ def test_rdf_builds_accepted_cc0_aliases_and_keeps_kaikki_apart(
     assert set(g.objects(t01, SKOS.hiddenLabel)) == {Literal("batt", lang="en")}
     assert set(g.objects(t02, SKOS.altLabel)) == {Literal("adaptateur", lang="fr")}  # through the CC0 row
     assert not [o for o in g.objects() if str(o) == "accumulateur"]
+    assert set(g.objects(t02, SKOS.prefLabel)) == {Literal("charger", lang="en"), Literal("lader", lang="nl")}
 
     text = (out / export.SHARE_ALIKE_FILE).read_text(encoding="utf-8")
     assert text.startswith(export.SHARE_ALIKE_HEADER)
@@ -78,8 +83,10 @@ def test_rdf_builds_accepted_cc0_aliases_and_keeps_kaikki_apart(
     # The CC0 label tables show the CC0 alt labels only: no hidden label, no kaikki word.
     doc = json.loads((out / "labels.json").read_text(encoding="utf-8"))
     assert [c["aliases"] for c in doc["schemes"][0]["concepts"]] == [{"nl": ["accu"]}, {"fr": ["adaptateur"]}]
+    assert [c["labels"] for c in doc["schemes"][0]["concepts"]] == [{}, {"nl": "lader"}]
     md = (out / "labels.md").read_text(encoding="utf-8")
     assert "accu (nl) |" in md
+    assert "| charger; lader (nl) |" in md
     assert "accumulateur" not in md
     assert "batt (en)" not in md
 
@@ -108,9 +115,19 @@ def _accepted_without_reviewer(root: Path) -> None:
     side_file(root, "curated", "en", [r])
 
 
+def _kaikki_pref(root: Path) -> None:
+    side_file(root, "kaikki", "fr", [row("t:t01", "accumulateur", kind="pref", lang="fr")])
+
+
+def _pref_in_the_scheme_language(root: Path) -> None:
+    side_file(root, "curated", "en", [row("t:t01", "battery", kind="pref")])
+
+
 @pytest.mark.parametrize(
     ("make", "message"),
     [
+        (_kaikki_pref, "aliases/0/kind: 'pref' should not be valid"),
+        (_pref_in_the_scheme_language, "aliases/0: pref in en, which the scheme YAML labels"),
         (_kaikki_word_in_a_cc0_layer, "layer 'kaikki' is not its folder's"),
         (_lang_not_the_file_name, "lang 'fr' is not the file's"),
         (_unknown_concept, "no concept t:t99"),
@@ -169,6 +186,31 @@ def _two_preflabels() -> rdflib.Graph:
     ("graph", "message"),
     [
         (_two_preflabels, "t/t01: 2 prefLabels in en"),
+        (
+            lambda: _graph(
+                [
+                    row("t:t01", "accu", kind="pref", lang="nl") | {"layer": "wikidata"},
+                    row("t:t01", "batterij", kind="pref", lang="nl"),
+                ]
+            ),
+            "t/t01: 2 prefLabels in nl",
+        ),
+        (
+            lambda: _graph(
+                [
+                    row("t:t01", "accu", kind="pref"),
+                ]
+            ),
+            "t/t01: 2 prefLabels in en",
+        ),
+        (
+            lambda: _graph([row("t:t01", "accu", kind="pref", lang="nl"), row("t:t01", "Accu", lang="nl")]),
+            "t/t01: alias 'Accu'@nl is its prefLabel",
+        ),
+        (
+            lambda: _graph([row("t:t01", "lader", kind="pref", lang="nl"), row("t:t02", "lader", lang="nl")]),
+            "t/t02: label 'lader'@nl is also t/t01's",
+        ),
         (lambda: _graph([row("t:t01", "Battery!")]), "t/t01: alias 'Battery!'@en is its prefLabel"),
         (
             lambda: _graph([row("t:t01", "accu"), row("t:t01", "accu", kind="hidden")]),
@@ -183,6 +225,10 @@ def _two_preflabels() -> rdflib.Graph:
     ],
     ids=[
         "two-preflabels",
+        "two-cc0-prefs",
+        "pref-over-scheme-label",
+        "alias-is-side-pref",
+        "clash-with-side-pref",
         "alias-is-preflabel",
         "alt-and-hidden",
         "clash-with-preflabel",
@@ -199,6 +245,12 @@ def test_label_rules_catch_each_break(graph: Callable[[], rdflib.Graph], message
     [
         [row("t:t01", "lader", lang="nl"), row("t:t02", "lader")],  # one word, two languages
         [row("t:t01", "Battery", lang="nl")],  # a prefLabel only in its own language
+        # One pref in two CC0 layers is one triple, and a pref beside other-language ones.
+        [
+            row("t:t01", "accu", kind="pref", lang="nl") | {"layer": "wikidata"},
+            row("t:t01", "accu", kind="pref", lang="nl"),
+        ],
+        [row("t:t01", "accu", kind="pref", lang="nl"), row("t:t01", "batterie", kind="pref", lang="fr")],
     ],
 )
 def test_label_rules_allow_what_skos_allows(rows: list[dict[str, Any]]):

@@ -124,3 +124,21 @@ row resolves to the line that accepted it, with the candidate's source and licen
 * Bad: a concept's labels are spread over several files; `labels.md` is where a reader sees them
   together.
 * Bad: the log's extension fields are not SSSOM slots, so an SSSOM export must declare them.
+
+## Amendment 2026-12-11: preferred labels in other languages
+
+The concepts had English preferred labels only, so a reviewed Dutch or French name had nowhere
+to go but `skos:altLabel`. An alias row may now have `kind: pref`, built as `skos:prefLabel` with
+the row's language tag, and a log line may have `predicate_id: skos:prefLabel`.
+
+* At most one accepted `pref` per concept and language across the CC0 layers. The same label in
+  two CC0 layers is one triple; two different labels fail the build as two prefLabels in one
+  language.
+* No `pref` in a language the scheme YAML labels (English now): the YAML `label` is that
+  prefLabel, and the build refuses the row.
+* The `kaikki` layer carries no `pref`, and a CC BY-SA log line no `skos:prefLabel`, so every
+  preferred label stays CC0. Both schemas refuse it.
+* The label rules above hold for a side-file prefLabel as for the YAML one: an alias equal to it
+  fails, and so does one normalised prefLabel on two concepts of a scheme.
+* `labels.json` lists a concept's accepted `pref` labels under `labels`, by language, and
+  `labels.md` adds them to the label column.

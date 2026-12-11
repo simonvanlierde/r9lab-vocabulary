@@ -11,6 +11,7 @@ and `just rdf` checks every file against it.
 | `wikidata` | CC0-1.0 | `dist/r9lab-vocabulary.ttl` and `.jsonld` |
 | `kaikki` | CC-BY-SA-4.0 | `dist/r9lab-vocabulary-kaikki.ttl` only |
 
-Only `accepted` rows are built, as `skos:altLabel` or `skos:hiddenLabel` with the row's
-language tag. Rows enter through a review, which logs each verdict in the layer's
+Only `accepted` rows are built, as `skos:altLabel`, `skos:hiddenLabel` or (for `kind: pref`)
+`skos:prefLabel` with the row's language tag. A `pref` row names a concept in a language the
+scheme YAML does not label, at most one per concept and language, and never in `kaikki`. Rows enter through a review, which logs each verdict in the layer's
 `decisions/` folder.

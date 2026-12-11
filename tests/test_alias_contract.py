@@ -34,6 +34,7 @@ def load_alias_file(path: Path) -> dict:
     return json.loads(json.dumps(yaml.safe_load(path.read_text(encoding="utf-8")), default=str))
 
 
+PREDICATE = {"alt": "skos:altLabel", "hidden": "skos:hiddenLabel", "pref": "skos:prefLabel"}
 LAYER_LICENSE = {"curated": "CC0-1.0", "wikidata": "CC0-1.0", "kaikki": "CC-BY-SA-4.0"}
 
 
@@ -75,6 +76,10 @@ def test_fixture_covers_the_contract() -> None:
     rows = decisions()
     assert {row["label_language"] for row in rows} >= {"en", "nl", "fr"}
     assert {row["reviewer_agreement"] for row in rows} == {1, -1, 0}
+    # A non-English prefLabel, accepted and rejected (the amendment to decision 0011).
+    assert {r["reviewer_agreement"] for r in rows if r["predicate_id"] == "skos:prefLabel"} == {1, -1}
+    kinds = {(a["kind"], a["lang"]) for p in ALIAS_FILES for a in load_alias_file(p)["aliases"]}
+    assert ("pref", "nl") in kinds
     assert any(load_alias_file(p)["license"] == "CC-BY-SA-4.0" for p in ALIAS_FILES)
 
 
@@ -93,7 +98,7 @@ def test_accepted_aliases_trace_to_an_accept_with_their_licence() -> None:
                 alias["label"],
                 alias["lang"],
             )
-            assert entry["predicate_id"] == {"alt": "skos:altLabel", "hidden": "skos:hiddenLabel"}[alias["kind"]]
+            assert entry["predicate_id"] == PREDICATE[alias["kind"]]
             assert entry["source_id"] == alias["source"]["id"]
             assert entry["source_license"] == alias["source"]["license"] == data["license"]
 
@@ -116,6 +121,27 @@ def _language_tag_not_canonical(data: dict) -> None:
 
 def _reviewer_neither_person_nor_model(data: dict) -> None:
     data["aliases"][0]["reviewer"] = "wd:Q267298"
+
+
+def test_alias_schema_takes_a_cc0_pref() -> None:
+    data = load_alias_file(FIXTURE / "aliases" / "wikidata" / "nl.yaml")
+    data["aliases"][0]["kind"] = "pref"
+    assert list(ALIAS.iter_errors(data)) == []
+
+
+def test_alias_schema_refuses_a_kaikki_pref() -> None:
+    data = load_alias_file(FIXTURE / "aliases" / "kaikki" / "fr.yaml")
+    assert list(ALIAS.iter_errors(data)) == []
+    data["aliases"][0]["kind"] = "pref"
+    assert list(ALIAS.iter_errors(data))
+
+
+def test_decision_schema_takes_a_cc0_pref_and_refuses_a_kaikki_one() -> None:
+    cc0 = next(r for r in decisions() if r["source_license"] == "CC0-1.0")
+    kaikki = next(r for r in decisions() if r["source_license"] == "CC-BY-SA-4.0")
+    pref = {"predicate_id": "skos:prefLabel"}
+    assert list(DECISION.iter_errors(without_location(cc0) | pref)) == []
+    assert list(DECISION.iter_errors(without_location(kaikki) | pref))
 
 
 @pytest.mark.parametrize(

@@ -102,7 +102,8 @@ tag is gone: deprecate a concept with `replaced_by`, never delete it.
   in Docker, reads every scheme and concept back and fails on a statement lost or added.
   `tests/pyst/round_trip.py` says how the graph is reshaped for PyST's API.
   Accepted aliases from the CC0 layers of `vocabulary/aliases/` are in it as language-tagged
-  `skos:altLabel` and `skos:hiddenLabel` ([ADR 0011](docs/decisions/0011-alias-layers.md)).
+  `skos:altLabel` and `skos:hiddenLabel`, and non-English names as `skos:prefLabel`
+  ([ADR 0011](docs/decisions/0011-alias-layers.md)).
 - `dist/r9lab-vocabulary-kaikki.ttl`, only when the `kaikki` layer has accepted rows: those
   aliases under CC BY-SA 4.0, on the same concept IRIs, so loading both files gives every label.
   It is never merged into the CC0 graph.

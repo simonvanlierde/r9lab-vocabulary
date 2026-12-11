@@ -9,6 +9,7 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- Alias rows may be `kind: pref`, a preferred label in a language other than English, built as a language-tagged `skos:prefLabel` and listed under `labels` in `labels.json` ([ADR 0011](docs/decisions/0011-alias-layers.md), amended). At most one per concept and language; none in English, which the scheme YAML labels; none in the CC BY-SA `kaikki` layer.
 - `just rdf` builds accepted aliases from `vocabulary/aliases/` into the SKOS graph as language-tagged `skos:altLabel` and `skos:hiddenLabel`, and the CC BY-SA `kaikki` layer into a separate `r9lab-vocabulary-kaikki.ttl` release file. `labels.json` and `labels.md` list the CC0 `alt` aliases. The build checks each alias file against its schema and fails on two preferred labels in one language, an alias equal to its concept's preferred label, a label both alternative and hidden, and one normalised label on two concepts of a scheme.
 - A proposed format for multilingual aliases ([ADR 0011](docs/decisions/0011-alias-layers.md)): per-language side files split by licence, and a decision log that keeps rejected candidates, with JSON Schemas in `schemas/` and a shared test fixture.
 - `just reconcile` lets OpenRefine and scripts look up free-text names in a vocabulary release through the Reconciliation Service API 0.2. Search by label, mapped tag or concept IRI. The [reconciliation guide](docs/reconcile.md) explains the scores, auto-matching and agreement with two reference mappings.

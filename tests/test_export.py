@@ -190,6 +190,7 @@ def test_labels_list_every_live_concept_once_in_id_order(schemes: Schemes, tmp_p
         "definition": schemes["materials"].concepts["m0003"]["definition"],
         "pilot": ["ferrous"],
         "pilot_any": ["ferrous"],
+        "labels": {},
         "aliases": {},
     }
     assert concepts["s01"]["pilot"] == ["ferrous"]
@@ -221,6 +222,7 @@ def test_labels_leave_out_a_deprecated_concept(tmp_path: Path):
             "example": ["e"],
             "pilot": [],
             "pilot_any": [],
+            "labels": {},
             "aliases": {},
         }
     ]

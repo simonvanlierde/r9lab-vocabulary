@@ -65,7 +65,7 @@ SSSOM_COLUMNS = (
 UNU_KEY_GUIDELINES = "https://doi.org/10.5281/zenodo.18328494"
 # Alias rows (docs/decisions/0011-alias-layers.md): the kind each builds, and the one layer
 # outside CC0, whose rows go to their own file and never into the CC0 graph.
-KINDS = {"alt": SKOS.altLabel, "hidden": SKOS.hiddenLabel}
+KINDS = {"alt": SKOS.altLabel, "hidden": SKOS.hiddenLabel, "pref": SKOS.prefLabel}
 ACCEPTED_ROW = "accepted"  # the one alias status that is built
 SHARE_ALIKE = "kaikki"
 SHARE_ALIKE_FILE = "r9lab-vocabulary-kaikki.ttl"
@@ -171,7 +171,7 @@ def share_alike_graph(schemes: dict[str, Scheme], about: About, aliases: Iterabl
 
 
 def _add_aliases(g: Graph, schemes: dict[str, Scheme], rows: Iterable[dict[str, Any]]) -> None:
-    """Each accepted row as its concept's `skos:altLabel` or `skos:hiddenLabel`, tagged with its language."""
+    """Each accepted row as its concept's `KINDS` label, tagged with its language."""
     for row in rows:
         if row["status"] == ACCEPTED_ROW:
             slug, _, cid = row["concept"].partition(":")
@@ -389,7 +389,8 @@ def labels(schemes: dict[str, Scheme], aliases: Iterable[dict[str, Any]] = ()) -
 
     The editorial note and the hidden labels stay out: one is for curators, the other holds misspellings.
     `aliases` are `aliases.load` rows; `aliases` per concept maps a language to the accepted `alt`
-    labels of the CC0 layers, since these tables are CC0 too.
+    labels of the CC0 layers, since these tables are CC0 too, and `labels` a language to its
+    accepted `pref` label.
 
     The path follows the first `broader` only. `pilot` holds the key of each pilot class that
     maps onto the concept, or as `exact` or `narrow` onto any of its ancestors through every
@@ -399,9 +400,14 @@ def labels(schemes: dict[str, Scheme], aliases: Iterable[dict[str, Any]] = ()) -
     """
     inherited, own = _pilot_keys(schemes)
     alt: dict[str, dict[str, list[str]]] = {}
+    pref: dict[str, dict[str, str]] = {}
     for a in aliases:
-        if a["status"] == ACCEPTED_ROW and KINDS[a["kind"]] == SKOS.altLabel and a["layer"] != SHARE_ALIKE:
+        if a["status"] != ACCEPTED_ROW or a["layer"] == SHARE_ALIKE:
+            continue
+        if KINDS[a["kind"]] == SKOS.altLabel:
             alt.setdefault(a["concept"], {}).setdefault(a["lang"], []).append(a["label"])
+        elif KINDS[a["kind"]] == SKOS.prefLabel:
+            pref.setdefault(a["concept"], {})[a["lang"]] = a["label"]
     out = []
     for slug, s in schemes.items():
         live = sorted(cid for cid, c in s.concepts.items() if not c.get("deprecated"))
@@ -429,6 +435,7 @@ def labels(schemes: dict[str, Scheme], aliases: Iterable[dict[str, Any]] = ()) -
                     "example": [e.strip() for e in texts(c, "example")],
                     "pilot": sorted(pilot[cid]),
                     "pilot_any": sorted(set().union(*(pilot[d] for d in below))),
+                    "labels": dict(sorted(pref.get(f"{slug}:{cid}", {}).items())),
                     "aliases": {lang: sorted(set(v)) for lang, v in sorted(alt.get(f"{slug}:{cid}", {}).items())},
                 }
             )
@@ -457,7 +464,8 @@ def write_labels(
         ]
         for c in s["concepts"]:
             names = ", ".join(f"{t} ({lang})" for lang, ts in c["aliases"].items() for t in ts)
-            cells = (c["id"], c["label"], " > ".join(c["path"]), c["definition"] or "", ", ".join(c["pilot"]), names)
+            label = "; ".join([c["label"], *(f"{t} ({lang})" for lang, t in c["labels"].items())])
+            cells = (c["id"], label, " > ".join(c["path"]), c["definition"] or "", ", ".join(c["pilot"]), names)
             lines.append("| " + " | ".join(v.replace("|", "\\|").replace("\n", " ") for v in cells) + " |")
     md_path.write_text("\n".join(lines) + "\n", encoding="utf-8")
     return [json_path, md_path]

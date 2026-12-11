@@ -16,7 +16,7 @@ import yaml
 from jsonschema import Draft202012Validator
 from rdflib import OWL, RDF, SKOS, XSD, Literal
 
-from r9lab_vocabulary.export import KINDS
+from r9lab_vocabulary.export import KINDS, LANG
 from r9lab_vocabulary.reconcile import norm
 from r9lab_vocabulary.scheme import BASE
 
@@ -34,7 +34,8 @@ def load(directory: Path, schemes: dict[str, Scheme]) -> tuple[list[dict[str, An
     """Every row of the side files under `directory`, each with its file's `layer`, and the errors.
 
     An error is a file the schema rejects, a `layer` or row `lang` that differs from the file's
-    path, or a concept the vocabulary does not have. No `directory` means no rows.
+    path, a concept the vocabulary does not have, or a `pref` row in the language the scheme YAML
+    labels, which holds that prefLabel. No `directory` means no rows.
     """
     validator = Draft202012Validator(
         json.loads(SCHEMA.read_text(encoding="utf-8")), format_checker=Draft202012Validator.FORMAT_CHECKER
@@ -56,6 +57,8 @@ def load(directory: Path, schemes: dict[str, Scheme]) -> tuple[list[dict[str, An
                 errors.append(f"{where}: aliases/{n}: lang {row['lang']!r} is not the file's")
             if cid not in getattr(schemes.get(slug), "concepts", {}):
                 errors.append(f"{where}: aliases/{n}: no concept {row['concept']}")
+            if KINDS[row["kind"]] == SKOS.prefLabel and row["lang"] == LANG:
+                errors.append(f"{where}: aliases/{n}: pref in {LANG}, which the scheme YAML labels")
             rows.append(row | {"layer": data["layer"]})
     return rows, errors
 
@@ -63,10 +66,10 @@ def load(directory: Path, schemes: dict[str, Scheme]) -> tuple[list[dict[str, An
 def check_labels(g: Graph) -> list[str]:
     """Every SKOS label rule `g` breaks, as `scheme/id: message` (qSKOS and Skosify label checks).
 
-    At most one `skos:prefLabel` per language on any node. On a concept, no alt or hidden label
-    that normalises (`reconcile.norm`) to its prefLabel in the same language, and no label both
-    alt and hidden. Within one scheme, no normalised label in one language on two live concepts:
-    a name would then find both.
+    At most one `skos:prefLabel` per language on any node, side-file `pref` rows included. On a
+    concept, no alt or hidden label that normalises (`reconcile.norm`) to its prefLabel in the same
+    language, and no label both alt and hidden. Within one scheme, no normalised label in one
+    language on two live concepts: a name would then find both.
     """
     errors = []
     for node in sorted(set(g.subjects(SKOS.prefLabel)), key=str):
@@ -91,9 +94,7 @@ def check_labels(g: Graph) -> list[str]:
         ]
         if (node, OWL.deprecated, TRUE) in g:
             continue
-        labels = {
-            (lang, norm(text)) for prop in (SKOS.prefLabel, *KINDS.values()) for lang, text in _literals(g, node, prop)
-        }
+        labels = {(lang, norm(text)) for prop in KINDS.values() for lang, text in _literals(g, node, prop)}
         for scheme in g.objects(node, SKOS.inScheme):
             for lang, text in sorted(labels, key=str):
                 other = seen.setdefault((str(scheme), lang, text), node)
