@@ -85,6 +85,28 @@ either set is auto-matched outside its reference mapping when the query asks for
   none. Pick a type when your names are parts.
 - The counts measure agreement with the two reference mappings. Neither set establishes the error rate on new names.
 
+## Reconciliation testbench
+
+Checked on 11 December 2026 with the W3C community group's
+[reconciliation testbench](https://github.com/reconciliation-api/testbench) for spec 0.2: the
+built `testbench-0.2` app at commit `9f56ad4`, driven in headless Chromium in a throwaway
+container, against this service built from the vocabulary of that day. The testbench checks the
+manifest and every reconciliation response against the spec's JSON schemas.
+
+| Step | Result |
+| --- | --- |
+| Manifest | Valid against the 0.2 schema. The four schemes are offered as types |
+| Reconcile "palstic", no type | Valid response; "polymer" at 95 |
+| Reconcile "steel", type materials | Valid response; "ferrous metal" at 70, then two steel grades |
+| Reconcile "zzqx", type materials | Valid response with no candidates |
+| Suggest entity "alumin" | "aluminium alloy", then "non-ferrous metal" |
+| Suggest type and property | Not offered by the service, so the testbench turns them off |
+| Preview and Extend tabs | Not offered by the service, so the testbench turns them off |
+
+No step raised a schema warning. As a control, the same run gave the testbench a manifest
+without `identifierSpace` and `schemaSpace`, and it warned about both. The testbench checks the
+shape of responses, not whether a candidate is right; the agreement table above covers that.
+
 ## What OpenRefine can and cannot do with it
 
 - **Search for match** finds a concept by its exact IRI or by text within a label or indexed tag.
