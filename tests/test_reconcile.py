@@ -344,6 +344,18 @@ def test_lang_parameter_wins_over_accept_language(aliased: reconcile.Index):
     assert name({"lang": ["FR"]}, "nl") == "batterie lithium-ion"
 
 
+def test_a_post_reads_lang_from_the_service_url(aliased: reconcile.Index):
+    server = reconcile.Server(("127.0.0.1", 0), reconcile.handler(aliased))
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    try:
+        form = urlencode({"queries": json.dumps({"q": {"query": "Li-ion"}})}).encode()
+        body, _ = fetch(f"http://127.0.0.1:{server.server_port}/?lang=de", form)
+    finally:
+        server.shutdown()
+        server.server_close()
+    assert body["q"]["result"][0]["name"] == "Lithium-Ionen-Akku"
+
+
 def test_two_preferred_labels_in_one_language_name_the_concept_stably(tmp_path: Path):
     graph = tmp_path / "two.ttl"
     graph.write_text(

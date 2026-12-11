@@ -424,7 +424,10 @@ def handler(index: Index) -> type[BaseHTTPRequestHandler]:
             if error := _post_error(length, self.headers.get_content_type()):
                 self.send(*error)
                 return
-            self.answer(urlsplit(self.path).path, self.rfile.read(length), post=True)
+            url = urlsplit(self.path)
+            # OpenRefine posts to the URL it was given, so a `?lang=` there must count too.
+            form = self.rfile.read(length) + (b"&" + url.query.encode() if url.query else b"")
+            self.answer(url.path, form, post=True)
 
         def do_OPTIONS(self) -> None:
             self.send_response(204)
