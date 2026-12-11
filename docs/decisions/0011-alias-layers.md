@@ -55,7 +55,7 @@ names its `layer` and `license` and lists rows with:
 
 * `concept`: the concept CURIE, `<scheme slug>:<id>`, as in the SSSOM files
 * `label`: the text, no outer whitespace
-* `kind`: `alt` or `hidden`
+* `kind`: `alt` or `hidden`, or `pref` (see the amendment below)
 * `lang`: the language tag, equal to the file name
 * `source`: `id` (CURIE or URL of the entry the label came from) and `license` (SPDX id)
 * `status`: `accepted` or `proposed`; only accepted rows are built
@@ -72,7 +72,7 @@ Verdicts are logged as in the mapping review log ([ADR 0005](0005-mapping-review
 line per rater per verdict, accepted, rejected and unsure alike, and no line is deleted.
 [`schemas/alias-decision.schema.json`](../../schemas/alias-decision.schema.json) uses SSSOM 1.1
 slot names where SSSOM has one: `record_id`, `subject_id` (the concept), `predicate_id`
-(`skos:altLabel` or `skos:hiddenLabel`), `object_type` (`rdfs literal`), `object_label`,
+(`skos:altLabel`, `skos:hiddenLabel`, or `skos:prefLabel` as amended below), `object_type` (`rdfs literal`), `object_label`,
 `mapping_justification`, `author_id`, `mapping_provider`, `mapping_tool`, `confidence`,
 `reviewer_id`, `reviewer_label`, `reviewer_agreement`, `review_date`, `subject_source_version`.
 
@@ -100,8 +100,8 @@ row resolves to the line that accepted it, with the candidate's source and licen
 
 ### How layers merge into SKOS
 
-* Accepted rows of the CC0 layers are added to the CC0 graph as `skos:altLabel` or
-  `skos:hiddenLabel` with the row's language tag.
+* Accepted rows of the CC0 layers are added to the CC0 graph as `skos:altLabel`,
+  `skos:hiddenLabel` or (amended below) `skos:prefLabel`, with the row's language tag.
 * The `kaikki` layer builds a separate graph, released as its own file under CC BY-SA 4.0 with
   attribution. It is never merged into the CC0 RDF file, and the CC0 release reads the same with
   or without it.

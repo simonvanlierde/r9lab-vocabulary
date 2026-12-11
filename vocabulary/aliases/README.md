@@ -13,5 +13,6 @@ and `just rdf` checks every file against it.
 
 Only `accepted` rows are built, as `skos:altLabel`, `skos:hiddenLabel` or (for `kind: pref`)
 `skos:prefLabel` with the row's language tag. A `pref` row names a concept in a language the
-scheme YAML does not label, at most one per concept and language, and never in `kaikki`. Rows enter through a review, which logs each verdict in the layer's
+scheme YAML does not label, at most one per concept and language, and never in `kaikki`.
+Rows enter through a review, which logs each verdict in the layer's
 `decisions/` folder.
