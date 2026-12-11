@@ -59,27 +59,44 @@ names its `layer` and `license` and lists rows with:
 * `lang`: the language tag, equal to the file name
 * `source`: `id` (CURIE or URL of the entry the label came from) and `license` (SPDX id)
 * `status`: `accepted` or `proposed`; only accepted rows are built
-* `reviewer` and `reviewer_kind` (`person` or `model`), required once accepted
+* `reviewer`: the `reviewer_id` of the log line that accepted it, required once accepted
 * `date`: of the review, or of the import for a proposed row
-* `record_id`: the decision-log line that accepted the row
+* `record_id`: that log line, required once accepted
 
 The schema ties each layer to its licence and every row's source licence to the file's. YAML
 dates load as dates, so a loader validates after a JSON round trip.
 
 ### Decision log
 
-Each apply of a review writes one JSONL file, one line per verdict, accepted, rejected and
-unsure alike; no line is deleted. [`schemas/alias-decision.schema.json`](../../schemas/alias-decision.schema.json)
-uses SSSOM 1.1 slot names where SSSOM has one: `record_id`, `subject_id` (the concept),
-`predicate_id` (`skos:altLabel` or `skos:hiddenLabel`), `object_type` (`rdfs literal`),
-`object_label`, `mapping_justification`, `author_id` (what proposed it), `mapping_tool`,
-`confidence`, `reviewer_id`, `review_date`, `subject_source_version`. A rejected line carries
-`predicate_modifier: Not`, SSSOM's negative mapping, so the log converts to an SSSOM set with
-its negatives kept. Extensions, to be declared as SSSOM `extension_definitions` on export:
-`label_language`, `source_id`, `source_license`, `decision`, `reviewer_kind`, `prompt_sha256`.
+Verdicts are logged as in the mapping review log ([ADR 0005](0005-mapping-review-log.md)): one
+line per rater per verdict, accepted, rejected and unsure alike, and no line is deleted.
+[`schemas/alias-decision.schema.json`](../../schemas/alias-decision.schema.json) uses SSSOM 1.1
+slot names where SSSOM has one: `record_id`, `subject_id` (the concept), `predicate_id`
+(`skos:altLabel` or `skos:hiddenLabel`), `object_type` (`rdfs literal`), `object_label`,
+`mapping_justification`, `author_id`, `mapping_provider`, `mapping_tool`, `confidence`,
+`reviewer_id`, `reviewer_label`, `reviewer_agreement`, `review_date`, `subject_source_version`.
 
-When a batch lands here, its log file lands with it, so each accepted row resolves to the line
-that accepted it, with the candidate's source and licence intact.
+* `reviewer_agreement` is the verdict: 1 accepts, -1 rejects, 0 is unsure. An unsure verdict
+  leaves the candidate's row `proposed`, so it is not built; a later verdict decides it.
+* `mapping_justification` says how the proposer found the candidate (`semapv:LexicalMatching`
+  for a kaikki translation, `semapv:MappingChaining` for the aliases of the concept's Wikidata
+  item, `semapv:ManualMappingCuration` for a label a person wrote). A review does not rewrite it.
+* `mapping_provider` is the URL of the source that proposed the candidate (`https://kaikki.org/`,
+  `https://www.wikidata.org/`), and `author_id` the ORCID of a person who did. A line has one or
+  both.
+* `reviewer_id` says what kind of reviewer it was by its prefix: `orcid:` for a person, `model:`
+  for a model, which an SSSOM export declares in its `curie_map`.
+
+Extensions, to be declared as SSSOM `extension_definitions` on export: `label_language`,
+`source_id`, `source_license`, `prompt_sha256`.
+
+Each apply of a review writes one log per layer, at
+`vocabulary/aliases/<layer>/decisions/<YYYY-MM-DD>-<slug>.jsonl`; a line's layer is that of its
+candidate's source. A log has its layer's licence, so a log of kaikki words, rejected ones
+included, is CC BY-SA 4.0 and never sits in the CC0 tree. `REUSE.toml` labels each path to match.
+A log is written once and never edited, so a line's `record_id`, `<layer>/<log file stem>/<line
+number>` (for example `kaikki/2026-12-10-batch-1/4`), is unique across all logs. Each accepted
+row resolves to the line that accepted it, with the candidate's source and licence intact.
 
 ### How layers merge into SKOS
 
@@ -92,7 +109,9 @@ that accepted it, with the candidate's source and licence intact.
   triple. A label in both a CC0 layer and `kaikki` is in the CC0 graph through the CC0 row.
 * The build fails on an alias equal to the same concept's preferred label in that language, on
   one label that is both `alt` and `hidden` on one concept (SKOS keeps the two disjoint), and on
-  one normalised alias on two concepts of one scheme.
+  one normalised alias on two concepts of one scheme. An alias is normalised as the reconciliation
+  service matches names (`r9lab_vocabulary.reconcile.norm`): Unicode NFKC, case-folded, each run
+  of spaces and punctuation one space.
 
 ### Consequences
 

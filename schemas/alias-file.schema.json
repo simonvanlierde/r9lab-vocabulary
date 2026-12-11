@@ -62,13 +62,12 @@
           }
         },
         "status": { "description": "Only accepted rows are built into RDF.", "enum": ["accepted", "proposed"] },
-        "reviewer": { "description": "CURIE of the person or model that accepted the row.", "type": "string", "minLength": 1 },
-        "reviewer_kind": { "enum": ["person", "model"] },
+        "reviewer": { "description": "Who accepted the row, as the log's reviewer_id: orcid: for a person, model: for a model.", "type": "string", "pattern": "^(orcid:[0-9]{4}-[0-9]{4}-[0-9]{4}-[0-9]{3}[0-9X]|model:[A-Za-z0-9._-]+)$" },
         "date": { "description": "Date of the review, or of the import for a proposed row.", "type": "string", "format": "date" },
-        "record_id": { "description": "The decision-log line that accepted this row.", "type": "string", "minLength": 1 }
+        "record_id": { "description": "The decision-log line that accepted this row, <layer>/<log file stem>/<line number>.", "type": "string", "pattern": "^(curated|wikidata|kaikki)/[0-9]{4}-[0-9]{2}-[0-9]{2}-[a-z0-9-]+/[1-9][0-9]*$" }
       },
       "if": { "properties": { "status": { "const": "accepted" } } },
-      "then": { "required": ["reviewer", "reviewer_kind", "record_id"] }
+      "then": { "required": ["reviewer", "record_id"] }
     }
   }
 }

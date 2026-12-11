@@ -34,9 +34,10 @@ path = ["vocabulary/**", "mappings/**"]
 SPDX-FileCopyrightText = "2026 Simon van Lierde"
 SPDX-License-Identifier = "CC0-1.0"
 
-# Words from Wiktionary through kaikki.org keep its share-alike licence (ADR 0011).
+# Words from Wiktionary through kaikki.org keep its share-alike licence, their decision logs
+# and the test fixture's kaikki layer included (ADR 0011).
 [[annotations]]
-path = "vocabulary/aliases/kaikki/**"
+path = ["vocabulary/aliases/kaikki/**", "tests/fixtures/alias-contract/aliases/kaikki/**"]
 SPDX-FileCopyrightText = "Wiktionary contributors <https://en.wiktionary.org/>"
 SPDX-License-Identifier = "CC-BY-SA-4.0"
 

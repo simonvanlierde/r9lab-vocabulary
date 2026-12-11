@@ -34,9 +34,19 @@ def load_alias_file(path: Path) -> dict:
     return json.loads(json.dumps(yaml.safe_load(path.read_text(encoding="utf-8")), default=str))
 
 
+LAYER_LICENSE = {"curated": "CC0-1.0", "wikidata": "CC0-1.0", "kaikki": "CC-BY-SA-4.0"}
+
+
 def decisions() -> list[dict]:
-    lines = (FIXTURE / "decisions.jsonl").read_text(encoding="utf-8").splitlines()
-    return [json.loads(line) for line in lines if line.strip()]
+    rows = []
+    for path in sorted((FIXTURE / "aliases").glob("*/decisions/*.jsonl")):
+        lines = path.read_text(encoding="utf-8").splitlines()
+        rows += [json.loads(line) | {"_log": path, "_line": n} for n, line in enumerate(lines, 1)]
+    return rows
+
+
+def without_location(row: dict) -> dict:
+    return {key: value for key, value in row.items() if not key.startswith("_")}
 
 
 @pytest.mark.parametrize("path", ALIAS_FILES, ids=lambda p: f"{p.parent.name}/{p.name}")
@@ -50,14 +60,21 @@ def test_alias_file_matches_schema(path: Path) -> None:
 def test_decision_log_matches_schema() -> None:
     rows = decisions()
     for row in rows:
-        assert list(DECISION.iter_errors(row)) == [], row["record_id"]
+        assert list(DECISION.iter_errors(without_location(row))) == [], row["record_id"]
     assert len({row["record_id"] for row in rows}) == len(rows)
+
+
+def test_decision_log_sits_in_its_layer_and_names_its_line() -> None:
+    for row in decisions():
+        layer = row["_log"].parent.parent.name
+        assert row["record_id"] == f"{layer}/{row['_log'].stem}/{row['_line']}"
+        assert row["source_license"] == LAYER_LICENSE[layer]
 
 
 def test_fixture_covers_the_contract() -> None:
     rows = decisions()
     assert {row["label_language"] for row in rows} >= {"en", "nl", "fr"}
-    assert any(row["decision"] == "rejected" for row in rows)
+    assert {row["reviewer_agreement"] for row in rows} == {1, -1, 0}
     assert any(load_alias_file(p)["license"] == "CC-BY-SA-4.0" for p in ALIAS_FILES)
 
 
@@ -69,7 +86,8 @@ def test_accepted_aliases_trace_to_an_accept_with_their_licence() -> None:
             if alias["status"] != "accepted":
                 continue
             entry = log[alias["record_id"]]
-            assert entry["decision"] == "accepted"
+            assert entry["reviewer_agreement"] == 1
+            assert entry["reviewer_id"] == alias["reviewer"]
             assert (entry["subject_id"], entry["object_label"], entry["label_language"]) == (
                 alias["concept"],
                 alias["label"],
@@ -96,9 +114,19 @@ def _language_tag_not_canonical(data: dict) -> None:
     data["aliases"][0]["lang"] = "nl-nl"
 
 
+def _reviewer_neither_person_nor_model(data: dict) -> None:
+    data["aliases"][0]["reviewer"] = "wd:Q267298"
+
+
 @pytest.mark.parametrize(
     "break_it",
-    [_kaikki_row_in_cc0_layer, _cc0_file_relabelled, _accepted_without_reviewer, _language_tag_not_canonical],
+    [
+        _kaikki_row_in_cc0_layer,
+        _cc0_file_relabelled,
+        _accepted_without_reviewer,
+        _language_tag_not_canonical,
+        _reviewer_neither_person_nor_model,
+    ],
 )
 def test_alias_schema_rejects(break_it: Callable[[dict], None]) -> None:
     data = load_alias_file(FIXTURE / "aliases" / "wikidata" / "nl.yaml")
@@ -109,15 +137,21 @@ def test_alias_schema_rejects(break_it: Callable[[dict], None]) -> None:
 @pytest.mark.parametrize(
     ("field", "value"),
     [
-        ("predicate_modifier", None),
-        ("decision", "accepted"),
+        ("reviewer_agreement", None),
+        ("reviewer_agreement", 2),
+        ("predicate_modifier", "Not"),
+        ("author_id", "wd:Q267298"),
+        ("mapping_provider", None),
+        ("mapping_provider", "kaikki"),
+        ("reviewer_id", "example-reviewer"),
+        ("record_id", "alias-contract-5"),
         ("predicate_id", "skos:prefLabel"),
         ("mapping_justification", "semapv:ManualCuration"),
         ("label_language", "FR"),
     ],
 )
-def test_decision_schema_rejects(field: str, value: str | None) -> None:
-    row = copy.deepcopy(next(r for r in decisions() if r["decision"] == "rejected"))
+def test_decision_schema_rejects(field: str, value: str | int | None) -> None:
+    row = without_location(copy.deepcopy(next(r for r in decisions() if r["reviewer_agreement"] == -1)))
     if value is None:
         del row[field]
     else:

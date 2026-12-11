@@ -10,6 +10,5 @@ aliases:
     source: {id: 'https://en.wiktionary.org/wiki/accumulateur', license: CC-BY-SA-4.0}
     status: accepted
     reviewer: 'orcid:0000-0002-1825-0097'
-    reviewer_kind: person
     date: 2026-12-10
-    record_id: alias-contract-4
+    record_id: kaikki/2026-12-10-contract/1
