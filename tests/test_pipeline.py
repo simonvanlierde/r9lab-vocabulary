@@ -348,6 +348,24 @@ def test_build_reuses_bafu_rows(monkeypatch: pytest.MonkeyPatch, tmp_path: Path)
     assert output_path.read_bytes() == refreshed_output
 
 
+def test_build_records_the_code_revision(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
+    """Each built resource in datapackage.json names the revision of the code that built it."""
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(pipeline, "build_revision", lambda: "v1.2.3-4-gabc1234")
+    manifest = tmp_path / "sources.toml"
+    manifest.write_text(
+        'output_format = "parquet"\n[[source]]\nid = "bafu-2030-v1"\n'
+        'url = "https://example.org/bafu.tar.gz"\nstatus = "implemented"\n',
+        encoding="utf-8",
+    )
+    (source,) = pipeline.sourceledger.load_manifest(manifest)
+    pipeline.sourceledger.record(source, brightway_archive(tmp_path, b"Sample"))
+
+    assert pipeline.main(["build"]) == 0
+    package = json.loads((tmp_path / "data/processed/datapackage.json").read_text(encoding="utf-8"))
+    assert [r["sourceledger"]["build_revision"] for r in package["resources"]] == ["v1.2.3-4-gabc1234"]
+
+
 def test_build_preserves_brightway_blob_cells_without_caching(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
     monkeypatch.chdir(tmp_path)
     manifest = tmp_path / "sources.toml"
