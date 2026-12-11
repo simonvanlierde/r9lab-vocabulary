@@ -24,7 +24,7 @@ graph:
 | --- | --- | --- |
 | [Material classes](vocabulary/materials.yaml) | 59 | Ashby's six material families: metal, polymer, elastomer, glass, ceramic, hybrid |
 | [Component classes](vocabulary/components.yaml) | 59 | Batteries, circuit boards, electronic modules, display, cable, magnet, motor, teardown hardware and internal assemblies |
-| [Product types](vocabulary/products.yaml) | 33 | Six product families over 27 types, a first cut from the R9lab lab corpus |
+| [Product types](vocabulary/products.yaml) | 37 | Six product families and 31 types, including four added for repair data |
 | [Pilot classes](vocabulary/pilot-classes.yaml) | 11 | The eleven coarse material classes a pilot study sorts photographed parts into, kept as a `skos:Collection` |
 
 Each concept maps (`skos:exactMatch`, `closeMatch`, `broadMatch`, `narrowMatch`,
@@ -133,6 +133,13 @@ Every `r9lab-vocabulary` command exits 0 on success and 1 on a broken rule, or f
 missing or redirected item. Exit 2 is a bad argument (an unknown `names --source`, a `diff` ref
 with no `vocabulary/`), and 3 means the pipeline output is missing: run `just pipeline`.
 
+### Reconcile names in OpenRefine
+
+`just reconcile` serves a W3C reconciliation endpoint on 127.0.0.1:8742, so OpenRefine or a
+script can match free-text material, component and product names to concepts. Its scores rank
+candidates for review. The [reconciliation guide](docs/reconcile.md) gives OpenRefine, curl and
+Python examples, explains the scores and compares results with two reference mappings.
+
 ### Review the tag mappings
 
 `just review` runs with the `review` extra (FastAPI, uvicorn), and needs the raters' ORCID CURIEs
@@ -145,7 +152,10 @@ R9LAB_RATERS=orcid:0000-0002-1825-0097,orcid:0000-0001-5109-3700 just review
 It serves the page on 127.0.0.1:8740 and prints one link per rater. Each rater opens their own
 link, which signs them in. A link stays the same across restarts. To revoke one rater, remove
 their ORCID from `R9LAB_RATERS` and restart; to give every rater a new link, delete
-`.review-secret` (gitignored). Ctrl-C stops the page and rebuilds the published file.
+`.review-secret` (gitignored). The first start creates the file with mode `0600`. If you restore
+an existing file, run `chmod 600 .review-secret` on the host before starting the page. If anyone
+else could read the old key, delete it before restarting and send raters their new links.
+Ctrl-C stops the page and rebuilds the published file.
 
 `just review-stack` runs the same page in Docker (`docker/review/compose.yaml`) with the checkout
 mounted read-only except `mappings/`, so verdicts land in the log as before. It publishes on
@@ -154,7 +164,10 @@ mounted read-only except `mappings/`, so verdicts land in the log as before. It 
 
 - `R9LAB_ALLOWED_HOSTS`: the names the page is served under, separated by commas, such as
   `127.0.0.1,review.example.org`. Other names get a 400.
-- `R9LAB_PUBLISH`: where Docker publishes the port, `127.0.0.1:8740` by default.
+- `R9LAB_PUBLISH`: where Docker publishes the port, `127.0.0.1:8740` by default. Keep it on a
+  loopback address. The container trusts `X-Forwarded-For` and `X-Forwarded-Proto` from any client
+  that reaches it. Configure the proxy to set those headers so the container knows the client
+  address and when to set a Secure cookie.
 
 Each rater's link is the page's address followed by the `/r/...` path printed for them
 (`docker compose` shows it in the stack's output): `http://127.0.0.1:8740` here, the proxy's

@@ -22,7 +22,7 @@ SOURCE_CSV = "OpenRepairData_v0.3_Product_Categories_eee.csv"
 SOURCE_SHA256 = "c9309e6146bd64f2bc635bc296926413ead8fe8bb9dee14479b4d8e978ab4ba1"
 EXACT = "exact"
 ROLLUP_RELATIONS = {EXACT, "broad"}
-RELATIONS = ROLLUP_RELATIONS | {"close"}
+RELATIONS = ROLLUP_RELATIONS | {"close", "narrow"}
 NO_MATCH = "no_match"
 
 
