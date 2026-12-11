@@ -121,11 +121,12 @@ What the numbers mean and what they cannot show:
   fixed weights. The tags have no hierarchy, so the weights here are a fixed convention, and
   scores from the two are not comparable.
 - A mapping to another concept earns nothing, even to the parent of the reference concept.
-- The review-log reference holds only proposals raters accepted, so it measures how often the
-  draft survived review, not recall over every tag a rater could have mapped. Raters judged
-  proposals, so the reference leans toward what was drafted.
-- The draft is the first mapping the log reviews for each tag. A tag with two accepted concepts
-  keeps one drafted mapping, so its second concept counts against recall.
+- The review-log reference is the reviewed rows of the published file: mappings still proposed
+  that a rater accepts and none rejects. It measures how often the draft survived review, not
+  recall over every tag a rater could have mapped. Raters judged proposals, so the reference
+  leans toward what was drafted.
+- The draft is the first mapping the log reviews for each tag in the reference. When a rater
+  replaced the concept, the drafted mapping earns nothing.
 - The counts are small (a few dozen mappings); a difference of one mapping
   moves a score by several points. Report the counts with the scores.
 - The crosswalks to CPC, UNU-KEY, PMDco, ORDS, BAFU and Wikidata have no human reference yet,

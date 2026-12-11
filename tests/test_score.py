@@ -108,10 +108,15 @@ def test_review_log_sets() -> None:
         review("t:d", E, "c:w", A1, "0"),  # only unsure: no reference
         review("t:e", E, "c:v", A1, "1"),
         review("t:e", E, "c:v", A2, "-1"),  # one rater rejects: not settled, no reference
+        review("t:f", B, "c:u", A1, "1"),  # accepted, then withdrawn for another concept ...
+        review("t:f", B, "c:t", A1, "1"),  # ... which is the reference
     ]
-    draft, reference = score.review_sets(reviews)
-    assert reference == [("t:a", E, "c:x"), ("t:b", B, "c:y")]
-    assert draft == [("t:a", E, "c:x"), ("t:b", C, "c:y")]
+    proposed = [("t:a", E, "c:x"), ("t:b", B, "c:y"), ("t:c", E, "c:z"), ("t:d", E, "c:w"), ("t:e", E, "c:v"),
+                ("t:f", B, "c:t")]  # fmt: skip
+    predictions = [dict(zip(curate.KEY, k, strict=True)) for k in proposed]
+    draft, reference = score.review_sets(predictions, reviews)
+    assert reference == [("t:a", E, "c:x"), ("t:b", B, "c:y"), ("t:f", B, "c:t")]
+    assert draft == [("t:a", E, "c:x"), ("t:b", C, "c:y"), ("t:f", B, "c:u")]
 
 
 def test_main_scores_two_files(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
@@ -126,8 +131,7 @@ def test_main_scores_two_files(tmp_path: Path, capsys: pytest.CaptureFixture[str
 
 def test_main_scores_the_review_log(capsys: pytest.CaptureFixture[str]) -> None:
     assert score.main(["--root", str(ROOT)]) == 0
-    _, _, reviews = curate.read(ROOT / curate.REVIEWS)
-    draft, reference = score.review_sets(reviews)
-    # One drafted mapping per reviewed subject; a subject can have two reviewed objects.
-    assert len(draft) == len({s for s, _, _ in reference}) > 0
+    _, predictions, reviews, _ = curate.read_log(ROOT)
+    draft, reference = score.review_sets(predictions, reviews)
+    assert len(draft) == len(reference) > 0
     assert f"{len(reference)} reviewed mappings" in capsys.readouterr().out

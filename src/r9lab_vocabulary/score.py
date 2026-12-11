@@ -129,15 +129,19 @@ def score(predicted: Iterable[Mapping], reference: Iterable[Mapping]) -> Score:
     return Score(relations, PRF(strict, len(pred), len(ref)), PRF(credit, len(pred), len(ref)))
 
 
-def review_sets(reviews: list[dict[str, str]]) -> tuple[list[Mapping], list[Mapping]]:
+def review_sets(
+    predictions: list[dict[str, str]], reviews: list[dict[str, str]]
+) -> tuple[list[Mapping], list[Mapping]]:
     """The drafted and the reviewed mappings in a tag-mapping review log.
 
-    The reference holds each mapping that at least one rater accepts and none rejects, by their
-    latest verdicts. The draft holds, for each subject in the reference, the first mapping the log
-    reviews for it: the proposal as drafted, before any rater corrected it.
+    The reference holds each mapping still proposed that at least one rater accepts and none
+    rejects, by their latest verdicts: the reviewed rows of the published file. The draft holds,
+    for each subject in the reference, the first mapping the log reviews for it: the proposal as
+    drafted, before any rater corrected it.
     """
     verdicts = curate.latest_verdicts(reviews)
-    reference = [k for k, votes in verdicts.items() if curate.reviewers(votes)]
+    proposed = [curate.key(row) for row in predictions]
+    reference = [k for k in proposed if curate.reviewers(verdicts.get(k, {}))]
     subjects = {s for s, _, _ in reference}
     draft: dict[str, Mapping] = {}
     for row in reviews:
@@ -187,8 +191,10 @@ def main(argv: list[str] | None = None) -> int:
             draft, reference = (read_mappings(p) for p in args.files)
             head = f"{args.files[0]} against {args.files[1]}"
         else:
-            _, _, reviews = curate.read(args.root / curate.REVIEWS)
-            draft, reference = review_sets(reviews)
+            _, predictions, reviews, errors = curate.read_log(args.root)
+            if errors:
+                return curate.fail(errors)
+            draft, reference = review_sets(predictions, reviews)
             head = f"Drafted against {len(reference)} reviewed mappings in {curate.REVIEWS}"
         result = score(draft, reference)
     except (OSError, KeyError, ValueError) as e:
