@@ -1,0 +1,47 @@
+# Typesense search for the PyST in compose.yaml, added with a second `-f` by
+# tests/pyst/round-trip.sh. `just pyst-replay` leaves it out: it reads no search.
+#
+# Typesense 28.0 is the version PyST's own tests use. Its data lives in a tmpfs, so `down`
+# leaves nothing behind.
+services:
+  typesense:
+    image: &typesense typesense/typesense:28.0@sha256:6955c02616216b3464880b5324e4ca4f0a43ac228d1494ba33e8b79cc6d79ad3
+    command: ["--data-dir", "/data", "--api-key", "round-trip"]
+    tmpfs: /data
+    healthcheck:
+      # The image has no curl or wget.
+      test:
+        - CMD
+        - bash
+        - -c
+        - exec 3<>/dev/tcp/127.0.0.1/8108 && printf 'GET /health HTTP/1.0\r\n\r\n' >&3 && grep -q '"ok":true' <&3
+      interval: 1s
+      retries: 60
+
+  # PyST creates one collection per language at start-up, each with embedding fields. The
+  # first makes Typesense download and load its embedding model (about 130 MB, 15 s on a
+  # fast line), longer than PyST's fixed 10 s client timeout, so PyST would fail to start.
+  # This creates a collection with the same model first, giving up after 300 s; nothing
+  # searches it.
+  typesense-warm:
+    image: *typesense
+    entrypoint: [bash, -c]
+    command:
+      - >-
+        body='{"name":"warm","fields":[{"name":"t","type":"string"},{"name":"e","type":"float[]",
+        "embed":{"from":["t"],"model_config":{"model_name":"ts/all-MiniLM-L12-v2"}}}]}';
+        exec 3<>/dev/tcp/typesense/8108;
+        printf 'POST /collections HTTP/1.0\r\nX-TYPESENSE-API-KEY: round-trip\r\nContent-Length: %d\r\n\r\n%s'
+        "$${#body}" "$$body" >&3;
+        timeout 300 grep -q '"name":"warm"' <&3
+    depends_on:
+      typesense:
+        condition: service_healthy
+
+  pyst:
+    environment:
+      PyST_typesense_url: http://typesense:8108
+      PyST_typesense_api_key: round-trip
+    depends_on:
+      typesense-warm:
+        condition: service_completed_successfully

@@ -1,7 +1,8 @@
 """Load the built SKOS graph into a running PyST and check that every statement comes back.
 
 Usage: `python tests/pyst/round_trip.py dist/r9lab-vocabulary.ttl [--url http://127.0.0.1:8741]`.
-`just pyst-round-trip` starts the PyST in `compose.yaml`, runs this and stops it. Exits 1 on
+`round-trip.sh` (`just pyst-round-trip`, and CI) starts the PyST in `compose.yaml` with the
+Typesense in `search.yaml`, runs this and stops it. Exits 1 on
 invalid input or a round-trip mismatch, 2 when PyST refuses a write.
 
 PyST takes no file: a scheme, each concept and the relationships are separate API calls,
@@ -14,8 +15,11 @@ in that order. Two PyST rules need a reshape on the way in, which the read back 
 
 `skos:narrower` goes in as the `skos:broader` it mirrors, which PyST requires, and comes back
 from the `skos:broader` read back. Only the schemes and concepts are compared: PyST has no
-place for the `dcat:Dataset` node or the `skos:Collection`. A separate probe checks
-conditional XKOS associations and their correspondence links.
+place for the `dcat:Dataset` node or the `skos:Collection`. Search then has to find every
+concept by its English prefLabel, which shows PyST indexed the load in Typesense. The concept
+must be among the hits, not the top one: a pilot class can share a label with a concept in
+another scheme ("ferrous metal", "permanent magnet") and rank above it. A separate
+probe checks conditional XKOS associations and their correspondence links.
 """
 
 import argparse
@@ -170,6 +174,27 @@ def read_back(base: str) -> Graph:
     return back
 
 
+def check_search(g: Graph, base: str) -> bool:
+    """Whether PyST search returns every concept among the hits for its English prefLabel."""
+    searched = found = 0
+    for concept in sorted(set(g.subjects(RDF.type, SKOS.Concept)), key=str):
+        for label in g.objects(concept, SKOS.prefLabel):
+            if isinstance(label, Literal) and label.language == "en":
+                searched += 1
+                q = urllib.parse.urlencode({"query": str(label), "language": "en", "semantic": "false"})
+                hits = call(base, "GET", f"/api/v1/concepts/search/?{q}")
+                assert isinstance(hits, list)
+                ids = [hit["id_"] for hit in hits]
+                if str(concept) in ids:
+                    found += 1
+                    if ids[0] != str(concept):
+                        sys.stdout.write(f"found, not as the top hit: {label!s} -> <{concept}> (top <{ids[0]}>)\n")
+                else:
+                    sys.stderr.write(f"not found by search: {label!s} -> <{concept}>\n")
+    sys.stdout.write(f"{found} of {searched} concepts found by search for their English label\n")
+    return searched > 0 and found == searched
+
+
 def check_conditional_associations(base: str) -> bool:
     xkos = Namespace("http://rdf-vocabulary.ddialliance.org/xkos#")
     fixture = Graph().parse(
@@ -278,7 +303,7 @@ def main() -> int:
     args = parser.parse_args()
 
     g = Graph().parse(args.graph)
-    for _ in range(60):  # PyST takes a few seconds to start once its container is up
+    for _ in range(180):  # PyST starts once Typesense has its embedding model, which it may download first
         try:
             call(args.url, "GET", "/api/v1/status/")
             break
@@ -307,7 +332,7 @@ def main() -> int:
     if lost or added:
         return 1
     try:
-        if not check_conditional_associations(args.url):
+        if not (check_search(g, args.url) and check_conditional_associations(args.url)):
             return 1
     except PySTRefusedError as err:
         sys.stderr.write(f"PyST refused: {err}\n")

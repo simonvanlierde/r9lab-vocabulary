@@ -74,14 +74,9 @@ local-check: crosswalk-check
 reconcile port="8742" *args:
     uv run python -m r9lab_vocabulary.reconcile serve --port {{ port }} {{ args }}
 
-# Check the vocabulary and two conditional tag associations in a throwaway PyST (tests/pyst/compose.yaml, Docker). Needs `just rdf` first.
+# Check the vocabulary, its search and two conditional tag associations in a throwaway PyST with Typesense (tests/pyst/, Docker). Needs `just rdf` first.
 pyst-round-trip port="8741":
-    #!/usr/bin/env bash
-    set -euo pipefail
-    compose=(docker compose --progress quiet -p "r9lab-pyst-round-trip-{{ port }}" -f tests/pyst/compose.yaml)
-    trap '"${compose[@]}" down --volumes --remove-orphans >/dev/null 2>&1' EXIT
-    PYST_PORT={{ port }} "${compose[@]}" up --build --detach --wait
-    uv run python tests/pyst/round_trip.py dist/r9lab-vocabulary.ttl --url http://127.0.0.1:{{ port }}
+    tests/pyst/round-trip.sh {{ port }}
 
 # Rehearse staging, activation and rollback with two disposable local PyST stacks.
 pyst-replay:

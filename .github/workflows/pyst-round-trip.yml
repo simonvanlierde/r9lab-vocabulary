@@ -1,0 +1,67 @@
+name: pyst round trip
+
+# Loads the built vocabulary into a throwaway PyST with Postgres and Typesense
+# (tests/pyst/round-trip.sh, the script `just pyst-round-trip` runs) and checks that every
+# statement comes back and every concept is found by search. Not in the template, so
+# copier updates leave this file alone. PyST runs from a source archive pinned by commit
+# and built in Compose, not as an Actions service container, which needs a published image.
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+    paths:
+      - vocabulary/**
+      - src/**
+      - tests/pyst/**
+      - uv.lock
+      - .github/workflows/pyst-round-trip.yml
+  # Weekly, a day after the pipeline run.
+  schedule:
+    - cron: "0 6 * * 2"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}-${{ github.event_name }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  UV_MALWARE_CHECK: "1"
+  UV_PREVIEW_FEATURES: malware-check
+
+jobs:
+  round-trip:
+    name: "pyst: round trip with search"
+    if: github.event_name != 'pull_request' || !github.event.pull_request.draft
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        with:
+          enable-cache: true
+          save-cache: false
+          version: "0.13.9"
+
+      - run: uv sync --locked
+      # dist/r9lab-vocabulary.ttl, as `just pipeline` and `just rdf` write it.
+      - run: uv run r9lab-vocabulary fetch
+      - run: uv run r9lab-vocabulary build
+      - run: uv run r9lab-vocabulary rdf
+      - run: tests/pyst/round-trip.sh
+
+  notify:
+    name: "pyst: report failure"
+    needs: [round-trip]
+    # A job that runs past timeout-minutes ends cancelled, not failed.
+    if: always() && github.event_name == 'schedule' && (contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled'))
+    permissions:
+      issues: write # opens or comments on the failure issue
+    uses: $/.github/workflows/report-failure.yml
+    with:
+      title: Weekly PyST round trip failed
