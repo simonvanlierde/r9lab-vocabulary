@@ -79,6 +79,13 @@ def test_a_rater_who_rejects_every_option_leaves_no_names_to_rank(tmp_path: Path
     assert report["draft right"][0] == sum(not d for _, _, d in babbitt_review.drafted())
 
 
+def test_an_empty_draft_is_wrong_when_the_rater_names_a_concept(tmp_path: Path, index: reconcile.Index) -> None:
+    rows = babbitt_review.read_sheet(fill(tmp_path, lambda *_: ("A", "", "")))
+    drafts = {name: concept for _, name, concept in babbitt_review.drafted()}
+    expected = sum(drafts[r["name"]] == r["options"]["A"] for r in rows)
+    assert babbitt_review.score(rows, index)["draft right"] == (expected, 70)
+
+
 @pytest.mark.parametrize(
     ("answer", "message"),
     [
