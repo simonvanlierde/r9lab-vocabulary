@@ -1,0 +1,31 @@
+{% extends "base.jinja" %}
+{% import "macros.jinja" as m with context %}
+{% block title %}Schemes{% endblock %}
+{% block description %}The concept schemes of the R9lab reference vocabulary, with their concepts and crosswalks.{% endblock %}
+{% block main %}
+<h1>R9lab reference vocabulary</h1>
+<p>Product types and component and material classes as SKOS, with crosswalks to other schemes.</p>
+<h2>Schemes</h2>
+<div class="scroll" role="region" aria-label="Schemes" tabindex="0">
+<table>
+  <thead><tr><th scope="col">Scheme</th><th scope="col">Concepts</th><th scope="col">Version</th><th scope="col">Modified</th><th scope="col">IRI</th></tr></thead>
+  <tbody>
+  {% for s in schemes %}
+    <tr>
+      <td><a href="{{ s.slug }}/index.html">{{ s.title }}</a></td>
+      <td>{{ s.concepts.values()|rejectattr("deprecated")|list|length }}</td>
+      <td>{{ s.version or "" }}</td>
+      <td>{{ s.modified or "" }}</td>
+      <td><code>{{ s.iri }}</code></td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% if downloads %}
+<h2>Downloads</h2>
+<ul>
+  {% for name in downloads %}<li><a href="{{ name }}">{{ name }}</a></li>{% endfor %}
+</ul>
+{% endif %}
+{% endblock %}

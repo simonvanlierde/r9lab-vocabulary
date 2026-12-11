@@ -1,0 +1,5 @@
+{#- The label of a concept in each language and a link to its page. `label(c)` writes one span per language; site.js shows the chosen one. -#}
+{% macro label(c) -%}
+{% for l in langs %}<span class="l" data-l="{{ l }}" lang="{{ l if l in c.labels else 'en' }}"{% if l != 'en' %} hidden{% endif %}>{{ c.labels.get(l) or c.labels.get('en') or c.id }}{% if l not in c.labels %} <span class="fallback">(en)</span>{% endif %}</span>{% endfor %}
+{%- endmacro %}
+{% macro link(c) %}<a href="{{ root }}{{ c.href }}">{{ label(c) }}</a>{% endmacro %}

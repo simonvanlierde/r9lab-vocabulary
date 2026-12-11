@@ -1,0 +1,91 @@
+{% extends "base.jinja" %}
+{% import "macros.jinja" as m with context %}
+{% set en = c.labels.get("en") or c.id %}
+{% block title %}{{ en }}{% endblock %}
+{% block description %}{{ c.definition or (en ~ ", a concept in " ~ s.title) }}{% endblock %}
+{% block head %}
+<script type="application/ld+json">{{ json({"@context": "https://schema.org", "@type": "DefinedTerm", "@id": c.iri, "name": en, "termCode": c.id, "description": c.definition, "inDefinedTermSet": s.iri})|safe }}</script>
+{% endblock %}
+{% macro concepts(iris) %}
+<ul>{% for x in internal(iris, by_iri) %}<li>{{ m.link(x) }}</li>{% endfor %}</ul>
+{% endmacro %}
+{% block nav %}
+<nav aria-label="Breadcrumb"><ol class="crumbs">
+  <li><a href="{{ root }}index.html">Schemes</a></li>
+  <li><a href="index.html">{{ s.title }}</a></li>
+  {% for b in internal(c.broader[:1], by_iri) %}<li>{{ m.link(b) }}</li>{% endfor %}
+  <li aria-current="page">{{ m.label(c) }}</li>
+</ol></nav>
+{% endblock %}
+{% block main %}
+<h1>{{ m.label(c) }}</h1>
+<p class="iri">IRI: <code>{{ c.iri }}</code>{% if c.notation %}, notation <code>{{ c.notation }}</code>{% endif %}</p>
+{% if c.deprecated %}
+<div class="banner" role="note">
+  <p><strong>Deprecated.</strong> This concept is kept so its IRI still resolves.
+  {% if c.replaced_by %}Use instead:{% endif %}</p>
+  {% if c.replaced_by %}{{ concepts(c.replaced_by) }}{% endif %}
+</div>
+{% endif %}
+{% if c.definition %}
+<h2>Definition</h2>
+<p>{{ c.definition }}</p>
+{% if c.source %}<p class="source">Source: {% if c.source.startswith(("http://", "https://")) %}<a href="{{ c.source }}">{{ c.source }}</a>{% else %}{{ c.source }}{% endif %}</p>{% endif %}
+{% endif %}
+{% if c.note %}<h2>Scope note</h2><p>{{ c.note }}</p>{% endif %}
+{% if c.examples %}
+<h2>Examples</h2>
+<ul>{% for e in c.examples %}<li>{{ e }}</li>{% endfor %}</ul>
+{% endif %}
+<h2>Labels</h2>
+<div class="scroll" role="region" aria-label="Labels" tabindex="0">
+<table>
+  <thead><tr><th scope="col">Language</th><th scope="col">Preferred</th><th scope="col">Also known as</th></tr></thead>
+  <tbody>
+  {% for l in langs if l in c.labels %}
+    <tr><td>{{ language_names.get(l, l) }} <code>{{ l }}</code></td>
+      <td lang="{{ l }}">{{ c.pref.get(l, [])|join(", ") }}</td>
+      <td lang="{{ l }}">{{ c.alt.get(l, [])|join(", ") }}</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% if c.broader or c.narrower or c.related %}
+<h2>Related concepts</h2>
+{% if c.broader %}<h3>Broader</h3>{{ concepts(c.broader) }}{% endif %}
+{% if c.narrower %}<h3>Narrower</h3>{{ concepts(c.narrower) }}{% endif %}
+{% if c.related %}<h3>Related</h3>{{ concepts(c.related) }}{% endif %}
+{% endif %}
+{% if c.matches %}
+<h2>Crosswalks</h2>
+<div class="scroll" role="region" aria-label="Crosswalks" tabindex="0">
+<table>
+  <thead><tr><th scope="col">Scheme</th><th scope="col">Code or id</th><th scope="col">Match</th></tr></thead>
+  <tbody>
+  {% for r in c.matches %}
+    <tr>
+      <td>{{ r.scheme }}</td>
+      <td>{% if r.iri and r.iri in by_iri %}<a href="{{ root }}{{ by_iri[r.iri].href }}">{{ r.code }}</a>{% elif r.iri %}<a href="{{ r.iri }}">{{ r.code }}</a>{% elif r.scheme.startswith("ORDS") %}<a href="{{ ords_codelist }}">{{ r.code }}</a>{% else %}<code>{{ r.code }}</code>{% endif %}</td>
+      <td>{{ r.match }}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+<p class="small">Match types are SKOS mapping relations from this concept to the target: exact, close, broad
+  (the target is broader), narrow or related. UNU-KEY and ORDS rows give the code only.</p>
+{% endif %}
+{% if c.names %}
+<h2>BAFU activity names</h2>
+<p>Patterns this concept uses to find activity names in the BAFU life cycle inventory. The names themselves are not shown.</p>
+<div class="scroll" role="region" aria-label="BAFU activity name patterns" tabindex="0">
+<table>
+  <thead><tr><th scope="col">Release</th><th scope="col">Pattern</th><th scope="col">Names matched</th></tr></thead>
+  <tbody>
+  {% for r in c.names %}<tr><td>{{ r.source }}</td><td><code>{{ r.pattern }}</code></td><td>{{ r.count }}</td></tr>{% endfor %}
+  </tbody>
+</table>
+</div>
+{% endif %}
+{% if repo %}<p><a href="{{ repo }}/issues/new?title={{ ('Concept ' ~ s.slug ~ ':' ~ c.id ~ ' (' ~ en ~ ')')|urlencode }}&amp;body={{ c.iri|urlencode }}">Suggest a change to this concept</a></p>{% endif %}
+{% endblock %}

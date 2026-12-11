@@ -664,6 +664,9 @@ review = [
     { name = "python-multipart" },
     { name = "uvicorn" },
 ]
+site = [
+    { name = "jinja2" },
+]
 
 [package.dev-dependencies]
 dev = [
@@ -671,7 +674,7 @@ dev = [
     { name = "pyshacl" },
     { name = "pytest" },
     { name = "pytest-cov" },
-    { name = "r9lab-vocabulary", extra = ["review"] },
+    { name = "r9lab-vocabulary", extra = ["review", "site"] },
     { name = "ruff" },
     { name = "ty" },
 ]
@@ -680,6 +683,7 @@ dev = [
 requires-dist = [
     { name = "fastapi", marker = "extra == 'review'", specifier = ">=0.165.0" },
     { name = "jinja2", marker = "extra == 'review'", specifier = ">=3.1.6" },
+    { name = "jinja2", marker = "extra == 'site'", specifier = ">=3.1.6" },
     { name = "jsonschema", specifier = ">=4.26.0" },
     { name = "python-multipart", marker = "extra == 'review'", specifier = ">=0.0.34" },
     { name = "pyyaml", specifier = ">=6.0.3" },
@@ -687,7 +691,7 @@ requires-dist = [
     { name = "sourceledger", extras = ["parquet"], specifier = ">=0.5.0" },
     { name = "uvicorn", marker = "extra == 'review'", specifier = ">=0.54.0" },
 ]
-provides-extras = ["review"]
+provides-extras = ["site", "review"]
 
 [package.metadata.requires-dev]
 dev = [
@@ -695,7 +699,7 @@ dev = [
     { name = "pyshacl", specifier = ">=0.40.2" },
     { name = "pytest", specifier = ">=9.2.0" },
     { name = "pytest-cov", specifier = ">=7.1.0" },
-    { name = "r9lab-vocabulary", extras = ["review"], editable = "." },
+    { name = "r9lab-vocabulary", extras = ["review", "site"], editable = "." },
     { name = "ruff", specifier = ">=0.17.3" },
     { name = "ty", specifier = ">=0.0.93" },
 ]

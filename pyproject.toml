@@ -23,6 +23,8 @@ classifiers     = ["Private :: Do Not Upload"]
 "r9lab-vocabulary" = "r9lab_vocabulary.pipeline:entry"
 
 [project.optional-dependencies]
+# `r9lab-vocabulary site`, the static concept pages.
+site = ["jinja2>=3.1.6"]
 review = [
   "fastapi>=0.165.0",
   "jinja2>=3.1.6",
@@ -36,7 +38,7 @@ dev = [
   "pyshacl>=0.40.2",
   "pytest>=9.2.0",
   "pytest-cov>=7.1.0",
-  "r9lab-vocabulary[review]",
+  "r9lab-vocabulary[review,site]",
   "ruff>=0.17.3",
   "ty>=0.0.93",
 ]
