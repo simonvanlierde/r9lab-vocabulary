@@ -651,6 +651,7 @@ name = "r9lab-vocabulary"
 version = "0.1.0"
 source = { editable = "." }
 dependencies = [
+    { name = "jsonschema" },
     { name = "pyyaml" },
     { name = "rdflib" },
     { name = "sourceledger", extra = ["parquet"] },
@@ -667,7 +668,6 @@ review = [
 [package.dev-dependencies]
 dev = [
     { name = "httpx2" },
-    { name = "jsonschema" },
     { name = "pyshacl" },
     { name = "pytest" },
     { name = "pytest-cov" },
@@ -680,6 +680,7 @@ dev = [
 requires-dist = [
     { name = "fastapi", marker = "extra == 'review'", specifier = ">=0.165.0" },
     { name = "jinja2", marker = "extra == 'review'", specifier = ">=3.1.6" },
+    { name = "jsonschema", specifier = ">=4.26.0" },
     { name = "python-multipart", marker = "extra == 'review'", specifier = ">=0.0.34" },
     { name = "pyyaml", specifier = ">=6.0.3" },
     { name = "rdflib", specifier = ">=7.6.0" },
@@ -691,7 +692,6 @@ provides-extras = ["review"]
 [package.metadata.requires-dev]
 dev = [
     { name = "httpx2", specifier = ">=2.16.2" },
-    { name = "jsonschema", specifier = ">=4.26.0" },
     { name = "pyshacl", specifier = ">=0.40.2" },
     { name = "pytest", specifier = ">=9.2.0" },
     { name = "pytest-cov", specifier = ">=7.1.0" },

@@ -1,7 +1,7 @@
 """Write the vocabulary out as SKOS, SSSOM and label tables.
 
-`to_graph` and `write` build the SKOS graph, `write_sssom` its SSSOM mapping set, and
-`labels` and `write_labels` the label tables.
+`to_graph` and `write` build the SKOS graph, `share_alike_graph` the CC BY-SA aliases,
+`write_sssom` its SSSOM mapping set, and `labels` and `write_labels` the label tables.
 
 Every scheme, and the vocabulary as a whole (`BASE`, a `dcat:Dataset`), carries release
 metadata (`About`): docs/decisions/0004-versioned-iris-and-scheme-dates.md says which, and why.
@@ -35,7 +35,7 @@ from r9lab_vocabulary.scheme import (
 )
 
 if TYPE_CHECKING:
-    from collections.abc import Mapping, Sequence
+    from collections.abc import Iterable, Mapping, Sequence
     from datetime import date
     from pathlib import Path
 
@@ -63,6 +63,20 @@ SSSOM_COLUMNS = (
 )
 # The 3rd edition (2026), which lists both the v2 keys and, in Table 19, the v1 codes.
 UNU_KEY_GUIDELINES = "https://doi.org/10.5281/zenodo.18328494"
+# Alias rows (docs/decisions/0011-alias-layers.md): the kind each builds, and the one layer
+# outside CC0, whose rows go to their own file and never into the CC0 graph.
+KINDS = {"alt": SKOS.altLabel, "hidden": SKOS.hiddenLabel}
+ACCEPTED_ROW = "accepted"  # the one alias status that is built
+SHARE_ALIKE = "kaikki"
+SHARE_ALIKE_FILE = "r9lab-vocabulary-kaikki.ttl"
+CC_BY_SA = URIRef("https://creativecommons.org/licenses/by-sa/4.0/")
+# REUSE header of the share-alike file, so it carries its licence wherever it is copied.
+# REUSE-IgnoreStart
+SHARE_ALIKE_HEADER = (
+    "# SPDX-FileCopyrightText: Wiktionary contributors <https://en.wiktionary.org/>\n"
+    "# SPDX-License-Identifier: CC-BY-SA-4.0\n"
+)
+# REUSE-IgnoreEnd
 
 
 @dataclass(frozen=True)
@@ -102,8 +116,11 @@ class About:
             g.add((node, DCAT.landingPage, URIRef(self.landing)))
 
 
-def to_graph(schemes: dict[str, Scheme], about: About) -> Graph:
-    """The whole vocabulary as one SKOS graph, its schemes the parts of one `dcat:Dataset`, all described by `about`."""
+def to_graph(schemes: dict[str, Scheme], about: About, aliases: Iterable[dict[str, Any]] = ()) -> Graph:
+    """The whole vocabulary as one SKOS graph, its schemes the parts of one `dcat:Dataset`, all described by `about`.
+
+    `aliases` are `aliases.load` rows: the accepted ones of the CC0 layers are added.
+    """
     g = Graph()
     namespaces = (("skos", SKOS), ("dcterms", DCTERMS), ("dcat", DCAT), ("schema", SDO), ("owl", OWL), ("bibo", BIBO))
     for prefix, ns in namespaces:
@@ -121,7 +138,44 @@ def to_graph(schemes: dict[str, Scheme], about: About) -> Graph:
     for scheme in schemes.values():
         _add_scheme(g, scheme, schemes, about)
         g.add((vocab, DCTERMS.hasPart, URIRef(scheme.iri)))
+    _add_aliases(g, schemes, (a for a in aliases if a["layer"] != SHARE_ALIKE))
     return g
+
+
+def share_alike_graph(schemes: dict[str, Scheme], about: About, aliases: Iterable[dict[str, Any]]) -> Graph:
+    """The accepted rows of the CC BY-SA layer that the CC0 layers lack, as a `dcat:Dataset` of its own.
+
+    Empty when there are none. Its labels sit on the CC0 graph's concept IRIs, so a user who
+    accepts the licence loads both files into one graph.
+    """
+    rows = list(aliases)
+    cc0, g = Graph(), Graph()
+    _add_aliases(cc0, schemes, (a for a in rows if a["layer"] != SHARE_ALIKE))
+    _add_aliases(g, schemes, (a for a in rows if a["layer"] == SHARE_ALIKE))
+    g -= cc0
+    if not len(g):
+        return g
+    g.bind("skos", SKOS)
+    g.bind("dcterms", DCTERMS)
+    for slug, scheme in schemes.items():
+        g.bind(f"r9-{slug}", Namespace(scheme.iri))
+    node = URIRef(BASE + SHARE_ALIKE_FILE)
+    g.add((node, RDF.type, DCAT.Dataset))
+    g.add((node, DCTERMS.title, Literal(f"{TITLE}: aliases from Wiktionary", lang=LANG)))
+    g.add((node, DCTERMS.license, CC_BY_SA))
+    g.add((node, DCTERMS.source, URIRef("https://en.wiktionary.org/")))
+    g.add((node, DCTERMS.source, URIRef("https://kaikki.org/")))
+    g.add((node, DCTERMS.relation, URIRef(BASE)))
+    g.add((node, OWL.versionInfo, Literal(about.version)))
+    return g
+
+
+def _add_aliases(g: Graph, schemes: dict[str, Scheme], rows: Iterable[dict[str, Any]]) -> None:
+    """Each accepted row as its concept's `skos:altLabel` or `skos:hiddenLabel`, tagged with its language."""
+    for row in rows:
+        if row["status"] == ACCEPTED_ROW:
+            slug, _, cid = row["concept"].partition(":")
+            g.add((URIRef(schemes[slug].iri + cid), KINDS[row["kind"]], Literal(row["label"], lang=row["lang"])))
 
 
 def _add_terms(g: Graph) -> None:
@@ -212,13 +266,20 @@ def _add_concept_text(g: Graph, node: URIRef, c: dict[str, Any]) -> None:
             g.add((node, DCTERMS.source, Literal(source)))
 
 
-def write(schemes: dict[str, Scheme], about: About, out: Path, matches: list[Match]) -> list[Path]:
-    """Write `r9lab-vocabulary.ttl`, `.jsonld` and `name-matches.csv` into `out`.
+def write(
+    schemes: dict[str, Scheme],
+    about: About,
+    out: Path,
+    matches: list[Match],
+    aliases: Sequence[dict[str, Any]] = (),
+) -> list[Path]:
+    """Write `r9lab-vocabulary.ttl`, `.jsonld`, `name-matches.csv` and, if it has labels, `SHARE_ALIKE_FILE` into `out`.
 
     `matches` is `checks.name_matches`: the CSV has one row per pattern and source (`bafu-2026-v1`) and its match count.
+    `aliases` are `aliases.load` rows. A share-alike file left from an earlier build is removed when there is none now.
     """
     out.mkdir(parents=True, exist_ok=True)
-    g = to_graph(schemes, about)
+    g = to_graph(schemes, about, aliases)
     ttl, jsonld, names = out / "r9lab-vocabulary.ttl", out / "r9lab-vocabulary.jsonld", out / "name-matches.csv"
     g.serialize(ttl, format="turtle")
     doc = _stable(json.loads(g.serialize(format="json-ld", auto_compact=True)))
@@ -229,7 +290,12 @@ def write(schemes: dict[str, Scheme], about: About, out: Path, matches: list[Mat
         for slug, cid, family, ver, pattern, hits in matches:
             label = schemes[slug].concepts[cid]["label"]
             w.writerow([schemes[slug].iri + cid, label, f"{family}-{ver}", pattern, len(hits)])
-    return [ttl, jsonld, names]
+    shared, share_alike = out / SHARE_ALIKE_FILE, share_alike_graph(schemes, about, aliases)
+    if not len(share_alike):
+        shared.unlink(missing_ok=True)
+        return [ttl, jsonld, names]
+    shared.write_text(SHARE_ALIKE_HEADER + share_alike.serialize(format="turtle"), encoding="utf-8")
+    return [ttl, jsonld, names, shared]
 
 
 def _stable(node: object) -> object:

@@ -40,7 +40,7 @@ import sourceledger
 import yaml
 from sourceledger import Source
 
-from r9lab_vocabulary import _bafu_cache, checks, export, scheme
+from r9lab_vocabulary import _bafu_cache, aliases, checks, export, scheme
 from r9lab_vocabulary._bafu_cache import NAME_COLUMNS
 
 if TYPE_CHECKING:
@@ -48,6 +48,7 @@ if TYPE_CHECKING:
 
 ROOT = Path(__file__).resolve().parents[2]  # the checkout this module runs from, for its commit date
 VOCABULARY = Path("vocabulary")
+ALIASES = VOCABULARY / "aliases"  # side files, docs/decisions/0011-alias-layers.md
 CITATION = Path("CITATION.cff")
 SHAPES = Path("shapes/r9lab.shacl.ttl")  # published beside the graph, so users can check their copy
 TAG_MAPPINGS = Path("mappings/r9lab-tags.sssom.tsv")
@@ -259,7 +260,8 @@ def rdf(out: Path) -> int:
     except FileNotFoundError as e:
         sys.stderr.write(f"error: {e}\n")
         return 3
-    errors = checks.validate(schemes, lists) + checks.check_codes(schemes, known)
+    rows, errors = aliases.load(ALIASES, schemes)
+    errors += checks.validate(schemes, lists) + checks.check_codes(schemes, known)
     errors += checks.check_tag_mappings(schemes, TAG_MAPPINGS)
     if errors:  # a broken pattern would not compile below
         sys.stderr.writelines(f"error: {e}\n" for e in errors)
@@ -270,6 +272,11 @@ def rdf(out: Path) -> int:
         for slug, cid, family, ver, pattern, hits in matches
         if not hits
     ]
+    # Over the share-alike labels too, since a user may load both files into one graph.
+    check = export.About("check")
+    errors += aliases.check_labels(
+        export.to_graph(schemes, check, rows) + export.share_alike_graph(schemes, check, rows)
+    )
     if errors:
         sys.stderr.writelines(f"error: {e}\n" for e in errors)
         return 1
@@ -284,7 +291,7 @@ def rdf(out: Path) -> int:
         return 1
     about = export.About(version("r9lab-vocabulary"), list(authors), repo, modified, authors)
     paths = [
-        *export.write(schemes, about, out, matches),
+        *export.write(schemes, about, out, matches, rows),
         Path(shutil.copy(SHAPES, out)),
         export.write_sssom(schemes, about, out),
         *export.write_labels(schemes, about.version, out),
