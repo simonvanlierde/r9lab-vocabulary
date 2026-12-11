@@ -51,7 +51,9 @@ RELATIONS = {
     "skos:closeMatch": "overlap",
     "skos:relatedMatch": "overlap",
 }
-# Credit for a predicted relation class (first) against the reference's (second); unlisted pairs earn 1/2.
+# Credit for one containment step: exact against broader or narrower, or overlap against any other class.
+PARTIAL = 0.5
+# Credit for a predicted relation class (first) against the reference's (second); unlisted pairs earn PARTIAL.
 CREDIT = {(c, c): 1.0 for c in CLASSES} | {("broader", "narrower"): 0.0, ("narrower", "broader"): 0.0}
 
 
@@ -125,7 +127,7 @@ def score(predicted: Iterable[Mapping], reference: Iterable[Mapping]) -> Score:
         for c in CLASSES
     }
     strict = sum(1 for p, r in hits.values() if p == r)
-    credit = sum(CREDIT.get(h, 0.5) for h in hits.values())
+    credit = sum(CREDIT.get(h, PARTIAL) for h in hits.values())
     return Score(relations, PRF(strict, len(pred), len(ref)), PRF(credit, len(pred), len(ref)))
 
 
@@ -152,8 +154,12 @@ def review_sets(
 
 
 def read_mappings(path: Path) -> list[Mapping]:
-    """The (subject, predicate, object) triples of an SSSOM TSV file."""
-    return [curate.key(row) for row in curate.read(path)[2]]
+    """The (subject, predicate, object) triples of an SSSOM TSV file; a negated row is refused."""
+    rows = curate.read(path)[2]
+    if negated := [curate.key(r) for r in rows if r.get("predicate_modifier")]:  # SSSOM allows only "Not"
+        msg = f"{path}: {' '.join(negated[0])} has predicate_modifier Not; negated mappings cannot be scored"
+        raise ValueError(msg)
+    return [curate.key(row) for row in rows]
 
 
 def table(s: Score) -> str:

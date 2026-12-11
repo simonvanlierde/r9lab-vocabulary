@@ -105,7 +105,7 @@ precision, recall and F1 scores:
 - **containment-aware**: a predicted mapping with the reference's object earns 1 for the right
   class, 1/2 for a class one containment step away (exact where the reference says broader or
   narrower, or overlap against any other class) and 0 for the opposite containment (broader
-  where the reference says narrower).
+  where the reference says narrower). The 1/2 is `PARTIAL` in `score.py`; both directions earn it.
 
 A worked example, the one the tests check. The reference maps tag a exactly to x, b broader to
 y, c narrower to z, d close to w and e exactly to v. A draft predicts a exact x, b exact y, c
@@ -127,8 +127,13 @@ What the numbers mean and what they cannot show:
   leans toward what was drafted.
 - The draft is the first mapping the log reviews for each tag in the reference. When a rater
   replaced the concept, the drafted mapping earns nothing.
+- A tag whose latest verdicts are only unsure (or only rejections) has no reference and drops out
+  of both sets, so the score says nothing about it.
 - The counts are small (a few dozen mappings); a difference of one mapping
-  moves a score by several points. Report the counts with the scores.
+  moves a score by several points. Report the counts with the scores. For example, 23 strict
+  agreements out of 32 mappings (0.719) have a 95% Wilson interval of 0.55 to 0.84.
+- A `sssom:NoTermFound` row is scored like any other mapping, and a row with
+  `predicate_modifier: Not` is refused.
 - The crosswalks to CPC, UNU-KEY, PMDco, ORDS, BAFU and Wikidata have no human reference yet,
   so they are not scored. Comparing a crosswalk with its own earlier draft measures how much it
   changed, not whether it is right.

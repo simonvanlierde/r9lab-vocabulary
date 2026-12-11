@@ -135,3 +135,10 @@ def test_main_scores_the_review_log(capsys: pytest.CaptureFixture[str]) -> None:
     draft, reference = score.review_sets(predictions, reviews)
     assert len(draft) == len(reference) > 0
     assert f"{len(reference)} reviewed mappings" in capsys.readouterr().out
+
+
+def test_negated_mapping_is_refused(tmp_path: Path) -> None:
+    cols = ("subject_id", "predicate_id", "predicate_modifier", "object_id")
+    (tmp_path / "m.tsv").write_text(tsv(cols, [dict(zip(cols, ("t:a", E, "Not", "c:x"), strict=True))]))
+    with pytest.raises(ValueError, match="predicate_modifier Not"):
+        score.read_mappings(tmp_path / "m.tsv")
