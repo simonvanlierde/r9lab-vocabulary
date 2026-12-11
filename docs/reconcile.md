@@ -32,9 +32,15 @@ The service reads every file once at start and keeps nothing between requests. C
 
 Labels in every language are matched, so with the example aliases "Kunststoff" finds the
 polymer concept and "Li-ion" the lithium-ion battery. A candidate's `name` is its preferred
-label in the language the request asks for: the `lang` parameter (`?lang=de`, or a `lang`
-form field beside `queries`), else the `Accept-Language` header, else English. A tag such as
+label in the language the request asks for: the `lang` parameter (`?lang=de` in the service URL,
+or a `lang` form field beside `queries`), else the `Accept-Language` header, else English. A tag such as
 `de-CH` falls back to `de`. A hidden label finds a concept but never names it.
+
+Neither is part of Reconciliation API 0.2, which says nothing about language. `Accept-Language`
+follows the 1.0 draft. The `lang` parameter is this service's own: to pick the language in
+OpenRefine, add `?lang=de` to the service URL you register there.
+In the 1.0 draft, a `lang` field inside a query or candidate means the language its text is
+written in; this service reads no such field and sets none.
 
 ## How a name is scored
 
@@ -98,9 +104,10 @@ either set is auto-matched outside its reference mapping when the query asks for
   are auto-matched to the product types of those names, where the answers give a component or
   none. Pick a type when your names are parts.
 - `--aliases GRAPH` adds that graph's labels to every row and a `--no-aliases` row without them.
-  With the example aliases, which include "Li-ion battery", one more Babbitt name is
-  auto-matched, in agreement with its reference. The example labels are test data, not reviewed,
-  and that name was in view when they were written.
+  The example aliases leave the main Babbitt rows unchanged and add one top-1 hit to the
+  `--no-tags` row ("li-ion battery" through the alternative label "Li-ion"). They are test data,
+  not reviewed, and the Babbitt names were in view when they were written, so that row is not an
+  independent test.
 - The counts measure agreement with the two reference mappings. Neither set establishes the error rate on new names.
 
 ## What OpenRefine can and cannot do with it

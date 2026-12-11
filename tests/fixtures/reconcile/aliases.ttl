@@ -11,7 +11,7 @@ materials:m0020
 
 components:c0002
     skos:prefLabel "Lithium-Ionen-Akku"@de, "lithium-ionbatterij"@nl, "batterie lithium-ion"@fr ;
-    skos:altLabel "Li-ion"@en, "Li-ion battery"@en, "Li-Ionen-Akku"@de, "Li-ion-accu"@nl .
+    skos:altLabel "Li-ion"@en, "Li-ion accumulator"@en, "Li-Ionen-Akku"@de, "Li-ion-accu"@nl .
 
 components:c0006
     skos:prefLabel "bestückte Leiterplatte"@de, "geassembleerde printplaat"@nl, "carte de circuit imprimé assemblée"@fr ;
