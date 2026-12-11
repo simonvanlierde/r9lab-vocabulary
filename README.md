@@ -169,6 +169,8 @@ Each rater's link is the page's address followed by the `/r/...` path printed fo
 (`docker compose` shows it in the stack's output): `http://127.0.0.1:8740` here, the proxy's
 address for raters elsewhere. [`docs/review-protocol.md`](docs/review-protocol.md) has the rules
 a rater follows.
+`just score-mappings` scores the drafted mappings against the reviewed ones, relation by relation
+([what the scores mean](docs/review-protocol.md#score-mappings-by-relation)).
 
 The [export tag proposals](docs/tag-concept-proposals.md) describe which gaps
 can be mapped by tag and which require a decision for each record, and which pilot key a part
