@@ -123,6 +123,10 @@ def _pref_in_the_scheme_language(root: Path) -> None:
     side_file(root, "curated", "en", [row("t:t01", "battery", kind="pref")])
 
 
+def _pref_in_a_regional_scheme_language(root: Path) -> None:
+    side_file(root, "curated", "en-GB", [row("t:t01", "accumulator", kind="pref", lang="en-GB")])
+
+
 def _yml_suffix(root: Path) -> None:
     side_file(root, "curated", "en", [row("t:t01", "accu")])
     (root / "curated" / "en.yaml").rename(root / "curated" / "en.yml")
@@ -139,6 +143,7 @@ def _nested_file(root: Path) -> None:
     [
         (_kaikki_pref, "aliases/0/kind: 'pref' should not be valid"),
         (_pref_in_the_scheme_language, "aliases/0: pref in en, which the scheme YAML labels"),
+        (_pref_in_a_regional_scheme_language, "aliases/0: pref in en-GB, which the scheme YAML labels"),
         (_yml_suffix, "en.yml: not a <layer>/<lang>.yaml side file"),
         (_nested_file, "nl/en.yaml: not a <layer>/<lang>.yaml side file"),
         (_kaikki_word_in_a_cc0_layer, "layer 'kaikki' is not its folder's"),

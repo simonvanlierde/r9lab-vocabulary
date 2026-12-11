@@ -37,7 +37,7 @@ def load(directory: Path, schemes: dict[str, Scheme]) -> tuple[list[dict[str, An
 
     An error is a file the schema rejects, a `layer` or row `lang` that differs from the file's
     path, a concept the vocabulary does not have, or a `pref` row in the language the scheme YAML
-    labels, which holds that prefLabel. No `directory` means no rows.
+    labels (any regional variant too), which holds that prefLabel. No `directory` means no rows.
 
     Any file under `directory` that is neither a side file nor in `OTHER_FILES` is an error too, so a
     `.yml` or nested side file is not skipped unread.
@@ -69,8 +69,8 @@ def load(directory: Path, schemes: dict[str, Scheme]) -> tuple[list[dict[str, An
                 errors.append(f"{where}: aliases/{n}: lang {row['lang']!r} is not the file's")
             if cid not in getattr(schemes.get(slug), "concepts", {}):
                 errors.append(f"{where}: aliases/{n}: no concept {row['concept']}")
-            if KINDS[row["kind"]] == SKOS.prefLabel and row["lang"] == LANG:
-                errors.append(f"{where}: aliases/{n}: pref in {LANG}, which the scheme YAML labels")
+            if KINDS[row["kind"]] == SKOS.prefLabel and row["lang"].partition("-")[0] == LANG:
+                errors.append(f"{where}: aliases/{n}: pref in {row['lang']}, which the scheme YAML labels")
             rows.append(row | {"layer": data["layer"]})
     return rows, errors
 
