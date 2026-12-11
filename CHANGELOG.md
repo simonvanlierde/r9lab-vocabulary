@@ -7,7 +7,7 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
-## [0.1.0] - 2026-12-03
+## [0.1.0] - 2026-12-11
 
 The first release. The schemes are experimental: concept ids are stable from here on, but labels,
 mappings and the product types may still change.
@@ -16,14 +16,14 @@ The mappings are not validated. Software proposed them and the maintainer merged
 and PMDco ids are checked against pinned copies of their sources, UNU-KEY and WEEE codes against
 fixed code lists, and CPV codes for their shape only. `just wikidata` checks the Wikidata items
 live; the build does not run it. No mapping has been checked against item records or by a second
-person. None of the 411 crosswalk rows has a verdict of its own. Of the 100 rows in
+person. None of the 416 crosswalk rows has a verdict of its own. Of the 100 rows in
 `mappings/r9lab-tags.sssom.tsv`, 32 carry one rater's agreement in `reviewer_id`; the other 68
 are proposals, 3 of them with only an "unsure" verdict.
 
 ### Added
 
 - Four SKOS concept schemes: 59 material classes under Ashby's six families, 59 component classes, 37 product types, and the eleven coarse material classes of a pilot study as a collection. A concept that goes away is deprecated with `replaced_by`, never deleted. Misspellings that records use are hidden labels (`skos:hiddenLabel`), found by search but never shown. See [What is in it](README.md#what-is-in-it).
-- Typed crosswalks, 411 in all, from each concept to CPC 2.1, PMDco v3.1.2, Wikidata and EU CPV codes, and from product types to WEEE Directive categories and UNU-KEY v1 and v2 codes ([ADR 0007](docs/decisions/0007-outside-codes-without-iris.md)). A product type that one UNU-KEY or WEEE category cannot cover, such as the luminaire, has no link to it. Materials and components also carry patterns for BAFU activity names, checked against BAFU:2025 v2 and BAFU:2026 v1.
+- Typed crosswalks, 416 in all, from each concept to CPC 2.1, PMDco v3.1.2, Wikidata and EU CPV codes, and from product types to WEEE Directive categories and UNU-KEY v1 and v2 codes ([ADR 0007](docs/decisions/0007-outside-codes-without-iris.md)). A product type that one UNU-KEY or WEEE category cannot cover, such as the luminaire, has no link to it. Materials and components also carry patterns for BAFU activity names, checked against BAFU:2025 v2 and BAFU:2026 v1.
 - Every concept has a definition with its source, examples and a scope note. The README lists the [sorting rules](README.md#sort-a-part) the notes follow.
 - Each GitHub release carries the SKOS graph as Turtle and JSON-LD, every crosswalk as SSSOM, the vocabulary's SHACL shapes, the tag mappings, and `labels.json` and `labels.md`, each concept's text and pilot keys for model prompts. See [Usage](README.md#usage).
 - Each scheme and the vocabulary as a whole say who made them, when, and which release they are, with a version IRI such as `https://w3id.org/r9lab/vocabulary/0.1.0/materials/` ([ADR 0004](docs/decisions/0004-versioned-iris-and-scheme-dates.md)). Each concept names the scheme that defines it (`rdfs:isDefinedBy`).
