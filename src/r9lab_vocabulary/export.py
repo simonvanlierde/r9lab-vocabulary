@@ -384,10 +384,12 @@ def _pilot_keys(schemes: dict[str, Scheme]) -> tuple[dict[tuple[str, str], set[s
     return inherited, own
 
 
-def labels(schemes: dict[str, Scheme]) -> list[dict[str, Any]]:
-    """Per scheme, each live concept by id: IRI, label, path, definition, scope note, examples, pilot keys.
+def labels(schemes: dict[str, Scheme], aliases: Iterable[dict[str, Any]] = ()) -> list[dict[str, Any]]:
+    """Per scheme, each live concept by id: IRI, label, path, definition, scope note, examples, pilot keys, aliases.
 
     The editorial note and the hidden labels stay out: one is for curators, the other holds misspellings.
+    `aliases` are `aliases.load` rows; `aliases` per concept maps a language to the accepted `alt`
+    labels of the CC0 layers, since these tables are CC0 too.
 
     The path follows the first `broader` only. `pilot` holds the key of each pilot class that
     maps onto the concept, or as `exact` or `narrow` onto any of its ancestors through every
@@ -396,6 +398,10 @@ def labels(schemes: dict[str, Scheme]) -> list[dict[str, Any]]:
     with ferrous or non-ferrous rather than as wrong.
     """
     inherited, own = _pilot_keys(schemes)
+    alt: dict[str, dict[str, list[str]]] = {}
+    for a in aliases:
+        if a["status"] == ACCEPTED_ROW and KINDS[a["kind"]] == SKOS.altLabel and a["layer"] != SHARE_ALIKE:
+            alt.setdefault(a["concept"], {}).setdefault(a["lang"], []).append(a["label"])
     out = []
     for slug, s in schemes.items():
         live = sorted(cid for cid, c in s.concepts.items() if not c.get("deprecated"))
@@ -423,25 +429,35 @@ def labels(schemes: dict[str, Scheme]) -> list[dict[str, Any]]:
                     "example": [e.strip() for e in texts(c, "example")],
                     "pilot": sorted(pilot[cid]),
                     "pilot_any": sorted(set().union(*(pilot[d] for d in below))),
+                    "aliases": {lang: sorted(set(v)) for lang, v in sorted(alt.get(f"{slug}:{cid}", {}).items())},
                 }
             )
         out.append({"slug": slug, "title": s.meta["title"], "iri": s.iri, "concepts": concepts})
     return out
 
 
-def write_labels(schemes: dict[str, Scheme], version: str, out: Path) -> list[Path]:
+def write_labels(
+    schemes: dict[str, Scheme], version: str, out: Path, aliases: Iterable[dict[str, Any]] = ()
+) -> list[Path]:
     """Write `labels.json` and `labels.md` into `out`: `labels`, as data and as a table per scheme."""
     out.mkdir(parents=True, exist_ok=True)
-    data = labels(schemes)
+    data = labels(schemes, aliases)
     json_path, md_path = out / "labels.json", out / "labels.md"
     json_path.write_text(
         json.dumps({"version": version, "schemes": data}, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
     )
     lines = [f"# R9lab vocabulary labels {version}"]
     for s in data:
-        lines += ["", f"## {s['title']}", "", "| id | label | path | definition | pilot |", "|---|---|---|---|---|"]
+        lines += [
+            "",
+            f"## {s['title']}",
+            "",
+            "| id | label | path | definition | pilot | aliases |",
+            "|---|---|---|---|---|---|",
+        ]
         for c in s["concepts"]:
-            cells = (c["id"], c["label"], " > ".join(c["path"]), c["definition"] or "", ", ".join(c["pilot"]))
+            names = ", ".join(f"{t} ({lang})" for lang, ts in c["aliases"].items() for t in ts)
+            cells = (c["id"], c["label"], " > ".join(c["path"]), c["definition"] or "", ", ".join(c["pilot"]), names)
             lines.append("| " + " | ".join(v.replace("|", "\\|").replace("\n", " ") for v in cells) + " |")
     md_path.write_text("\n".join(lines) + "\n", encoding="utf-8")
     return [json_path, md_path]

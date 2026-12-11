@@ -75,6 +75,14 @@ def test_rdf_builds_accepted_cc0_aliases_and_keeps_kaikki_apart(
     assert set(shared.subject_objects(SKOS.altLabel)) == {(t01, Literal("accumulateur", lang="fr"))}
     assert shared.value(URIRef(export.BASE + export.SHARE_ALIKE_FILE), DCTERMS.license) == export.CC_BY_SA
 
+    # The CC0 label tables show the CC0 alt labels only: no hidden label, no kaikki word.
+    doc = json.loads((out / "labels.json").read_text(encoding="utf-8"))
+    assert [c["aliases"] for c in doc["schemes"][0]["concepts"]] == [{"nl": ["accu"]}, {"fr": ["adaptateur"]}]
+    md = (out / "labels.md").read_text(encoding="utf-8")
+    assert "accu (nl) |" in md
+    assert "accumulateur" not in md
+    assert "batt (en)" not in md
+
     # With no kaikki row left, the file from the last build goes too.
     (side / "kaikki" / "fr.yaml").unlink()
     assert pipeline.main(["rdf", "--out", str(out)]) == 0

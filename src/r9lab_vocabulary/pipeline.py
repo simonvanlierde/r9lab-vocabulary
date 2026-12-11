@@ -294,7 +294,7 @@ def rdf(out: Path) -> int:
         *export.write(schemes, about, out, matches, rows),
         Path(shutil.copy(SHAPES, out)),
         export.write_sssom(schemes, about, out),
-        *export.write_labels(schemes, about.version, out),
+        *export.write_labels(schemes, about.version, out, rows),
     ]
     sys.stdout.writelines(f"{path}\n" for path in paths)
     return 0

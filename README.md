@@ -116,7 +116,8 @@ tag is gone: deprecate a concept with `replaced_by`, never delete it.
   A UNU-KEY row is an SSSOM 1.0 literal mapping, with the code in `object_label` and no `object_id`.
 - `dist/labels.json` and `dist/labels.md`: per scheme, each non-deprecated concept by id with
   its IRI, label, label path from its top concept, definition, and the keys of the pilot
-  classes it falls under (`pilot`), plus the keys of every concept below it (`pilot_any`). A model prompt can quote them. `labels.json` also carries
+  classes it falls under (`pilot`), plus the keys of every concept below it (`pilot_any`), and its
+  accepted `alt` aliases from the CC0 layers by language. A model prompt can quote them. `labels.json` also carries
   each scope note and example; the editorial note stays out. Evaluation answers are not kept
   in this repository.
 
