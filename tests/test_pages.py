@@ -2,28 +2,36 @@
 
 from __future__ import annotations
 
+import json
 import re
+import shutil
 from datetime import date
 from typing import TYPE_CHECKING
 
 import pytest
 from conftest import ROOT
-from rdflib import SKOS, Literal, URIRef
+from rdflib import SKOS, Graph, Literal, URIRef
+from test_aliases import CONCEPTS, row, side_file
 
 from r9lab_vocabulary import export, pages, pipeline, scheme
 
 if TYPE_CHECKING:
+    from collections.abc import Callable
     from pathlib import Path
 
 GOLDEN = ROOT / "tests" / "fixtures" / "golden"
 TOOLS = "https://w3id.org/r9lab/vocabulary/tools/"
 
 
-@pytest.fixture(scope="module")
-def site(tmp_path_factory: pytest.TempPathFactory) -> Path:
+def golden() -> Graph:
     authors, landing = pipeline.citation(GOLDEN / "CITATION.cff")
     about = export.About("1.0.0", list(authors), landing, date(2026, 2, 1), authors)
-    g = export.to_graph(scheme.load(GOLDEN / "vocabulary"), about)
+    return export.to_graph(scheme.load(GOLDEN / "vocabulary"), about)
+
+
+@pytest.fixture(scope="module")
+def site(tmp_path_factory: pytest.TempPathFactory) -> Path:
+    g = golden()
     g.add((URIRef(TOOLS + "t02"), SKOS.altLabel, Literal("schroevendraaier", lang="nl")))
     g.add((URIRef(TOOLS + "t02"), SKOS.hiddenLabel, Literal("scrwedriver", lang="en")))
     dist = tmp_path_factory.mktemp("dist")
@@ -103,3 +111,55 @@ def test_no_page_loads_anything_from_elsewhere(site: Path):
 def test_the_site_command_needs_the_built_graph(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
     assert pipeline.main(["site", "--dist", str(tmp_path)]) == 3
     assert "run `just rdf` first" in capsys.readouterr().err
+
+
+def test_vocabulary_text_is_escaped_in_html_attributes_and_json_ld(tmp_path: Path):
+    g = golden()
+    t01 = URIRef(TOOLS + "t01")
+    evil = '</script><!--<script>alert("x")</script>'
+    g.set((t01, SKOS.prefLabel, Literal(evil, lang="en")))
+    g.set((t01, SKOS.definition, Literal('a "quoted" <b>bold</b> definition', lang="en")))
+    pages.write(g, tmp_path / "site", tmp_path)
+    t01_html = read(tmp_path / "site", "tools/t01.html")
+    assert "<script>alert" not in t01_html
+    assert "<b>bold</b>" not in t01_html
+    assert 'content="a &#34;quoted&#34; &lt;b&gt;bold&lt;/b&gt; definition"' in t01_html
+    ld = re.search(r'<script type="application/ld\+json">(.*?)</script>', t01_html, re.DOTALL)
+    assert ld is not None
+    assert "<" not in ld.group(1)  # no `</script>` or `<!--` can end or confuse the script block
+    assert json.loads(ld.group(1))["name"] == evil
+    assert "<script>alert" not in read(tmp_path / "site", "tools/index.html")
+
+
+def test_no_share_alike_alias_reaches_a_page(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, stub_sources: Callable[..., None]
+):
+    stub_sources(concepts=CONCEPTS)
+    monkeypatch.setenv("SOURCE_DATE_EPOCH", "1767225600")
+    shutil.copy(ROOT / "CITATION.cff", tmp_path)
+    shutil.copytree(ROOT / "shapes", tmp_path / "shapes")
+    side = tmp_path / "vocabulary" / "aliases"
+    side_file(side, "wikidata", "nl", [row("t:t01", "accu", lang="nl")])
+    side_file(side, "curated", "en", [row("t:t01", "batt", kind="hidden")])
+    side_file(side, "kaikki", "fr", [row("t:t01", "accumulateur", lang="fr")])
+    dist = tmp_path / "dist"
+    assert pipeline.main(["rdf", "--out", str(dist)]) == 0
+    assert (dist / export.SHARE_ALIKE_FILE).exists()
+    assert pipeline.main(["site", "--dist", str(dist)]) == 0
+    text = " ".join(p.read_text(encoding="utf-8") for p in (dist / "site").rglob("*") if p.is_file())
+    assert "accu" in text
+    assert "accumulateur" not in text
+    assert "batt<" not in text
+    assert "Français" not in text  # the kaikki row's language does not reach the switch either
+
+
+def test_the_site_command_will_not_empty_a_folder_it_did_not_write(tmp_path: Path):
+    g = golden()
+    (tmp_path / "notes.txt").write_text("keep me", encoding="utf-8")
+    with pytest.raises(FileExistsError):
+        pages.write(g, tmp_path, tmp_path)
+    (tmp_path / "r9lab-vocabulary.ttl").write_text("", encoding="utf-8")
+    assert pipeline.main(["site", "--dist", str(tmp_path), "--out", str(tmp_path)]) == 3
+    assert (tmp_path / "notes.txt").exists()
+    pages.write(g, tmp_path / "site", tmp_path)
+    pages.write(g, tmp_path / "site", tmp_path)  # its own output it may replace

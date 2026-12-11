@@ -412,7 +412,11 @@ def site(dist: Path, out: Path) -> int:
     except ImportError as e:
         sys.stderr.write(f"error: {e}; install the `site` extra (`uv run --extra site r9lab-vocabulary site`)\n")
         return 3
-    written = pages.write(rdflib.Graph().parse(graph), out, dist, ords.TABLE)
+    try:
+        written = pages.write(rdflib.Graph().parse(graph), out, dist, ords.TABLE)
+    except FileExistsError as e:
+        sys.stderr.write(f"error: {e}\n")
+        return 3
     sys.stdout.write(f"{out}: {len(written)} pages\n")
     return 0
 

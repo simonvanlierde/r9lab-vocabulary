@@ -219,7 +219,7 @@ def _names(path: Path, by_iri: dict[str, Concept]) -> None:
 
 
 def write(graph: Graph, out: Path, dist: Path, ords: Path | None = None) -> list[Path]:
-    """Write the site into `out` (emptied first) and return the pages written.
+    """Write the site into `out` (emptied first if it holds an earlier site) and return the pages written.
 
     `dist` is where `rdf` wrote, for its `name-matches.csv` and the download files; `ords` the ORDS
     review table. A missing file is skipped.
@@ -249,9 +249,14 @@ def write(graph: Graph, out: Path, dist: Path, ords: Path | None = None) -> list
         "repo": str(landing) if landing is not None else None,
         "ords_codelist": ORDS_CODELIST,
         "internal": internal,
-        "json": lambda value: json.dumps(value, ensure_ascii=False).replace("</", "<\\/"),
+        # No `<` in a script block: `</script>` would end it and `<!--` changes how it is parsed.
+        "json": lambda value: json.dumps(value, ensure_ascii=False).replace("<", "\\u003c"),
     }
     if out.exists():
+        # Only a folder this command wrote is emptied: `--out` pointed at anything else stops here.
+        if any(out.iterdir()) and not (out / "site.js").is_file():
+            msg = f"{out} is not empty and holds no earlier site; choose an empty or new folder"
+            raise FileExistsError(msg)
         shutil.rmtree(out)
     out.mkdir(parents=True)
     for asset in ("site.css", "site.js"):
