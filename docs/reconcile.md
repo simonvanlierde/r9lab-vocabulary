@@ -74,8 +74,8 @@ either set is auto-matched outside its reference mapping when the query asks for
   tag rows, and any hidden label spelt the same, are taken out of the index. The answer is the
   concept the file maps it to. Preferred labels stay in, and the vocabulary was written with
   these tags in view, so this is easier than names the vocabulary has never seen.
-- **Babbitt et al. (2020).** The 11 material classes and 59 assembly names in the development half
-  of a public set of bills of materials for consumer electronics
+- **Babbitt et al. (2020).** The 11 material column headers, which both halves share, and the 59
+  assembly names in the development half of a public set of bills of materials for consumer electronics
   ([Figshare v4](https://doi.org/10.6084/m9.figshare.11306792.v4), CC0). A language model helped draft
   their reference concepts against materials and components. These assignments await human review.
   After normalization, 10 of the 70 names occur in the index as labels or tags. Five of the 70 occur as tags.
@@ -84,6 +84,31 @@ either set is auto-matched outside its reference mapping when the query asks for
   are auto-matched to the product types of those names, where the answers give a component or
   none. Pick a type when your names are parts.
 - The counts measure agreement with the two reference mappings. Neither set establishes the error rate on new names.
+
+### Review the Babbitt reference
+
+The Babbitt answers become a measured reference once a person has rated them blind.
+[`tests/fixtures/reconcile/babbitt-2020-review-sheet.tsv`](../tests/fixtures/reconcile/babbitt-2020-review-sheet.tsv)
+gives each of the 70 names six materials and components concepts in a fixed random order. They
+are chosen without the drafted answer: the service's candidates for the whole name, then for each
+word of it, then the concepts whose labels are spelt closest to the name. If the draft is not among
+the six, it takes the place of the least close one. So rows with and without a draft both offer
+the concepts nearest the name, and the sheet does not say which is which. The rater picks a letter,
+names a concept outside the options, or marks that none fits. Instructions are at the top of the sheet.
+
+```sh
+uv run python tests/babbitt_review.py score                    # a partial sheet scores its rated rows
+uv run python tests/babbitt_review.py score --write-fixture    # all rows rated: the answers replace the draft
+```
+
+`score` prints top 1, 3 and 5 for the names a concept fits, how often the drafted answer was right,
+the share of names no concept fits and the auto-matches outside the reviewed answer, each with a
+Wilson 95% interval. With `--write-fixture` the table above and the auto-match test in `just py-test`
+then run against the reviewed answers.
+
+The options come from the service, so a concept it never offers is easier to miss. That makes the
+top-k counts an upper bound; the column for a concept outside the options is the check on it. One
+rater gives no agreement figure: a second rater on the same sheet would.
 
 ## What OpenRefine can and cannot do with it
 

@@ -136,6 +136,11 @@ script can match free-text material, component and product names to concepts. It
 candidates for review. The [reconciliation guide](docs/reconcile.md) gives OpenRefine, curl and
 Python examples, explains the scores and compares results with two reference mappings.
 
+The Babbitt reference mapping in that comparison was drafted with a language model. To review it,
+fill in [`tests/fixtures/reconcile/babbitt-2020-review-sheet.tsv`](tests/fixtures/reconcile/babbitt-2020-review-sheet.tsv)
+in a spreadsheet (instructions at its top, about 40 minutes), then run
+`uv run python tests/babbitt_review.py score` ([how it is scored](docs/reconcile.md#review-the-babbitt-reference)).
+
 ### Review the tag mappings
 
 `just review` runs with the `review` extra (FastAPI, uvicorn), and needs the raters' ORCID CURIEs

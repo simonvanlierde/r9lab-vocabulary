@@ -74,13 +74,13 @@ def leave_one_out(index: reconcile.Index, types: list[str] | None = None) -> lis
 
 
 def babbitt(index: reconcile.Index, types: list[str] | None = None) -> list[Outcome]:
-    """Each Babbitt name, queried against its drafted reference concept."""
+    """Each Babbitt name, queried against its reference concepts."""
     meta, _ = read_sssom(TAGS)
     lines = [line.split("\t") for line in BABBITT.read_text().splitlines() if not line.startswith("#")]
     return [
         Outcome(
             name,
-            frozenset([iri(concept, meta["curie_map"])] if concept else []),
+            frozenset(iri(c, meta["curie_map"]) for c in concept.split()),
             reconcile.candidates(index, {"query": name, "type": types}),
         )
         for _, name, concept in lines[1:]
