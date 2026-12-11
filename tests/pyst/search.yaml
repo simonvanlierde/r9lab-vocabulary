@@ -21,7 +21,8 @@ services:
   # PyST creates one collection per language at start-up, each with embedding fields. The
   # first makes Typesense download and load its embedding model (about 130 MB, 15 s on a
   # fast line), longer than PyST's fixed 10 s client timeout, so PyST would fail to start.
-  # This creates a collection with the same model first; nothing searches it.
+  # This creates a collection with the same model first, giving up after 300 s; nothing
+  # searches it.
   typesense-warm:
     image: *typesense
     entrypoint: [bash, -c]
@@ -32,7 +33,7 @@ services:
         exec 3<>/dev/tcp/typesense/8108;
         printf 'POST /collections HTTP/1.0\r\nX-TYPESENSE-API-KEY: round-trip\r\nContent-Length: %d\r\n\r\n%s'
         "$${#body}" "$$body" >&3;
-        grep -q '"name":"warm"' <&3
+        timeout 300 grep -q '"name":"warm"' <&3
     depends_on:
       typesense:
         condition: service_healthy
