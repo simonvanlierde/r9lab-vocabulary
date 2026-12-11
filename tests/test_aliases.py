@@ -142,13 +142,13 @@ def _nested_file(root: Path) -> None:
     ("make", "message"),
     [
         (_kaikki_pref, "aliases/0/kind: 'pref' should not be valid"),
-        (_pref_in_the_scheme_language, "aliases/0: pref in en, which the scheme YAML labels"),
-        (_pref_in_a_regional_scheme_language, "aliases/0: pref in en-GB, which the scheme YAML labels"),
+        (_pref_in_the_scheme_language, "aliases/0: t:t01: pref in en, which the scheme YAML labels"),
+        (_pref_in_a_regional_scheme_language, "aliases/0: t:t01: pref in en-GB, which the scheme YAML labels"),
         (_yml_suffix, "en.yml: not a <layer>/<lang>.yaml side file"),
         (_nested_file, "nl/en.yaml: not a <layer>/<lang>.yaml side file"),
         (_kaikki_word_in_a_cc0_layer, "layer 'kaikki' is not its folder's"),
         (_lang_not_the_file_name, "lang 'fr' is not the file's"),
-        (_unknown_concept, "no concept t:t99"),
+        (_unknown_concept, "aliases/0: t:t99: no such concept"),
         (_accepted_without_reviewer, "'reviewer' is a required property"),
     ],
 )
@@ -295,3 +295,25 @@ def test_reconcile_finds_an_accepted_alias_of_the_vocabulary_it_builds(stub_sour
     index = reconcile.load(None, None)
     assert [c["id"] for c in reconcile.candidates(index, {"query": "accu"})] == [export.BASE + "t/t01"]
     assert reconcile.candidates(index, {"query": "lader"}) == []
+
+
+def test_rdf_reports_every_side_file_and_label_error_at_once(
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+    stub_sources: Callable[..., None],
+):
+    stub_sources(concepts=CONCEPTS)
+    monkeypatch.setenv("SOURCE_DATE_EPOCH", "1767225600")
+    side = tmp_path / "vocabulary" / "aliases"
+    side_file(side, "curated", "en", [row("t:t01", "batt"), row("t:t99", "accu")])
+    side_file(side, "wikidata", "nl", [row("t:t02", "lader", kind="pref", lang="nl"), row("t:t02", "Lader", lang="nl")])
+    (side / "wikidata" / "fr.yaml").write_text("layer: [wikidata\n", encoding="utf-8")
+    assert pipeline.main(["rdf", "--out", str(tmp_path / "dist")]) == 1
+    err = capsys.readouterr().err.splitlines()
+    side = Path("vocabulary", "aliases")  # the build runs from the repository root
+    assert f"error: {side / 'curated' / 'en.yaml'}: aliases/1: t:t99: no such concept" in err
+    assert f"error: {side / 'wikidata' / 'nl.yaml'}: aliases/1: t/t02: alias 'Lader'@nl is its prefLabel" in err
+    assert any(line.startswith(f"error: {side / 'wikidata' / 'fr.yaml'}: not YAML:") for line in err)
+    assert err[-1] == "error: 3 problems in the vocabulary; nothing written"
+    assert not (tmp_path / "dist" / "r9lab-vocabulary.ttl").exists()

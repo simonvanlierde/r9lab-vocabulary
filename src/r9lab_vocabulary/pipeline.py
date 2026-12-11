@@ -260,14 +260,14 @@ def rdf(out: Path) -> int:
     except FileNotFoundError as e:
         sys.stderr.write(f"error: {e}\n")
         return 3
-    rows, errors = aliases.load(ALIASES, schemes)
-    errors += checks.validate(schemes, lists) + checks.check_codes(schemes, known)
+    # Side-file errors wait for the label checks, so one run lists every problem.
+    rows, side_errors = aliases.load(ALIASES, schemes)
+    errors = checks.validate(schemes, lists) + checks.check_codes(schemes, known)
     errors += checks.check_tag_mappings(schemes, TAG_MAPPINGS)
     if errors:  # a broken pattern would not compile below
-        sys.stderr.writelines(f"error: {e}\n" for e in errors)
-        return 1
+        return _fail(errors + side_errors)
     matches = checks.name_matches(schemes, lists)
-    errors = [
+    errors = side_errors + [
         f"{slug}/{cid}: {family} pattern {pattern!r} matches no live name in {family}-{ver}"
         for slug, cid, family, ver, pattern, hits in matches
         if not hits
@@ -275,11 +275,10 @@ def rdf(out: Path) -> int:
     # Over the share-alike labels too, since a user may load both files into one graph.
     check = export.About("check")
     errors += aliases.check_labels(
-        export.to_graph(schemes, check, rows) + export.share_alike_graph(schemes, check, rows)
+        export.to_graph(schemes, check, rows) + export.share_alike_graph(schemes, check, rows), rows
     )
     if errors:
-        sys.stderr.writelines(f"error: {e}\n" for e in errors)
-        return 1
+        return _fail(errors)
     if (modified := commit_date()) is None:
         hint = f"set SOURCE_DATE_EPOCH or build in {ROOT} as a git checkout"
         sys.stderr.write(f"error: no commit date for dct:modified: {hint}\n")
@@ -298,6 +297,13 @@ def rdf(out: Path) -> int:
     ]
     sys.stdout.writelines(f"{path}\n" for path in paths)
     return 0
+
+
+def _fail(errors: list[str]) -> int:
+    """Print each error and a count, and return the exit code for problems found."""
+    sys.stderr.writelines(f"error: {e}\n" for e in errors)
+    sys.stderr.write(f"error: {len(errors)} problem{'s' * (len(errors) != 1)} in the vocabulary; nothing written\n")
+    return 1
 
 
 def wikidata_labels(qids: list[str]) -> dict[str, str | None]:

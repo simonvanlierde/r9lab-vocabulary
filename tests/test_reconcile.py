@@ -12,6 +12,7 @@ import reconcile_accuracy
 from conftest import ROOT, Schemes, built
 
 from r9lab_vocabulary import export, reconcile, scheme
+from r9lab_vocabulary.norm import norm
 from r9lab_vocabulary.reconcile import SCORES
 
 if TYPE_CHECKING:
@@ -272,7 +273,7 @@ def test_serve_reports_a_bind_error(monkeypatch: pytest.MonkeyPatch, capsys: pyt
     [("PC/ABS", "pc+abs"), ("Acrylic, PMMA", "acrylic (pmma)"), ("\uff30\uff23", "pc"), ("Cafe\u0301", "Caf\u00e9")],
 )
 def test_punctuation_width_and_accents_fold_away(variant: str, label: str):
-    assert reconcile.norm(variant) == reconcile.norm(label)
+    assert norm(variant) == reconcile.norm(label)
 
 
 def test_a_boolean_limit_is_not_a_number(index: reconcile.Index):
