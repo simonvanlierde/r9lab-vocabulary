@@ -273,7 +273,7 @@ def test_serve_reports_a_bind_error(monkeypatch: pytest.MonkeyPatch, capsys: pyt
     [("PC/ABS", "pc+abs"), ("Acrylic, PMMA", "acrylic (pmma)"), ("\uff30\uff23", "pc"), ("Cafe\u0301", "Caf\u00e9")],
 )
 def test_punctuation_width_and_accents_fold_away(variant: str, label: str):
-    assert norm(variant) == reconcile.norm(label)
+    assert norm(variant) == norm(label)
 
 
 def test_a_boolean_limit_is_not_a_number(index: reconcile.Index):

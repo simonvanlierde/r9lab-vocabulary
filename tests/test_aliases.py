@@ -307,13 +307,17 @@ def test_rdf_reports_every_side_file_and_label_error_at_once(
     monkeypatch.setenv("SOURCE_DATE_EPOCH", "1767225600")
     side = tmp_path / "vocabulary" / "aliases"
     side_file(side, "curated", "en", [row("t:t01", "batt"), row("t:t99", "accu")])
-    side_file(side, "wikidata", "nl", [row("t:t02", "lader", kind="pref", lang="nl"), row("t:t02", "Lader", lang="nl")])
+    unreviewed = row("t:t01", "accu", lang="nl")
+    del unreviewed["reviewer"]
+    nl = [row("t:t02", "lader", kind="pref", lang="nl"), row("t:t02", "Lader", lang="nl"), unreviewed]
+    side_file(side, "wikidata", "nl", nl)
     (side / "wikidata" / "fr.yaml").write_text("layer: [wikidata\n", encoding="utf-8")
     assert pipeline.main(["rdf", "--out", str(tmp_path / "dist")]) == 1
     err = capsys.readouterr().err.splitlines()
     side = Path("vocabulary", "aliases")  # the build runs from the repository root
     assert f"error: {side / 'curated' / 'en.yaml'}: aliases/1: t:t99: no such concept" in err
     assert f"error: {side / 'wikidata' / 'nl.yaml'}: aliases/1: t/t02: alias 'Lader'@nl is its prefLabel" in err
+    assert f"error: {side / 'wikidata' / 'nl.yaml'}: aliases/2: 'reviewer' is a required property" in err
     assert any(line.startswith(f"error: {side / 'wikidata' / 'fr.yaml'}: not YAML:") for line in err)
-    assert err[-1] == "error: 3 problems in the vocabulary; nothing written"
+    assert err[-1] == "error: 4 problems in the vocabulary; nothing written"
     assert not (tmp_path / "dist" / "r9lab-vocabulary.ttl").exists()

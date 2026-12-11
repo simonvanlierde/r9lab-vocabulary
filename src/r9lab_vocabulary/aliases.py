@@ -41,7 +41,8 @@ def load(directory: Path, schemes: dict[str, Scheme]) -> tuple[list[dict[str, An
     An error is a file that is not YAML or that the schema rejects, a `layer` or row `lang` that
     differs from the file's path, a concept the vocabulary does not have, or a `pref` row in the
     language the scheme YAML labels (any regional variant too), which holds that prefLabel. Every
-    error is listed, and a row with one is left out of the rows. Each row keeps its `where`
+    error is listed. A row with one is left out of the rows, and a file with one outside its rows
+    gives none. Each row keeps its `where`
     (`<file>: aliases/<n>`), so `check_labels` can name it. No `directory` means no rows.
 
     Any file under `directory` that is neither a side file nor in `OTHER_FILES` is an error too, so a
@@ -67,12 +68,18 @@ def load(directory: Path, schemes: dict[str, Scheme]) -> tuple[list[dict[str, An
             at = f"line {e.problem_mark.line + 1}: " if e.problem_mark else ""
             errors.append(f"{path}: not YAML: {at}{e.problem or e.context}")
             continue
-        if problems := list(validator.iter_errors(data)):
-            errors += [f"{path}: {'/'.join(map(str, e.absolute_path)) or 'file'}: {e.message}" for e in problems]
+        problems = list(validator.iter_errors(data))
+        errors += [f"{path}: {'/'.join(map(str, e.absolute_path)) or 'file'}: {e.message}" for e in problems]
+        # A schema error inside one row leaves out that row only, so the label checks still see the others.
+        at = [tuple(e.absolute_path) for e in problems]
+        if any(len(p) < 2 or p[:1] != ("aliases",) for p in at):
             continue
+        bad = {p[1] for p in at}
         if data["layer"] != path.parent.name:
             errors.append(f"{path}: layer {data['layer']!r} is not its folder's")
         for n, row in enumerate(data["aliases"]):
+            if n in bad:
+                continue
             slug, _, cid = row["concept"].partition(":")
             where = f"{path}: aliases/{n}"
             problems = [
