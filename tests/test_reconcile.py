@@ -134,7 +134,7 @@ def test_metadata_only_graph_is_refused(tmp_path: Path, index: reconcile.Index):
 
 @pytest.fixture(scope="module")
 def url(index: reconcile.Index) -> Iterator[str]:
-    server = reconcile.ThreadingHTTPServer(("127.0.0.1", 0), reconcile.handler(index))
+    server = reconcile.Server(("127.0.0.1", 0), reconcile.handler(index))
     threading.Thread(target=server.serve_forever, daemon=True).start()
     yield f"http://127.0.0.1:{server.server_port}/"
     server.shutdown()
@@ -244,7 +244,7 @@ def test_serve_binds_to_localhost_by_default(monkeypatch: pytest.MonkeyPatch):
     bound = []
     monkeypatch.setattr(reconcile, "load", lambda *_: reconcile.Index())
     monkeypatch.setattr(
-        reconcile, "ThreadingHTTPServer", lambda address, _: bound.append(address) or contextlib.nullcontext(_Stop())
+        reconcile, "Server", lambda address, _: bound.append(address) or contextlib.nullcontext(_Stop())
     )
     reconcile.main(["serve", "--port", "0"])
     assert bound == [("127.0.0.1", 0)]
@@ -262,7 +262,7 @@ def test_serve_reports_a_bind_error(monkeypatch: pytest.MonkeyPatch, capsys: pyt
         msg = "address unavailable"
         raise OSError(msg)
 
-    monkeypatch.setattr(reconcile, "ThreadingHTTPServer", unavailable)
+    monkeypatch.setattr(reconcile, "Server", unavailable)
     assert reconcile.main(["serve", "--no-tags"]) == 3
     assert "cannot serve on 127.0.0.1" in capsys.readouterr().err
 
@@ -293,3 +293,123 @@ def test_typed_auto_matches_agree_with_the_reference_mappings(index: reconcile.I
     outcomes = [*reconcile_accuracy.leave_one_out(index, reconcile_accuracy.TYPES)]
     outcomes += reconcile_accuracy.babbitt(index, reconcile_accuracy.TYPES)
     assert [o.name for o in outcomes if o.false_match] == []
+
+
+ALIASES = ROOT / "tests" / "fixtures" / "reconcile" / "aliases.ttl"
+
+
+@pytest.fixture(scope="module")
+def aliased() -> reconcile.Index:
+    """The real vocabulary and tag file with the German, Dutch and French labels of the alias fixture."""
+    return reconcile.load(None, ROOT / "mappings" / "r9lab-tags.sssom.tsv", ALIASES)
+
+
+@pytest.mark.parametrize(
+    ("query", "concept", "how"),
+    [
+        ("Li-ion", COMPONENTS + "c0002", "altLabel"),
+        ("Kunststoff", MATERIALS + "m0020", "altLabel"),
+        ("kunststof", MATERIALS + "m0020", "altLabel"),
+        ("Lithium-Ionen-Akku", COMPONENTS + "c0002", "prefLabel"),
+        ("Kunstoff", MATERIALS + "m0020", "hiddenLabel"),
+    ],
+)
+def test_alias_labels_in_any_language_match_their_concept(
+    index: reconcile.Index, aliased: reconcile.Index, query: str, concept: str, how: str
+):
+    assert ask(index, query) == []
+    top = ask(aliased, query)[0]
+    assert (top["id"], top["features"][0]["id"], top["score"], top["match"]) == (concept, how, SCORES[how], True)
+
+
+@pytest.mark.parametrize(
+    ("langs", "name"),
+    [([], "polymer"), (["de"], "Polymer"), (["de-ch"], "Polymer"), (["ja", "nl"], "polymeer"), (["ja"], "polymer")],
+)
+def test_a_candidate_is_named_in_the_first_language_asked_for_that_it_has(
+    aliased: reconcile.Index, langs: list[str], name: str
+):
+    # "Kunstoff" is a hidden label: it finds the concept but never names it.
+    assert reconcile.reconcile(aliased, {"q": {"query": "Kunstoff"}}, langs)["q"]["result"][0]["name"] == name
+
+
+def test_lang_parameter_wins_over_accept_language(aliased: reconcile.Index):
+    def name(params: dict[str, list[str]], header: str) -> str:
+        queries = [json.dumps({"q": {"query": "Li-ion"}})]
+        _, body = reconcile.respond(aliased, "/", {"queries": queries, **params}, "", accept_language=header)
+        return body["q"]["result"][0]["name"]
+
+    assert name({}, "") == "lithium-ion battery"
+    assert name({}, "fr;q=0.5, nl, *") == "lithium-ionbatterij"
+    assert name({"lang": ["FR"]}, "nl") == "batterie lithium-ion"
+
+
+def test_a_post_reads_lang_from_the_service_url(aliased: reconcile.Index):
+    server = reconcile.Server(("127.0.0.1", 0), reconcile.handler(aliased))
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    try:
+        form = urlencode({"queries": json.dumps({"q": {"query": "Li-ion"}})}).encode()
+        body, _ = fetch(f"http://127.0.0.1:{server.server_port}/?lang=de", form)
+    finally:
+        server.shutdown()
+        server.server_close()
+    assert body["q"]["result"][0]["name"] == "Lithium-Ionen-Akku"
+
+
+def test_two_preferred_labels_in_one_language_name_the_concept_stably(tmp_path: Path):
+    graph = tmp_path / "two.ttl"
+    graph.write_text(
+        "@prefix skos: <http://www.w3.org/2004/02/skos/core#> .\n"
+        f'<{MATERIALS}> a skos:ConceptScheme ; skos:prefLabel "materials"@en .\n'
+        f'<{MATERIALS}x> a skos:Concept ; skos:inScheme <{MATERIALS}> ; skos:prefLabel "b"@de, "a"@de, "c"@en .\n'
+    )
+    names = {reconcile.load(graph, None).names[MATERIALS + "x"]["de"] for _ in range(5)}
+    assert names == {"a"}
+
+
+def _slow_fuzzy(index: reconcile.Index, text: str) -> list[tuple[str, str, int, float]]:
+    """The near-spelling hits of `text` with `ratio()` against every label, as before the prefilter."""
+    q = reconcile.norm(text)
+    found = []
+    for label, labelled in index.labels.items():
+        inside = f" {label} " in f" {q} " or f" {q} " in f" {label} "
+        similarity = reconcile.SequenceMatcher(None, q, label).ratio()
+        if label != q and (similarity >= reconcile.MIN_SIMILARITY or inside):
+            found += [
+                (iri, f"near {how}", round(score * reconcile.FUZZY / 100 * similarity), round(similarity, 3))
+                for iri, how, score in labelled
+            ]
+    return found
+
+
+def _babbitt_names() -> list[str]:
+    lines = reconcile_accuracy.BABBITT.read_text().splitlines()
+    return [line.split("\t")[1] for line in lines if not line.startswith("#")][1:]
+
+
+def test_the_prefilter_loses_no_near_spelling(aliased: reconcile.Index):
+    queries = [*_babbitt_names(), "palstic", "trasformer", "electrical componets", "Kunstof", "Li-ion battery", "ab"]
+    for q in queries:
+        fast = [hit for hit in reconcile.hits(aliased, q) if hit[1].startswith("near ")]
+        assert sorted(fast) == sorted(_slow_fuzzy(aliased, q)), q
+
+
+def test_the_prefilter_skips_most_ratio_calls(monkeypatch: pytest.MonkeyPatch, index: reconcile.Index):
+    calls = []
+
+    class Counted(reconcile.SequenceMatcher):
+        def ratio(self) -> float:
+            calls.append(1)
+            return super().ratio()
+
+    monkeypatch.setattr(reconcile, "SequenceMatcher", Counted)
+    names = _babbitt_names()
+    for q in names:
+        reconcile.candidates(index, {"query": q})
+    # Without the prefilter each name compares with every label: 70 names times 238 keys.
+    assert len(calls) < len(index.labels)
+
+
+def test_a_query_longer_than_a_name_gets_no_candidates(index: reconcile.Index):
+    assert ask(index, ("copper " * 72)[: reconcile.MAX_QUERY]) != []
+    assert ask(index, "copper " * 72) == []

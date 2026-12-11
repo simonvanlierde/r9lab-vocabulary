@@ -1,0 +1,18 @@
+# Labels kept outside the vocabulary, for `serve --aliases` and the tests. Test data: drafted, not reviewed.
+# Three concepts in English, German, Dutch and French; "Kunstoff" is a common misspelling, so a hidden label.
+@prefix skos: <http://www.w3.org/2004/02/skos/core#> .
+@prefix materials: <https://w3id.org/r9lab/vocabulary/materials/> .
+@prefix components: <https://w3id.org/r9lab/vocabulary/components/> .
+
+materials:m0020
+    skos:prefLabel "Polymer"@de, "polymeer"@nl, "polymère"@fr ;
+    skos:altLabel "Kunststoff"@de, "kunststof"@nl, "matière plastique"@fr ;
+    skos:hiddenLabel "Kunstoff"@de .
+
+components:c0002
+    skos:prefLabel "Lithium-Ionen-Akku"@de, "lithium-ionbatterij"@nl, "batterie lithium-ion"@fr ;
+    skos:altLabel "Li-ion"@en, "Li-ion accumulator"@en, "Li-Ionen-Akku"@de, "Li-ion-accu"@nl .
+
+components:c0006
+    skos:prefLabel "bestückte Leiterplatte"@de, "geassembleerde printplaat"@nl, "carte de circuit imprimé assemblée"@fr ;
+    skos:altLabel "PCBA"@en, "Flachbaugruppe"@de .
