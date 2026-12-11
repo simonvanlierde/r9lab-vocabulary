@@ -128,3 +128,44 @@ def test_writing_the_answers_of_a_rater_who_agrees_with_every_draft_keeps_the_co
 def test_writing_a_partial_sheet_is_refused(tmp_path: Path, index: reconcile.Index) -> None:
     with pytest.raises(ValueError, match="70 rows are not rated yet"):
         babbitt_review.write_fixture(babbitt_review.read_sheet(babbitt_review.SHEET), index, tmp_path / "names.tsv")
+
+
+def words(text: str) -> set[str]:
+    return {w.removesuffix("s") for w in reconcile.norm(text).split() if len(w) > 2}
+
+
+def test_the_draft_does_not_stand_out_as_the_only_option_near_the_name(index: reconcile.Index) -> None:
+    """Neither cue that finds the draft without judging the concepts may work on the sheet.
+
+    The cues: pick the one option sharing a word with the name, or say none fits when no option does.
+    The sheet offers every concept that shares a word with the name, and neither cue may point to the
+    draft more often than away from it.
+    """
+    drafts = {name: concept for _, name, concept in babbitt_review.drafted()}
+    labels = [c["name"] for c in index.concepts.values() if c["type"][0]["id"] in reconcile_accuracy.TYPES]
+    one_near: list[bool] = []  # rows with one option sharing a word: is that option the draft
+    none_near: list[bool] = []  # rows with no option sharing a word: is there a draft
+    for line in babbitt_review.SHEET.read_text().splitlines():
+        cells = line.split("\t")
+        if line.startswith("#") or cells[0] == "field":
+            continue
+        name, options = cells[1], cells[2:8]
+        sharing = [o.rsplit("(", 1)[1].rstrip(")") for o in options if words(o.rsplit(" (", 1)[0]) & words(name)]
+        anywhere = [label for label in labels if words(label) & words(name)]
+        assert len(sharing) == min(len(anywhere), babbitt_review.OPTIONS), f"{name}: a concept near it is left out"
+        if len(sharing) == 1:
+            one_near.append(sharing[0] == drafts[name])
+        if not sharing:
+            none_near.append(bool(drafts[name]))
+    assert sum(one_near) <= len(one_near) / 2
+    assert sum(none_near) >= len(none_near) / 3
+
+
+def test_a_new_sheet_is_refused_once_the_fixture_holds_the_reviewed_answers(
+    tmp_path: Path, index: reconcile.Index, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    written = tmp_path / "names.tsv"
+    babbitt_review.write_fixture(babbitt_review.read_sheet(fill(tmp_path, agree_with_draft)), index, written)
+    monkeypatch.setattr(babbitt_review, "BABBITT", written)
+    with pytest.raises(ValueError, match="already holds the reviewed answers"):
+        babbitt_review.write_sheet(index, tmp_path / "sheet-again.tsv")

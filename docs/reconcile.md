@@ -74,8 +74,8 @@ either set is auto-matched outside its reference mapping when the query asks for
   tag rows, and any hidden label spelt the same, are taken out of the index. The answer is the
   concept the file maps it to. Preferred labels stay in, and the vocabulary was written with
   these tags in view, so this is easier than names the vocabulary has never seen.
-- **Babbitt et al. (2020).** The 11 material classes and 59 assembly names in the development half
-  of a public set of bills of materials for consumer electronics
+- **Babbitt et al. (2020).** The 11 material column headers, which both halves share, and the 59
+  assembly names in the development half of a public set of bills of materials for consumer electronics
   ([Figshare v4](https://doi.org/10.6084/m9.figshare.11306792.v4), CC0). A language model helped draft
   their reference concepts against materials and components. These assignments await human review.
   After normalization, 10 of the 70 names occur in the index as labels or tags. Five of the 70 occur as tags.
@@ -89,10 +89,12 @@ either set is auto-matched outside its reference mapping when the query asks for
 
 The Babbitt answers become a measured reference once a person has rated them blind.
 [`tests/fixtures/reconcile/babbitt-2020-review-sheet.tsv`](../tests/fixtures/reconcile/babbitt-2020-review-sheet.tsv)
-gives each of the 70 names six concepts in a fixed random order: the service's top five for
-materials and components, the drafted answer, and random concepts to make up six. The sheet does
-not say which is which. The rater picks a letter, names a concept outside the options, or marks
-that none fits. Instructions are at the top of the sheet.
+gives each of the 70 names six materials and components concepts in a fixed random order. They
+are chosen without the drafted answer: the service's candidates for the whole name, then for each
+word of it, then the concepts whose labels are spelt closest to the name. If the draft is not among
+the six, it takes the place of the least close one. So rows with and without a draft both offer
+the concepts nearest the name, and the sheet does not say which is which. The rater picks a letter,
+names a concept outside the options, or marks that none fits. Instructions are at the top of the sheet.
 
 ```sh
 uv run python tests/babbitt_review.py score                    # a partial sheet scores its rated rows

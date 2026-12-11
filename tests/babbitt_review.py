@@ -1,12 +1,14 @@
 """Blind review of the Babbitt et al. (2020) reference mapping, and reconciliation scored against it.
 
-    uv run python tests/babbitt_review.py sheet            # write the blank sheet (once; it is committed)
+    uv run python tests/babbitt_review.py sheet            # write the blank sheet; refused after --write-fixture
     uv run python tests/babbitt_review.py score [SHEET]    # score the filled sheet, partial sheets too
     uv run python tests/babbitt_review.py score --write-fixture   # then make the reviewed answers the reference
 
-Each name gets six options in random order: the reconciliation service's top five for materials and
-components, the drafted reference concept, and random concepts from those two schemes to make up six. The
-sheet does not say which option is which, so the rater cannot tell the draft or the service's ranking.
+Each name gets six materials and components concepts in random order, chosen without the drafted reference:
+the service's candidates for the whole name, then for each word of it, then the concepts whose labels are
+spelt closest to the name. If the draft is not among the six, it takes the place of the least close one.
+So every row offers the name's nearest concepts, with or without a draft, and the sheet does not say which
+option is which.
 A rater may also name a concept outside the options, or say that none fits.
 
 The options come from the service, so a concept it never offers is easier to miss: the top-k numbers are
@@ -20,6 +22,7 @@ import math
 import random
 import re
 import sys
+from difflib import SequenceMatcher
 from pathlib import Path
 
 from reconcile_accuracy import BABBITT, TAGS, TYPES, Outcome, iri
@@ -31,6 +34,8 @@ SHEET = BABBITT.with_name("babbitt-2020-review-sheet.tsv")
 OPTIONS = 6
 LETTERS = "ABCDEF"
 SEED = "babbitt-2020-review"
+# write_fixture puts this in the fixture header: from then on the concept column is the reviewed answer.
+REVIEWED = "blind review (babbitt-2020-review-sheet.tsv)"
 COLUMNS = ["field", "name", *LETTERS, "pick", "other", "none_fits", "note"]
 INSTRUCTIONS = """\
 # Blind review of the reference mapping for the Babbitt et al. (2020) names. About 40 minutes for 70 rows.
@@ -41,7 +46,8 @@ INSTRUCTIONS = """\
 #   definitions are in vocabulary/materials.yaml and vocabulary/components.yaml.
 # - none_fits: x when no material or component concept fits, for example a whole product or "others".
 # - note: optional, a few words on a hard case.
-# Fill pick or other, or none_fits, not both. Options are in random order and some are random concepts.
+# Fill pick or other, or none_fits, not both. Options are in random order: the concepts nearest the name,
+#   of which one, several or none may fit.
 # Do not open babbitt-2020-names.tsv or run the reconciliation service on these names until you finish.
 # Rows follow.
 """
@@ -72,16 +78,38 @@ def drafted() -> list[tuple[str, str, str]]:
     return [(f, n, c) for f, n, c in lines[1:]]
 
 
+def neighbours(index: reconcile.Index, name: str, pool: list[str]) -> list[str]:
+    """`pool` ranked for `name` without looking at the drafted reference.
+
+    First the service's candidates for the whole name, then for each word of it and its singular, then
+    every other concept by how close its nearest label is spelt to the name.
+    """
+    q = reconcile.norm(name)
+    queries = [name, *(form for w in q.split() if len(w) > 2 for form in (w, w.removesuffix("s")))]
+    every = {"type": TYPES, "limit": len(pool)}
+    ranked = [c["id"] for text in queries for c in reconcile.candidates(index, {"query": text, **every})]
+    nearest: dict[str, float] = dict.fromkeys(pool, 0.0)
+    for label, found in index.labels.items():
+        similarity = SequenceMatcher(None, q, label).ratio()
+        for concept, _, _ in found:
+            if concept in nearest and similarity > nearest[concept]:
+                nearest[concept] = similarity
+    ranked += sorted(pool, key=lambda c: (-nearest[c], c))
+    return [c for c in dict.fromkeys(ranked) if c in nearest]
+
+
 def write_sheet(index: reconcile.Index, path: Path = SHEET) -> None:
+    if REVIEWED in BABBITT.read_text():
+        msg = f"{BABBITT.name} already holds the reviewed answers; a new sheet would offer them as the draft"
+        raise ValueError(msg)
     prefixes = curie_map()
     pool = sorted(c for c, v in index.concepts.items() if v["type"][0]["id"] in TYPES)
     lines = [INSTRUCTIONS.rstrip("\n"), "\t".join(COLUMNS)]
     for field, name, draft in drafted():
-        offered = [c["id"] for c in reconcile.candidates(index, {"query": name, "type": TYPES, "limit": 5})]
+        offered = neighbours(index, name, pool)[:OPTIONS]
         if draft and (draft_iri := iri(draft, prefixes)) not in offered:
-            offered.append(draft_iri)
+            offered[-1] = draft_iri  # in place of the least close neighbour, so the draft adds no extra option
         rng = random.Random(f"{SEED}:{name}")  # noqa: S311  a fixed, repeatable order, not a secret
-        offered += rng.sample([c for c in pool if c not in offered], OPTIONS - len(offered))
         rng.shuffle(offered)
         cells = [f"{index.concepts[c]['name']} ({curie(c, prefixes)})" for c in offered]
         lines.append("\t".join([field, name, *cells, "", "", "", ""]))
@@ -199,7 +227,7 @@ def write_fixture(rows: list[dict], index: reconcile.Index, path: Path = BABBITT
     head = [line for line in BABBITT.read_text().splitlines() if line.startswith("#")][:2]
     head += [
         "# Names are as recorded, with material column headers in lower case. The concept column is one person's",
-        "# blind review (babbitt-2020-review-sheet.tsv), several concepts separated by spaces, empty if none fits.",
+        f"# {REVIEWED}, several concepts separated by spaces, empty if none fits.",
     ]
     body = ["field\tname\tconcept"]
     for field, name, _ in drafted():
