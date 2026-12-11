@@ -75,7 +75,7 @@ RELATIONS = {
     "narrow": SKOS.narrowMatch,
     "related": SKOS.relatedMatch,
 }
-# A concept's text fields; README "Write a concept's text" says what each holds.
+# A concept's text fields; docs/curating.md "Write a concept's text" says what each holds.
 TEXT_FIELDS = {
     "definition": SKOS.definition,
     "example": SKOS.example,

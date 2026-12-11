@@ -337,7 +337,7 @@ def handler(index: Index) -> type[BaseHTTPRequestHandler]:
 
 def main(argv: list[str] | None = None) -> int:
     """`serve` the endpoint until Ctrl-C."""
-    parser = argparse.ArgumentParser(prog="python -m r9lab_vocabulary.reconcile", description=__doc__.splitlines()[0])
+    parser = argparse.ArgumentParser(prog="r9lab-vocabulary reconcile", description=__doc__.splitlines()[0])
     sub = parser.add_subparsers(dest="command", required=True)
     serve = sub.add_parser("serve", help="serve the endpoint until Ctrl-C")
     serve.add_argument(

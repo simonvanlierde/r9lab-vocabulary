@@ -19,6 +19,7 @@ import csv
 import io
 import json
 import os
+import re
 import shutil
 import sqlite3
 import subprocess
@@ -40,7 +41,7 @@ import sourceledger
 import yaml
 from sourceledger import Source
 
-from r9lab_vocabulary import _bafu_cache, checks, export, scheme
+from r9lab_vocabulary import _bafu_cache, checks, export, reconcile, scheme
 from r9lab_vocabulary._bafu_cache import NAME_COLUMNS
 
 if TYPE_CHECKING:
@@ -394,16 +395,24 @@ def diff(ref: str) -> int:
     return 0 if ok else 1
 
 
-OWN = ("rdf", "wikidata", "names", "diff")  # the subcommands this module runs; sourceledger runs the rest
+OWN = ("rdf", "wikidata", "names", "diff", "reconcile")  # the subcommands this module runs; sourceledger runs the rest
 HELP = ("-h", "--help")
-EPILOG = """
-this project's own commands:
-  r9lab-vocabulary rdf       check vocabulary/*.yaml and write dist/ (needs `just pipeline` first)
-  r9lab-vocabulary names     print every name each `names` pattern matches
-  r9lab-vocabulary wikidata  check each Wikidata link against its item's label (live network)
-  r9lab-vocabulary diff REF  print the vocabulary changes since a git tag, as Markdown
+SOURCELEDGER_DESCRIPTION = "Fetch, build and validate the sources in sources.toml."
+DESCRIPTION = """The R9lab reference vocabulary: product types and component and material classes
+as SKOS, with crosswalks to outside schemes and a name matcher."""
+COMMANDS = """
+vocabulary commands:
+  r9lab-vocabulary reconcile serve  match names to concepts (OpenRefine, curl)
+  r9lab-vocabulary rdf              check vocabulary/*.yaml, write dist/ (after fetch, build)
+  r9lab-vocabulary names            print every name each `names` pattern matches
+  r9lab-vocabulary wikidata         check each Wikidata link's label (live network)
+  r9lab-vocabulary diff REF         vocabulary changes since a git tag, as Markdown
 
-`just` lists every recipe, these among them.
+a first run, from a clone of the repository:
+  r9lab-vocabulary reconcile serve  needs no download
+  r9lab-vocabulary fetch && r9lab-vocabulary build && r9lab-vocabulary rdf
+
+the pipeline stages below come from sourceledger; `just` lists every recipe.
 """
 
 
@@ -421,9 +430,13 @@ def _sourceledger[T](run: Callable[..., T], args: list[str] | None = None) -> T:
 def _stages(args: list[str]) -> int:
     """One of sourceledger's stages; its `--help` with this project's own commands added."""
     if len(args) == 1 and args[0] in HELP:
-        with contextlib.suppress(SystemExit):  # argparse exits after printing the help
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out), contextlib.suppress(SystemExit):  # argparse exits after the help
             _sourceledger(sourceledger.main, args)
-        sys.stdout.write(EPILOG)
+        # sourceledger's text describes any sources.toml, and its first run starts with `init`, which this repo
+        # does not need: put the vocabulary's own description, commands and first run first.
+        text = out.getvalue().replace(SOURCELEDGER_DESCRIPTION, DESCRIPTION + "\n" + COMMANDS.rstrip("\n"), 1)
+        sys.stdout.write(re.sub(r"\na first run:\n.*?\n\n", "\n", text, count=1, flags=re.DOTALL))
         return 0
     return _sourceledger(sourceledger.main, args)
 
@@ -445,8 +458,8 @@ def build_revision() -> str | None:
     return described or None
 
 
-def main(argv: list[str] | None = None) -> int:
-    """Run one stage: `fetch|build|validate` (sourceledger), `rdf [--out DIR]`, `names`, `wikidata` or `diff REF`."""
+def main(argv: list[str] | None = None) -> int:  # noqa: PLR0911 # one return per subcommand
+    """Run one stage: a sourceledger stage, or one of `rdf`, `names`, `wikidata`, `diff REF` and `reconcile`."""
     args = sys.argv[1:] if argv is None else argv
     if not args or args[0] not in OWN:
         return _stages(args)
@@ -457,6 +470,8 @@ def main(argv: list[str] | None = None) -> int:
             return rdf(p.parse_args(args[1:]).out)
         if args[:1] == ["wikidata"]:
             return wikidata()
+        if args[:1] == ["reconcile"]:
+            return reconcile.main(args[1:])
         if args[:1] == ["diff"]:
             p = argparse.ArgumentParser(prog="r9lab-vocabulary diff", description=diff.__doc__)
             p.add_argument("ref", help="the git tag (or other ref) to compare against, such as v0.1.0")

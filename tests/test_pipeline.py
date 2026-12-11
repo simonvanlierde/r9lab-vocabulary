@@ -465,10 +465,19 @@ def test_wikidata_fails_on_a_missing_or_redirected_item(
     assert agent == pipeline.USER_AGENT
 
 
-def test_help_names_the_projects_own_commands(capsys: pytest.CaptureFixture[str]):
+def test_help_leads_with_the_projects_own_commands(capsys: pytest.CaptureFixture[str]):
     assert pipeline.main(["--help"]) == 0
     out = capsys.readouterr().out
-    assert "  r9lab-vocabulary fetch " in out  # sourceledger's own help comes first
-    for command in ("rdf", "names", "wikidata", "diff REF"):
+    assert pipeline.SOURCELEDGER_DESCRIPTION not in out
+    assert out.index("R9lab reference vocabulary") < out.index("vocabulary commands:") < out.index("\nstages:")
+    for command in ("reconcile serve", "rdf", "names", "wikidata", "diff REF"):
         assert f"\n  r9lab-vocabulary {command} " in out, command
-    assert "`just` lists every recipe" in out
+    assert "r9lab-vocabulary init" not in out  # sourceledger's first run starts with init; this repo needs none
+    assert "    fetch        download" in out  # sourceledger's stage list stays
+
+
+def test_reconcile_is_a_subcommand(capsys: pytest.CaptureFixture[str]):
+    with pytest.raises(SystemExit) as e:
+        pipeline.main(["reconcile", "--help"])
+    assert e.value.code == 0
+    assert capsys.readouterr().out.startswith("usage: r9lab-vocabulary reconcile ")
