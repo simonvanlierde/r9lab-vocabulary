@@ -43,6 +43,8 @@ if TYPE_CHECKING:
 
 type Mapping = tuple[str, str, str]
 
+# The object of a mapping that says the subject has no concept: an abstention, not a mapping.
+NO_TERM = "sssom:NoTermFound"
 CLASSES = ("exact", "broader", "narrower", "overlap")
 RELATIONS = {
     "skos:exactMatch": "exact",
@@ -94,11 +96,12 @@ class Counts(PRF):
 
 @dataclass(frozen=True)
 class Score:
-    """Per-class counts, the strict score and the containment-aware score."""
+    """Per-class counts, the strict and containment-aware scores, and the predicted abstentions."""
 
     relations: dict[str, Counts]
     strict: PRF
     containment: PRF
+    abstained: int
 
 
 def pairs(mappings: Iterable[Mapping]) -> dict[tuple[str, str], str]:
@@ -115,8 +118,15 @@ def pairs(mappings: Iterable[Mapping]) -> dict[tuple[str, str], str]:
 
 
 def score(predicted: Iterable[Mapping], reference: Iterable[Mapping]) -> Score:
-    """Compare `predicted` with `reference`; the module docstring says what each number means."""
+    """Compare `predicted` with `reference`; the module docstring says what each number means.
+
+    A mapping to `NO_TERM` is an abstention: it is left out of both sets, and the predicted ones are
+    counted in `abstained`.
+    """
     pred, ref = pairs(predicted), pairs(reference)
+    abstained = sum(1 for _, o in pred if o == NO_TERM)
+    pred = {k: v for k, v in pred.items() if k[1] != NO_TERM}
+    ref = {k: v for k, v in ref.items() if k[1] != NO_TERM}
     hits = {k: (pred[k], ref[k]) for k in pred.keys() & ref.keys()}
     relations = {
         c: Counts(
@@ -128,7 +138,7 @@ def score(predicted: Iterable[Mapping], reference: Iterable[Mapping]) -> Score:
     }
     strict = sum(1 for p, r in hits.values() if p == r)
     credit = sum(CREDIT.get(h, PARTIAL) for h in hits.values())
-    return Score(relations, PRF(strict, len(pred), len(ref)), PRF(credit, len(pred), len(ref)))
+    return Score(relations, PRF(strict, len(pred), len(ref)), PRF(credit, len(pred), len(ref)), abstained)
 
 
 def review_sets(
@@ -177,6 +187,7 @@ def table(s: Score) -> str:
         f"| {name} | {m.precision:.3f} | {m.recall:.3f} | {m.f1:.3f} |"
         for name, m in (("strict", s.strict), ("containment-aware", s.containment))
     ]
+    lines += ["", f"Abstentions ({NO_TERM}) left out of the predicted set: {s.abstained}"]
     return "\n".join(lines) + "\n"
 
 

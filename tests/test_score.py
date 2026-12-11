@@ -142,3 +142,11 @@ def test_negated_mapping_is_refused(tmp_path: Path) -> None:
     (tmp_path / "m.tsv").write_text(tsv(cols, [dict(zip(cols, ("t:a", E, "Not", "c:x"), strict=True))]))
     with pytest.raises(ValueError, match="predicate_modifier Not"):
         score.read_mappings(tmp_path / "m.tsv")
+
+
+def test_no_term_found_is_an_abstention() -> None:
+    # Abstaining on e leaves precision as in test_strict_f1 (2/4) and recall at 2/5.
+    s = score.score([*PREDICTED, ("t:e", E, "sssom:NoTermFound")], REFERENCE)
+    assert s.abstained == 1
+    assert close(s.strict.precision, Fraction(1, 2))
+    assert close(s.strict.recall, Fraction(2, 5))

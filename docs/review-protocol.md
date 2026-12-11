@@ -130,9 +130,15 @@ What the numbers mean and what they cannot show:
 - A tag whose latest verdicts are only unsure (or only rejections) has no reference and drops out
   of both sets, so the score says nothing about it.
 - The counts are small (a few dozen mappings); a difference of one mapping
-  moves a score by several points. Report the counts with the scores. For example, 23 strict
-  agreements out of 32 mappings (0.719) have a 95% Wilson interval of 0.55 to 0.84.
-- A `sssom:NoTermFound` row is scored like any other mapping, and a row with
+  moves a score by several points. Report the counts with the scores. The review log on
+  11 December 2026 gives, from 30 drafted mappings and 2 abstentions against 32 reviewed
+  mappings, with 95% Wilson intervals (for the containment-aware score the credit 25 is treated
+  as a count, so its interval is approximate):
+  - strict: precision 23/30 = 0.767 (0.59 to 0.88), recall 23/32 = 0.719 (0.55 to 0.84), F1 0.742;
+  - containment-aware: precision 25/30 = 0.833 (0.66 to 0.93), recall 25/32 = 0.781 (0.61 to
+    0.89), F1 0.806.
+- A mapping to `sssom:NoTermFound` is an abstention: it is left out of both sets, so it costs
+  recall but not precision, and the output counts the drafted ones. A row with
   `predicate_modifier: Not` is refused.
 - The crosswalks to CPC, UNU-KEY, PMDco, ORDS, BAFU and Wikidata have no human reference yet,
   so they are not scored. Comparing a crosswalk with its own earlier draft measures how much it
