@@ -16,3 +16,4 @@ structure, and add a record when you make a choice that is expensive to undo.
 | [0008](0008-tag-ids-carry-their-field.md) Tag ids carry the field the tag was typed in | accepted | 2026-11-26 |
 | [0009](0009-publish-tag-mappings-to-pyst.md) Publish reviewed tag mappings to PyST | proposed | 2026-11-27 |
 | [0010](0010-resolve-vocabulary-iris.md) Publish resolvable concept IRIs and per-scheme release files | proposed | 2026-11-27 |
+| [0011](0011-alias-layers.md) Aliases in per-language side files, one layer per licence | proposed | 2026-12-10 |

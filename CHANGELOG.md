@@ -9,6 +9,7 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- A proposed format for multilingual aliases ([ADR 0011](docs/decisions/0011-alias-layers.md)): per-language side files split by licence, and a decision log that keeps rejected candidates, with JSON Schemas in `schemas/` and a shared test fixture.
 - `just reconcile` lets OpenRefine and scripts look up free-text names in a vocabulary release through the Reconciliation Service API 0.2. Search by label, mapped tag or concept IRI. The [reconciliation guide](docs/reconcile.md) explains the scores, auto-matching and agreement with two reference mappings.
 - Validate the ORDS and CIRPASS-2 review tables with `just crosswalk-check`. The DPP proposal includes a SHACL-checked exchange example.
 - Run `just pyst-replay` to check candidate staging, activation and rollback against two disposable local PyST snapshots.
