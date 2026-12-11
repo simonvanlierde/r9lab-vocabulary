@@ -56,10 +56,11 @@ update:
 test-full: pipeline rdf sssom-validate
     PIPELINE_OUTPUT_REQUIRED=1 uv run pytest
 
-# Check dist/r9lab-vocabulary.sssom.tsv against the SSSOM schema with sssom-py, run by uvx so it stays out of the lock. Needs `just rdf` first.
+# Check both SSSOM release files against the SSSOM schema with sssom-py, run by uvx so it stays out of the lock. Needs `just rdf` first.
 # NOTE: .github/workflows/python.yml pins the same sssom version; change both together.
 sssom-validate:
-    uvx --exclude-newer "1 week" --from sssom==0.4.22 sssom validate dist/r9lab-vocabulary.sssom.tsv
+    uvx --exclude-newer "1 week" --from sssom==0.4.23 sssom validate dist/r9lab-vocabulary.sssom.tsv
+    uvx --exclude-newer "1 week" --from sssom==0.4.23 sssom validate mappings/r9lab-tags.sssom.tsv
 
 # Validate the ORDS and CIRPASS-2 proposal tables against the vocabulary and pinned code lists.
 crosswalk-check:

@@ -4,8 +4,10 @@ from __future__ import annotations
 
 import io
 import json
+import re
 import sqlite3
 import tarfile
+import tomllib
 import zipfile
 from datetime import date
 from pathlib import Path
@@ -13,7 +15,7 @@ from typing import TYPE_CHECKING, Never
 
 import pytest
 import rdflib
-from rdflib import DCTERMS
+from rdflib import DCTERMS, OWL
 
 from r9lab_vocabulary import _bafu_cache, pipeline, scheme
 
@@ -51,6 +53,56 @@ def test_rdf_writes_the_vocabulary(monkeypatch: pytest.MonkeyPatch, tmp_path: Pa
     assert (tmp_path / "r9lab.shacl.ttl").read_bytes() == Path("shapes/r9lab.shacl.ttl").read_bytes()
     header = (tmp_path / "name-matches.csv").read_text(encoding="utf-8").splitlines()[0]
     assert header == "concept,label,source,pattern,matches"
+
+
+def release_assets() -> list[str]:
+    """The files release.yml copies beside the SBOM, which the release attaches, as repo paths."""
+    text = Path(".github/workflows/release.yml").read_text(encoding="utf-8")
+    block = re.search(r"^ +cp ((?:.*\\\n)*.*) \"\$RUNNER_TEMP/sbom/\"$", text, re.MULTILINE)
+    assert block, "release.yml copies no vocabulary files beside the SBOM"
+    return block[1].replace("\\\n", " ").split()
+
+
+def sssom_version(path: Path) -> str | None:
+    lines = path.read_text(encoding="utf-8").splitlines()
+    return next((line.split(": ", 1)[1] for line in lines if line.startswith("#mapping_set_version: ")), None)
+
+
+# rdflib's JSON-LD parser builds a ConjunctiveGraph internally whatever the caller passes.
+@pytest.mark.filterwarnings("ignore:ConjunctiveGraph is deprecated:DeprecationWarning")
+def test_rdf_writes_every_release_asset_at_the_project_version(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, stub_sources: Callable[..., None]
+):
+    stub_sources()
+    monkeypatch.setenv("SOURCE_DATE_EPOCH", "1767225600")
+    assert pipeline.main(["rdf", "--out", str(tmp_path)]) == 0
+    project = tomllib.loads(Path("pyproject.toml").read_text(encoding="utf-8"))["project"]["version"]
+    assets = release_assets()
+    assert sorted(assets) == [
+        "dist/labels.json",
+        "dist/labels.md",
+        "dist/r9lab-vocabulary.jsonld",
+        "dist/r9lab-vocabulary.sssom.tsv",
+        "dist/r9lab-vocabulary.ttl",
+        "dist/r9lab.shacl.ttl",
+        "mappings/r9lab-tags.sssom.tsv",
+    ]
+    built = [tmp_path / Path(a).relative_to("dist") for a in assets if a.startswith("dist/")]
+    assert [str(p.relative_to(tmp_path)) for p in built if not p.is_file()] == []
+    for path in built:
+        match path.suffix:
+            case ".ttl" | ".jsonld":
+                assert len(rdflib.Graph().parse(path)) > 0, path.name
+            case ".json":
+                assert json.loads(path.read_text(encoding="utf-8"))["version"] == project
+            case ".tsv":
+                assert sssom_version(path) == project
+            case _:
+                assert path.read_text(encoding="utf-8").strip(), path.name
+    g = rdflib.Graph().parse(tmp_path / "r9lab-vocabulary.ttl")
+    assert g.value(rdflib.URIRef(scheme.BASE), OWL.versionInfo) == rdflib.Literal(project)
+    # The tag file is committed, not built: `just curate` writes its header.
+    assert sssom_version(Path("mappings/r9lab-tags.sssom.tsv")) == project
 
 
 def test_commit_date_takes_source_date_epoch_first(monkeypatch: pytest.MonkeyPatch):
@@ -346,6 +398,24 @@ def test_build_reuses_bafu_rows(monkeypatch: pytest.MonkeyPatch, tmp_path: Path)
     (tmp_path / "data/raw/bafu-2030-v1.zip").write_bytes(b"changed behind the fetch record")
     assert pipeline.main(["build"]) == 3
     assert output_path.read_bytes() == refreshed_output
+
+
+def test_build_records_the_code_revision(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
+    """Each built resource in datapackage.json names the revision of the code that built it."""
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(pipeline, "build_revision", lambda: "v1.2.3-4-gabc1234")
+    manifest = tmp_path / "sources.toml"
+    manifest.write_text(
+        'output_format = "parquet"\n[[source]]\nid = "bafu-2030-v1"\n'
+        'url = "https://example.org/bafu.tar.gz"\nstatus = "implemented"\n',
+        encoding="utf-8",
+    )
+    (source,) = pipeline.sourceledger.load_manifest(manifest)
+    pipeline.sourceledger.record(source, brightway_archive(tmp_path, b"Sample"))
+
+    assert pipeline.main(["build"]) == 0
+    package = json.loads((tmp_path / "data/processed/datapackage.json").read_text(encoding="utf-8"))
+    assert [r["sourceledger"]["build_revision"] for r in package["resources"]] == ["v1.2.3-4-gabc1234"]
 
 
 def test_build_preserves_brightway_blob_cells_without_caching(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):

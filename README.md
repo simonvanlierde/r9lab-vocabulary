@@ -51,6 +51,8 @@ in the name (`re.search`).
 `sssom:NoTermFound`. Each tag's `subject_id` is `r9lab-tag:`, the field it was typed in, and the
 URL-encoded tag (`r9lab-tag:material/pc%2Babs`, under `https://w3id.org/r9lab/vocabulary/tags/`), so
 "pc" as a material and as a product keyword are two tags ([ADR 0008](docs/decisions/0008-tag-ids-carry-their-field.md)).
+A tag id is the tag text, so a tag the lab respells gets a new id: the promise that ids stay
+stable covers concept ids only.
 A tag that could be one of several concepts, such as "rubber", maps with `broadMatch` to the concept
 over all of them. A tag whose concept depends on the record, such as "fan blades", maps to
 `sssom:NoTermFound` until each record is sorted; [the tag proposals](docs/tag-concept-proposals.md)
@@ -109,6 +111,8 @@ tag is gone: deprecate a concept with `replaced_by`, never delete it.
   with sssom-py. Mappings from or to a deprecated concept are left out; the SKOS graph keeps
   them. The file has no `mapping_date` column, because the YAML records no date per mapping.
   A UNU-KEY row is an SSSOM 1.0 literal mapping, with the code in `object_label` and no `object_id`.
+  This file names the curator in `author_id`; the tag file names its raters in `reviewer_id`
+  instead, so the two files have different columns.
 - `dist/labels.json` and `dist/labels.md`: per scheme, each non-deprecated concept by id with
   its IRI, label, label path from its top concept, definition, and the keys of the pilot
   classes it falls under (`pilot`), plus the keys of every concept below it (`pilot_any`). A model prompt can quote them. `labels.json` also carries
@@ -219,6 +223,10 @@ suggests never goes there. It goes in a separate SSSOM file under `suggestions/`
 tool's own justification (such as `semapv:LLMBasedMatching`), which the build does not read. A
 person promotes a suggestion by checking it and copying it into `mappings:`.
 
+The 0.1.0 crosswalks do not meet this rule yet. Software drafted their entries and the
+maintainer merged them without checking each one, but the SSSOM file still labels every row
+`semapv:ManualMappingCuration`. The [changelog](CHANGELOG.md) says what was checked.
+
 ### Add a version of a name list
 
 A source whose id is `<family>-<version>` is one version of a name list, such as
@@ -246,54 +254,7 @@ proposals have their own validation and stay outside the vocabulary release expo
 
 ## Development
 
-You need [uv](https://docs.astral.sh/uv/) and [just](https://just.systems).
-
-```sh
-uv sync
-uv tool install prek==0.5.7   # once per machine, the version CI uses
-prek install     # git hooks
-```
-
-`just` lists the tasks. They mirror what [.github/workflows/](.github/workflows/) runs.
-
-```sh
-just check       # lint, types and tests for every stack here
-just fmt         # apply each stack's fixes and formatting
-just hooks       # the git hooks, as the checks workflow runs them
-just pipeline    # fetch, build and validate every source in sources.toml
-just data-release   # write the folder to publish: the redistributable data, datapackage.json, SHA256SUMS
-```
-
-`just check` skips the tests that read the pipeline output when it is missing, and ends with
-`curate check`, which fails on a broken review-log rule or an out-of-date tag file. `just test-full`
-runs the pipeline first and then every test, as CI does.
-
-The version in `pyproject.toml` goes into the version IRIs and both SSSOM files: after changing
-it, run `just curate` to rewrite the tag file's header.
-
-`tests/test_golden.py` pins the Turtle a small fixture in `tests/fixtures/golden/` builds to. After
-a deliberate change to the output, rewrite it with `UPDATE_GOLDEN=1 uv run pytest tests/test_golden.py`
-and read the diff.
-
-## Pipeline
-
-[`sources.toml`](sources.toml) declares every input: its URL, its reuse
-terms, and whether the pipeline reads it yet (`status`). `just fetch` downloads each
-implemented source to `data/raw/` with a fetch record. `just build` writes
-`data/processed/<id>.parquet` with zstd compression and an explicit string schema.
-The project-wide `output_format` in `sources.toml` selects Parquet; set it to `"csv"` for CSV.
-`just validate` checks the published output against the fetch
-records. Neither directory goes into git. `just data-release` writes `release/` for publishing and `just data-release-check` checks it. [ATTRIBUTION.md](ATTRIBUTION.md) lists what
-this repository reuses, and on what terms.
-
-Commit `data/fetches.jsonl` after a fetch that changes it: it holds checksums, not
-data, and is the history of every version of each source. Once a week, CI fetches again
-and comments on a "Source data revised upstream" issue when a source changed, so keep
-Issues turned on for this repository. A source with a `sha256` pin in `sources.toml` (every
-implemented one here) never reaches that issue: new bytes fail `just fetch` on every run, pull
-requests included, and the weekly run opens or comments on a "Weekly pipeline run failed" issue
-instead. Pin the new
-hash once you have checked the revision.
+[DEVELOPMENT.md](DEVELOPMENT.md) has the setup, the checks, the pipeline and the release steps.
 
 ## License
 

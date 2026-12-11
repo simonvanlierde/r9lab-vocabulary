@@ -1,7 +1,7 @@
 [project]
 name            = "r9lab-vocabulary"
 version         = "0.1.0"
-description     = "R9lab reference vocabulary: product types and component and material classes as SKOS, with crosswalks to CPC 2.1, UNU-KEYs, Wikidata and BAFU"
+description     = "R9lab reference vocabulary: product types and component and material classes as SKOS, with crosswalks to CPC 2.1, UNU-KEYs, WEEE, PMDco, Wikidata and BAFU"
 readme          = "README.md"
 requires-python = ">=3.14"
 authors         = [{ name = "Simon van Lierde", email = "code@duinlab.nl" }]
@@ -11,7 +11,7 @@ license-files   = ["LICENSE"]
 dependencies    = [
   "pyyaml>=6.0.3",
   "rdflib>=7.6.0",
-  "sourceledger[parquet]>=0.5.0",
+  "sourceledger[parquet]>=0.7.0",
 ]
 # PyPI rejects unknown classifiers, so this one blocks an accidental upload.
 # Delete it (and set publish_to_pypi) to publish.
@@ -51,6 +51,7 @@ build-backend = "uv_build"
 # the author's own packages.
 # Set here, not user-wide, so every machine writes the same uv.lock.
 [tool.uv]
+required-version      = ">=0.13.9"
 exclude-newer         = "1 week"
 # The template requires a sourceledger release that may be under a week old, so sourceledger
 # skips the wait here: a template release can need its newest version on the day it ships.
@@ -88,6 +89,7 @@ ignore = [
 # annotations, or package __init__.py.
 [tool.ruff.lint.per-file-ignores]
 "**/tests/**" = ["S101", "D1", "INP001", "PLR2004", "ANN201"]
+"scripts/**" = ["INP001", "T201"] # command-line scripts print and are no package
 
 [tool.ruff.lint.pydocstyle]
 convention = "google"

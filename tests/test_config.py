@@ -6,6 +6,7 @@ from fnmatch import fnmatch
 from pathlib import Path
 
 import pytest
+import yaml
 
 from r9lab_vocabulary.review import crosswalks
 
@@ -23,9 +24,9 @@ def test_sssom_pin_agrees_between_ci_and_just():
     assert len(pins(r"sssom==([\d.]+)", ".github/workflows/python.yml", "just/local.just")) == 1
 
 
-def test_prek_pin_agrees_between_ci_and_readme():
+def test_prek_pin_agrees_between_ci_and_development_guide():
     ci = pins(r"PREK_VERSION: ([\d.]+)", ".github/workflows/checks.yml", ".github/workflows/advisories.yml")
-    assert ci == pins(r"prek==([\d.]+)", "README.md")
+    assert ci == pins(r"prek==([\d.]+)", "DEVELOPMENT.md")
 
 
 def test_uv_pin_agrees_across_workflows():
@@ -35,6 +36,27 @@ def test_uv_pin_agrees_across_workflows():
     # One pin per setup-uv step, so a step added without one fails here.
     assert len(versions) == text.count("astral-sh/setup-uv@")
     assert len(set(versions)) == 1
+
+
+@pytest.mark.parametrize(
+    ("heading", "body", "exit_code"),
+    [
+        ("## [0.1.0] - 2026-01-01", "Some changes.", 0),
+        ("## [0x1x0] - 2026-01-01", "Some changes.", 1),
+        ("## [0.1.0] not a dated heading", "Some changes.", 1),
+        ("## [0.1.0] - 2026-01-01", "", 1),
+        ("## [0.1.0] - 2026-01-01", "### Added", 1),
+        ("## [0.1.0] - 2026-01-01", "[guide]: https://example.org/", 1),
+    ],
+)
+def test_release_notes_require_a_dated_section_with_entries(tmp_path: Path, heading: str, body: str, exit_code: int):
+    changelog = tmp_path / "CHANGELOG.md"
+    changelog.write_text(f"# Changelog\n\n{heading}\n\n{body}\n", encoding="utf-8")
+    script = ROOT / ".github/scripts/release-notes.sh"
+    result = subprocess.run([script, "v0.1.0", changelog], capture_output=True, text=True, check=False)  # noqa: S603
+    assert result.returncode == exit_code
+    if exit_code == 0:
+        assert result.stdout.strip() == body
 
 
 def test_review_port_agrees_between_image_compose_and_server():
@@ -48,6 +70,16 @@ def test_review_port_agrees_between_image_compose_and_server():
 def test_review_image_python_agrees_with_python_version():
     image = pins(r"(?m)^FROM \S+-python([\d.]+)-", "docker/review/Dockerfile")
     assert image == {(ROOT / ".python-version").read_text().strip()}
+
+
+# Dependabot does not track docker here, and the review container can read .review-secret.
+def test_every_pulled_image_is_pinned_by_digest():
+    compose = ("docker/review/compose.yaml", "tests/pyst/compose.yaml")
+    refs = pins(r"(?m)^\s*FROM (\S+)", "docker/review/Dockerfile", *compose)
+    for path in compose:
+        services = yaml.safe_load((ROOT / path).read_text())["services"].values()
+        refs |= {s["image"] for s in services if "image" in s and "build" not in s}
+    assert sorted(r for r in refs if "@sha256:" not in r) == []
 
 
 def test_compose_files_publish_on_loopback_by_default():

@@ -45,19 +45,18 @@ jobs:
         with:
           enable-cache: true
           save-cache: ${{ github.event_name != 'pull_request' }}
-          version: "0.13.6"
+          version: "0.13.9"
 
       - run: uv sync --locked
       # Checks every locked dependency, dev group included, against the OSV database
       # for known vulnerabilities and deprecated or quarantined projects. Still
       # experimental in uv, hence the preview flag.
       - run: uv audit --locked --preview-features audit-command
-      # Lists the license of each locked package that ships (no dependency groups), read
-      # from the installed metadata, and fails on one licensecheck's compatibility table
-      # says the license in pyproject.toml cannot take. With no runtime dependencies there
-      # is nothing to check, and licensecheck --zero would fail on the empty list.
-      - run: uv export --locked --no-default-groups --no-hashes --no-annotate --no-header --no-emit-project -q -o "$RUNNER_TEMP/requirements.txt"
-      - run: test ! -s "$RUNNER_TEMP/requirements.txt" || uv run --locked --with licensecheck==2026.0.8 licensecheck -r "$RUNNER_TEMP/requirements.txt" --zero
+      # Lists the license of each locked package that ships (every extra and workspace
+      # member, no dependency groups) on Linux, macOS and Windows, read from the metadata
+      # installed in throwaway environments, and fails on one Apache-2.0 cannot take.
+      # The allow-list is in scripts/check_licenses.py.
+      - run: uv run --locked --isolated --no-default-groups --all-extras --all-packages python scripts/check_licenses.py
 
       - run: uv run ruff check --output-format=github
       - run: uv run ruff format --check
@@ -83,11 +82,12 @@ jobs:
       - run: uv run r9lab-vocabulary build
       - run: uv run r9lab-vocabulary validate
 
-      # dist/, as `just rdf` writes it, and its SSSOM file checked against the SSSOM schema
-      # as `just sssom-validate` does. Not in the template: keep these on a copier update.
+      # dist/, as `just rdf` writes it, and both SSSOM release files checked against the SSSOM
+      # schema as `just sssom-validate` does. Not in the template: keep these on a copier update.
       # The sssom pin is also in just/local.just; change both together.
       - run: uv run r9lab-vocabulary rdf
-      - run: uvx --exclude-newer "1 week" --from sssom==0.4.22 sssom validate dist/r9lab-vocabulary.sssom.tsv
+      - run: uvx --exclude-newer "1 week" --from sssom==0.4.23 sssom validate dist/r9lab-vocabulary.sssom.tsv
+      - run: uvx --exclude-newer "1 week" --from sssom==0.4.23 sssom validate mappings/r9lab-tags.sssom.tsv
 
       # The release folder `just data-release` writes, checked as `just data-release-check` does.
       - run: uv run r9lab-vocabulary release "$RUNNER_TEMP/release"
