@@ -1,0 +1,14 @@
+# Contract fixture: the rows illustrate the format and are not reviewed aliases.
+layer: wikidata
+license: CC0-1.0
+aliases:
+  - concept: 'components:c0002'
+    label: accumulateur lithium-ion
+    kind: alt
+    lang: fr
+    source: {id: 'wd:Q2822895', license: CC0-1.0}
+    status: accepted
+    reviewer: 'model:example-reviewer'
+    reviewer_kind: model
+    date: 2026-12-10
+    record_id: alias-contract-3

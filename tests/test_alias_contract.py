@@ -1,0 +1,112 @@
+"""The alias-layer contract (decision 0011): schemas and the shared fixture agree."""
+
+import copy
+import json
+from pathlib import Path
+from typing import TYPE_CHECKING
+
+import pytest
+import yaml
+from jsonschema import Draft202012Validator
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
+
+    from jsonschema.protocols import Validator
+
+ROOT = Path(__file__).parent.parent
+FIXTURE = Path(__file__).parent / "fixtures" / "alias-contract"
+ALIAS_FILES = sorted((FIXTURE / "aliases").glob("*/*.yaml"))
+
+
+def validator(name: str) -> Validator:
+    schema = json.loads((ROOT / "schemas" / name).read_text(encoding="utf-8"))
+    Draft202012Validator.check_schema(schema)
+    return Draft202012Validator(schema, format_checker=Draft202012Validator.FORMAT_CHECKER)
+
+
+ALIAS = validator("alias-file.schema.json")
+DECISION = validator("alias-decision.schema.json")
+
+
+def load_alias_file(path: Path) -> dict:
+    # Round trip through JSON so YAML dates become the ISO strings the schema expects.
+    return json.loads(json.dumps(yaml.safe_load(path.read_text(encoding="utf-8")), default=str))
+
+
+def decisions() -> list[dict]:
+    lines = (FIXTURE / "decisions.jsonl").read_text(encoding="utf-8").splitlines()
+    return [json.loads(line) for line in lines if line.strip()]
+
+
+@pytest.mark.parametrize("path", ALIAS_FILES, ids=lambda p: f"{p.parent.name}/{p.name}")
+def test_alias_file_matches_schema(path: Path) -> None:
+    data = load_alias_file(path)
+    assert list(ALIAS.iter_errors(data)) == []
+    assert data["layer"] == path.parent.name
+    assert {row["lang"] for row in data["aliases"]} == {path.stem}
+
+
+def test_decision_log_matches_schema() -> None:
+    rows = decisions()
+    for row in rows:
+        assert list(DECISION.iter_errors(row)) == [], row["record_id"]
+    assert len({row["record_id"] for row in rows}) == len(rows)
+
+
+def test_fixture_covers_the_contract() -> None:
+    rows = decisions()
+    assert {row["label_language"] for row in rows} >= {"en", "nl", "fr"}
+    assert any(row["decision"] == "rejected" for row in rows)
+    assert any(load_alias_file(p)["license"] == "CC-BY-SA-4.0" for p in ALIAS_FILES)
+
+
+def test_accepted_aliases_trace_to_an_accept_with_their_licence() -> None:
+    log = {row["record_id"]: row for row in decisions()}
+    for path in ALIAS_FILES:
+        data = load_alias_file(path)
+        for alias in data["aliases"]:
+            if alias["status"] != "accepted":
+                continue
+            entry = log[alias["record_id"]]
+            assert entry["decision"] == "accepted"
+            assert (entry["subject_id"], entry["object_label"], entry["label_language"]) == (
+                alias["concept"],
+                alias["label"],
+                alias["lang"],
+            )
+            assert entry["predicate_id"] == {"alt": "skos:altLabel", "hidden": "skos:hiddenLabel"}[alias["kind"]]
+            assert entry["source_id"] == alias["source"]["id"]
+            assert entry["source_license"] == alias["source"]["license"] == data["license"]
+
+
+def _kaikki_row_in_cc0_layer(data: dict) -> None:
+    data["aliases"][0]["source"]["license"] = "CC-BY-SA-4.0"
+
+
+def _cc0_file_relabelled(data: dict) -> None:
+    data["license"] = "CC-BY-SA-4.0"
+
+
+def _accepted_without_reviewer(data: dict) -> None:
+    del data["aliases"][0]["reviewer"]
+
+
+@pytest.mark.parametrize("break_it", [_kaikki_row_in_cc0_layer, _cc0_file_relabelled, _accepted_without_reviewer])
+def test_alias_schema_rejects(break_it: Callable[[dict], None]) -> None:
+    data = load_alias_file(FIXTURE / "aliases" / "wikidata" / "nl.yaml")
+    break_it(data)
+    assert list(ALIAS.iter_errors(data))
+
+
+@pytest.mark.parametrize(
+    ("field", "value"),
+    [("predicate_modifier", None), ("decision", "accepted"), ("predicate_id", "skos:prefLabel")],
+)
+def test_decision_schema_rejects(field: str, value: str | None) -> None:
+    row = copy.deepcopy(next(r for r in decisions() if r["decision"] == "rejected"))
+    if value is None:
+        del row[field]
+    else:
+        row[field] = value
+    assert list(DECISION.iter_errors(row))
