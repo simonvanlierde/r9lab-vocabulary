@@ -61,6 +61,8 @@ jobs:
         run: |-
           set -euo pipefail
           read -ra assets <<<"$ASSETS"
+          # The CC BY-SA aliases, built only when the kaikki layer has accepted rows (ADR 0011).
+          if [ -e dist/r9lab-vocabulary-kaikki.ttl ]; then assets+=(dist/r9lab-vocabulary-kaikki.ttl); fi
           .github/scripts/release-notes.sh "$TAG" >"$RUNNER_TEMP/notes.md"
           # Only "release not found" means there is none: another error (a rate limit, a 5xx) stops the job.
           if ! state=$(gh release view "$TAG" --json isDraft --jq .isDraft 2>&1); then
