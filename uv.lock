@@ -646,7 +646,7 @@ requires-dist = [
     { name = "python-multipart", marker = "extra == 'review'", specifier = ">=0.0.34" },
     { name = "pyyaml", specifier = ">=6.0.3" },
     { name = "rdflib", specifier = ">=7.6.0" },
-    { name = "sourceledger", extras = ["parquet"], specifier = ">=0.5.0" },
+    { name = "sourceledger", extras = ["parquet"], specifier = ">=0.7.0" },
     { name = "uvicorn", marker = "extra == 'review'", specifier = ">=0.54.0" },
 ]
 provides-extras = ["review"]
@@ -706,11 +706,11 @@ wheels = [
 
 [[package]]
 name = "sourceledger"
-version = "0.6.0"
+version = "0.9.0"
 source = { registry = "https://pypi.org/simple" }
-sdist = { url = "https://files.pythonhosted.org/packages/3f/9c/7067c45d4698bb10919874befdae2fb7c7ce254bce109e76f3b7d374712d/sourceledger-0.6.0.tar.gz", hash = "sha256:a884359a23559fbfb1da19f79b244758d23f03fc63934689b25cf1c1b97c9960", size = 65147, upload-time = "2026-11-15T22:50:00.238Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/b0/e9/1608c3eb0faaf530409b7be7515fdbcb284e18b02f89ab59f4f6fa48072b/sourceledger-0.9.0.tar.gz", hash = "sha256:1e10561bf119a161915bf261b388affd21322097b257ce31e4fcc9e7d5d127e6", size = 74545, upload-time = "2026-12-02T19:56:16.306Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/51/75/f91df713c07704d51e37097378b0784acbc2559875e440fb1980be913412/sourceledger-0.6.0-py3-none-any.whl", hash = "sha256:2c8046b13a842d80dae8bbf4c8a32e4c9c1893625c51fdfe7c5eb6958b8cd4f9", size = 70112, upload-time = "2026-11-15T22:49:58.894Z" },
+    { url = "https://files.pythonhosted.org/packages/b2/9b/68b4035ef782f31facd49eaa62bc0b0674c5a943349073c3eb9d0f72bb93/sourceledger-0.9.0-py3-none-any.whl", hash = "sha256:27f84573142931e19ca988570a7ca0913f97eeb257ea49e1e9cf4296ec738dcf", size = 79036, upload-time = "2026-12-02T19:56:14.092Z" },
 ]
 
 [package.optional-dependencies]

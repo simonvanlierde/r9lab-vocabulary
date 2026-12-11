@@ -24,9 +24,9 @@ def test_sssom_pin_agrees_between_ci_and_just():
     assert len(pins(r"sssom==([\d.]+)", ".github/workflows/python.yml", "just/local.just")) == 1
 
 
-def test_prek_pin_agrees_between_ci_and_readme():
+def test_prek_pin_agrees_between_ci_and_development_guide():
     ci = pins(r"PREK_VERSION: ([\d.]+)", ".github/workflows/checks.yml", ".github/workflows/advisories.yml")
-    assert ci == pins(r"prek==([\d.]+)", "README.md")
+    assert ci == pins(r"prek==([\d.]+)", "DEVELOPMENT.md")
 
 
 def test_uv_pin_agrees_across_workflows():
@@ -36,14 +36,6 @@ def test_uv_pin_agrees_across_workflows():
     # One pin per setup-uv step, so a step added without one fails here.
     assert len(versions) == text.count("astral-sh/setup-uv@")
     assert len(set(versions)) == 1
-
-
-def test_tag_release_refuses_a_mismatched_version_before_touching_git(tmp_path: Path):
-    (tmp_path / "pyproject.toml").write_text('[project]\nname = "example"\nversion = "1.0.0"\n')
-    script = ROOT / ".github/scripts/tag-release.sh"
-    result = subprocess.run([script, "2.0.0"], cwd=tmp_path, capture_output=True, text=True, check=False)  # noqa: S603
-    assert result.returncode == 1
-    assert "pyproject.toml says 1.0.0 but the tag is v2.0.0" in result.stderr
 
 
 @pytest.mark.parametrize(

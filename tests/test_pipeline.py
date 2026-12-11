@@ -56,11 +56,11 @@ def test_rdf_writes_the_vocabulary(monkeypatch: pytest.MonkeyPatch, tmp_path: Pa
 
 
 def release_assets() -> list[str]:
-    """The files release.yml attaches to a GitHub release, as repo paths."""
+    """The files release.yml copies beside the SBOM, which the release attaches, as repo paths."""
     text = Path(".github/workflows/release.yml").read_text(encoding="utf-8")
-    block = re.search(r"ASSETS: >-\n(( +)\S.*\n(?:\2\S.*\n)*)", text)
-    assert block, "release.yml has no ASSETS block"
-    return block[1].split()
+    block = re.search(r"^ +cp ((?:.*\\\n)*.*) \"\$RUNNER_TEMP/sbom/\"$", text, re.MULTILINE)
+    assert block, "release.yml copies no vocabulary files beside the SBOM"
+    return block[1].replace("\\\n", " ").split()
 
 
 def sssom_version(path: Path) -> str | None:
@@ -398,6 +398,24 @@ def test_build_reuses_bafu_rows(monkeypatch: pytest.MonkeyPatch, tmp_path: Path)
     (tmp_path / "data/raw/bafu-2030-v1.zip").write_bytes(b"changed behind the fetch record")
     assert pipeline.main(["build"]) == 3
     assert output_path.read_bytes() == refreshed_output
+
+
+def test_build_records_the_code_revision(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
+    """Each built resource in datapackage.json names the revision of the code that built it."""
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(pipeline, "build_revision", lambda: "v1.2.3-4-gabc1234")
+    manifest = tmp_path / "sources.toml"
+    manifest.write_text(
+        'output_format = "parquet"\n[[source]]\nid = "bafu-2030-v1"\n'
+        'url = "https://example.org/bafu.tar.gz"\nstatus = "implemented"\n',
+        encoding="utf-8",
+    )
+    (source,) = pipeline.sourceledger.load_manifest(manifest)
+    pipeline.sourceledger.record(source, brightway_archive(tmp_path, b"Sample"))
+
+    assert pipeline.main(["build"]) == 0
+    package = json.loads((tmp_path / "data/processed/datapackage.json").read_text(encoding="utf-8"))
+    assert [r["sourceledger"]["build_revision"] for r in package["resources"]] == ["v1.2.3-4-gabc1234"]
 
 
 def test_build_preserves_brightway_blob_cells_without_caching(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):

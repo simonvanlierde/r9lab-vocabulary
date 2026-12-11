@@ -30,13 +30,13 @@ the identifiers, except where a concept's own label is the common name of the th
 This repository doesn't redistribute source data. `data/raw/` and
 `data/processed/` are gitignored, and `just pipeline` downloads from each
 publisher on every run. CI uploads only the `*.fetch.json` records (URL, timestamp,
-checksum, byte count, vintage, the server's Last-Modified and ETag) and, from the weekly
-run, a revisions report of old and new checksums. Neither holds values.
+checksum, byte count, vintage, `Last-Modified`, and `ETag`) and a weekly revisions report
+of old and new checksums. Neither holds data values.
 
 Each source's terms are in [`sources.toml`](sources.toml): `terms` and
 `terms_url` in the publisher's words, `license` as an SPDX id, and `redistribute`,
 whether the raw file may be republished. `just validate` fails when an implemented
-source lacks any of them. `just build` copies each output's licence and source into
+source lacks any of them. `just build` copies each output's license and source into
 `data/processed/datapackage.json`. `just attribution` prints these facts as a table: paste it over the one below when you change a source.
 
 `data/fetches.jsonl` is committed. It lists each

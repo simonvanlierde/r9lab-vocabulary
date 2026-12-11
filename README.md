@@ -254,54 +254,7 @@ proposals have their own validation and stay outside the vocabulary release expo
 
 ## Development
 
-You need [uv](https://docs.astral.sh/uv/) and [just](https://just.systems).
-
-```sh
-uv sync
-uv tool install prek==0.5.7   # once per machine, the version CI uses
-prek install     # git hooks
-```
-
-`just` lists the tasks. They mirror what [.github/workflows/](.github/workflows/) runs.
-
-```sh
-just check       # lint, types and tests for every stack here
-just fmt         # apply each stack's fixes and formatting
-just hooks       # the git hooks, as the checks workflow runs them
-just pipeline    # fetch, build and validate every source in sources.toml
-just data-release   # write the folder to publish: the redistributable data, datapackage.json, SHA256SUMS
-```
-
-`just check` skips the tests that read the pipeline output when it is missing, and ends with
-`curate check`, which fails on a broken review-log rule or an out-of-date tag file. `just test-full`
-runs the pipeline first and then every test, as CI does.
-
-The version in `pyproject.toml` goes into the version IRIs and both SSSOM files: after changing
-it, run `just curate` to rewrite the tag file's header.
-
-`tests/test_golden.py` pins the Turtle a small fixture in `tests/fixtures/golden/` builds to. After
-a deliberate change to the output, rewrite it with `UPDATE_GOLDEN=1 uv run pytest tests/test_golden.py`
-and read the diff.
-
-## Pipeline
-
-[`sources.toml`](sources.toml) declares every input: its URL, its reuse
-terms, and whether the pipeline reads it yet (`status`). `just fetch` downloads each
-implemented source to `data/raw/` with a fetch record. `just build` writes
-`data/processed/<id>.parquet` with zstd compression and an explicit string schema.
-The project-wide `output_format` in `sources.toml` selects Parquet; set it to `"csv"` for CSV.
-`just validate` checks the published output against the fetch
-records. Neither directory goes into git. `just data-release` writes `release/` for publishing and `just data-release-check` checks it. [ATTRIBUTION.md](ATTRIBUTION.md) lists what
-this repository reuses, and on what terms.
-
-Commit `data/fetches.jsonl` after a fetch that changes it: it holds checksums, not
-data, and is the history of every version of each source. Once a week, CI fetches again
-and comments on a "Source data revised upstream" issue when a source changed, so keep
-Issues turned on for this repository. A source with a `sha256` pin in `sources.toml` (every
-implemented one here) never reaches that issue: new bytes fail `just fetch` on every run, pull
-requests included, and the weekly run opens or comments on a "Weekly pipeline run failed" issue
-instead. Pin the new
-hash once you have checked the revision.
+[DEVELOPMENT.md](DEVELOPMENT.md) has the setup, the checks, the pipeline and the release steps.
 
 ## License
 
