@@ -92,7 +92,14 @@ def _accepted_without_reviewer(data: dict) -> None:
     del data["aliases"][0]["reviewer"]
 
 
-@pytest.mark.parametrize("break_it", [_kaikki_row_in_cc0_layer, _cc0_file_relabelled, _accepted_without_reviewer])
+def _language_tag_not_canonical(data: dict) -> None:
+    data["aliases"][0]["lang"] = "nl-nl"
+
+
+@pytest.mark.parametrize(
+    "break_it",
+    [_kaikki_row_in_cc0_layer, _cc0_file_relabelled, _accepted_without_reviewer, _language_tag_not_canonical],
+)
 def test_alias_schema_rejects(break_it: Callable[[dict], None]) -> None:
     data = load_alias_file(FIXTURE / "aliases" / "wikidata" / "nl.yaml")
     break_it(data)
@@ -101,7 +108,13 @@ def test_alias_schema_rejects(break_it: Callable[[dict], None]) -> None:
 
 @pytest.mark.parametrize(
     ("field", "value"),
-    [("predicate_modifier", None), ("decision", "accepted"), ("predicate_id", "skos:prefLabel")],
+    [
+        ("predicate_modifier", None),
+        ("decision", "accepted"),
+        ("predicate_id", "skos:prefLabel"),
+        ("mapping_justification", "semapv:ManualCuration"),
+        ("label_language", "FR"),
+    ],
 )
 def test_decision_schema_rejects(field: str, value: str | None) -> None:
     row = copy.deepcopy(next(r for r in decisions() if r["decision"] == "rejected"))

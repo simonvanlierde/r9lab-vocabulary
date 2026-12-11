@@ -31,7 +31,8 @@ keeps the YAML untouched, a review batch as one clean diff, and each licence in 
 
 ### Where aliases live
 
-`vocabulary/aliases/<layer>/<lang>.yaml`, one language per file, the language a BCP 47 tag.
+`vocabulary/aliases/<layer>/<lang>.yaml`, one language per file, the language a BCP 47 tag in
+canonical case (`nl`, `en-GB`, `sr-Latn`), so one language has one file name.
 The layers, each with one licence:
 
 | Layer | Holds | Licence |
@@ -87,8 +88,11 @@ that accepted it, with the candidate's source and licence intact.
 * The `kaikki` layer builds a separate graph, released as its own file under CC BY-SA 4.0 with
   attribution. It is never merged into the CC0 RDF file, and the CC0 release reads the same with
   or without it.
-* The build fails on an alias equal to the same concept's preferred label in that language, and
-  on one normalised alias on two concepts of one scheme.
+* The CC0 layers have no order: the graph is their union, and a label in two layers is one
+  triple. A label in both a CC0 layer and `kaikki` is in the CC0 graph through the CC0 row.
+* The build fails on an alias equal to the same concept's preferred label in that language, on
+  one label that is both `alt` and `hidden` on one concept (SKOS keeps the two disjoint), and on
+  one normalised alias on two concepts of one scheme.
 
 ### Consequences
 
