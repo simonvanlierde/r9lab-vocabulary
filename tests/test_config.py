@@ -23,9 +23,9 @@ def test_sssom_pin_agrees_between_ci_and_just():
     assert len(pins(r"sssom==([\d.]+)", ".github/workflows/python.yml", "just/local.just")) == 1
 
 
-def test_prek_pin_agrees_between_ci_and_readme():
+def test_prek_pin_agrees_between_ci_and_development_guide():
     ci = pins(r"PREK_VERSION: ([\d.]+)", ".github/workflows/checks.yml", ".github/workflows/advisories.yml")
-    assert ci == pins(r"prek==([\d.]+)", "README.md")
+    assert ci == pins(r"prek==([\d.]+)", "DEVELOPMENT.md")
 
 
 def test_uv_pin_agrees_across_workflows():

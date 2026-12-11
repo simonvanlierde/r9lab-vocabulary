@@ -348,6 +348,24 @@ def test_build_reuses_bafu_rows(monkeypatch: pytest.MonkeyPatch, tmp_path: Path)
     assert output_path.read_bytes() == refreshed_output
 
 
+def test_build_records_the_code_revision(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
+    """Each built resource in datapackage.json names the revision of the code that built it."""
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(pipeline, "build_revision", lambda: "v1.2.3-4-gabc1234")
+    manifest = tmp_path / "sources.toml"
+    manifest.write_text(
+        'output_format = "parquet"\n[[source]]\nid = "bafu-2030-v1"\n'
+        'url = "https://example.org/bafu.tar.gz"\nstatus = "implemented"\n',
+        encoding="utf-8",
+    )
+    (source,) = pipeline.sourceledger.load_manifest(manifest)
+    pipeline.sourceledger.record(source, brightway_archive(tmp_path, b"Sample"))
+
+    assert pipeline.main(["build"]) == 0
+    package = json.loads((tmp_path / "data/processed/datapackage.json").read_text(encoding="utf-8"))
+    assert [r["sourceledger"]["build_revision"] for r in package["resources"]] == ["v1.2.3-4-gabc1234"]
+
+
 def test_build_preserves_brightway_blob_cells_without_caching(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
     monkeypatch.chdir(tmp_path)
     manifest = tmp_path / "sources.toml"
@@ -447,10 +465,19 @@ def test_wikidata_fails_on_a_missing_or_redirected_item(
     assert agent == pipeline.USER_AGENT
 
 
-def test_help_names_the_projects_own_commands(capsys: pytest.CaptureFixture[str]):
+def test_help_leads_with_the_projects_own_commands(capsys: pytest.CaptureFixture[str]):
     assert pipeline.main(["--help"]) == 0
     out = capsys.readouterr().out
-    assert "  r9lab-vocabulary fetch " in out  # sourceledger's own help comes first
-    for command in ("rdf", "names", "wikidata", "diff REF"):
+    assert pipeline.SOURCELEDGER_DESCRIPTION not in out
+    assert out.index("R9lab reference vocabulary") < out.index("vocabulary commands:") < out.index("\nstages:")
+    for command in ("reconcile serve", "rdf", "names", "wikidata", "diff REF"):
         assert f"\n  r9lab-vocabulary {command} " in out, command
-    assert "`just` lists every recipe" in out
+    assert "r9lab-vocabulary init" not in out  # sourceledger's first run starts with init; this repo needs none
+    assert "    fetch        download" in out  # sourceledger's stage list stays
+
+
+def test_reconcile_is_a_subcommand(capsys: pytest.CaptureFixture[str]):
+    with pytest.raises(SystemExit) as e:
+        pipeline.main(["reconcile", "--help"])
+    assert e.value.code == 0
+    assert capsys.readouterr().out.startswith("usage: r9lab-vocabulary reconcile ")

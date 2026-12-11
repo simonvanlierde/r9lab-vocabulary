@@ -19,7 +19,7 @@ To serve a release, download its `r9lab-vocabulary.ttl` and `r9lab-tags.sssom.ts
 The service checks that both files name the same release, as the [PyST prototype](decisions/0009-publish-tag-mappings-to-pyst.md) does.
 
 ```sh
-uv run python -m r9lab_vocabulary.reconcile serve --graph r9lab-vocabulary.ttl --tags r9lab-tags.sssom.tsv
+uv run r9lab-vocabulary reconcile serve --graph r9lab-vocabulary.ttl --tags r9lab-tags.sssom.tsv
 ```
 
 `--no-tags` matches concept labels only, and `--host` and `--port` move it. The service reads

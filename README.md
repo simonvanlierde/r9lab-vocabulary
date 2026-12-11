@@ -5,15 +5,47 @@
 [![Software Heritage](https://archive.softwareheritage.org/badge/origin/https://github.com/simonvanlierde/r9lab-vocabulary/)](https://archive.softwareheritage.org/browse/origin/?origin_url=https://github.com/simonvanlierde/r9lab-vocabulary)
 [![license](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
 
-The R9lab reference vocabulary: product types and component and material classes for repair
-and disassembly records, as SKOS, with crosswalks to CPC 2.1, UNU-KEYs, WEEE categories, PMDco,
-Wikidata and BAFU.
+The R9lab reference vocabulary names the products, components and materials in repair and disassembly records, as
+SKOS concept schemes. Each concept maps to CPC 2.1, UNU-KEYs, WEEE categories, PMDco, Wikidata and BAFU, so a record
+tagged here can be joined to those schemes.
 
-Status: experimental. Concept ids are stable from v0.1.0 on; labels, mappings and the
-product types may still change. The `https://w3id.org/r9lab/vocabulary/` IRIs currently redirect to this repository.
-[ADR 0010](docs/decisions/0010-resolve-vocabulary-iris.md) proposes how they will resolve to individual resources.
+Status: experimental, with no release yet. Concept ids will be stable from the first release, v0.1.0, on; labels,
+mappings and the product types may still change. The `https://w3id.org/r9lab/vocabulary/` IRIs currently redirect to
+this repository. [ADR 0010](docs/decisions/0010-resolve-vocabulary-iris.md) proposes how they will resolve to
+individual resources.
 
-Questions and bugs: see [CONTRIBUTING.md](.github/CONTRIBUTING.md).
+## Install
+
+You need [uv](https://docs.astral.sh/uv/). Run the latest version from GitHub without installing it:
+
+```sh
+uvx --from git+https://github.com/simonvanlierde/r9lab-vocabulary r9lab-vocabulary --help
+```
+
+To keep it installed, run `uv tool install git+https://github.com/simonvanlierde/r9lab-vocabulary`.
+
+## Try it
+
+The commands read the vocabulary from `vocabulary/` in the current directory, so start from a clone. The name matcher
+needs no download. Clone the repository and start it:
+
+```sh
+git clone https://github.com/simonvanlierde/r9lab-vocabulary
+cd r9lab-vocabulary
+uvx --from git+https://github.com/simonvanlierde/r9lab-vocabulary r9lab-vocabulary reconcile serve
+```
+
+It prints `166 concepts; serving http://127.0.0.1:8742/` and runs until Ctrl-C. In a second terminal, match two
+free-text names, one of them misspelled:
+
+```sh
+curl -s http://127.0.0.1:8742/ --data-urlencode 'queries={"q0": {"query": "palstic"}, "q1": {"query": "lithium ion battery"}}'
+```
+
+Each name gets a ranked list of concepts with their IRIs and scores. "palstic" matches the polymer class. A candidate
+is a `match` only when its score is high and no other candidate ties it. The scores rank candidates; no match here
+has been validated. The [reconciliation guide](docs/reconcile.md) explains the scores and shows OpenRefine and Python
+use.
 
 ## What is in it
 
@@ -57,15 +89,7 @@ over all of them. A tag whose concept depends on the record, such as "fan blades
 say how. Joined on `concept` with `dist/name-matches.csv`, it gives each
 tag its BAFU activity names.
 
-`just curate` builds that file from a review log in [`mappings/r9lab-tags/`](mappings/r9lab-tags/):
-
-- `predictions.sssom.tsv` holds what machines proposed, with no reviewer.
-- `reviews.sssom.tsv` gets one row per rater per verdict, and a rater's latest row counts.
-- The built file keeps every proposal no rater rejected, with the raters who agreed in
-  `reviewer_id`. A row with no reviewer is still a proposal, not a curated mapping.
-
-[ADR 0005](docs/decisions/0005-mapping-review-log.md) says why it is a log, and
-[`docs/review-protocol.md`](docs/review-protocol.md) how verdicts are counted.
+People review the tag mappings on a local page; [curating the vocabulary](docs/curating.md#review-the-tag-mappings) explains how.
 
 Concept ids are opaque and never reused: a concept that goes away is marked `deprecated`,
 with `replaced_by`, and stays in the file. The UNU-KEY names are under a non-commercial
@@ -78,10 +102,11 @@ version IRI such as `https://w3id.org/r9lab/vocabulary/0.1.0/materials/`.
 each comes from.
 The [publication audit](docs/publication-audit.md) records the SKOS, VocPub and FAIR checks.
 
-## Usage
+## Build the files
 
-Each [release](https://github.com/simonvanlierde/r9lab-vocabulary/releases) carries the files
-listed below, except `name-matches.csv`, plus `mappings/r9lab-tags.sssom.tsv`. Or build them:
+Once v0.1.0 is out, each [release](https://github.com/simonvanlierde/r9lab-vocabulary/releases) will carry the
+files listed below, except `name-matches.csv`, plus `mappings/r9lab-tags.sssom.tsv`. Until then, build them from a
+clone with [just](https://just.systems) and the [development setup](DEVELOPMENT.md#set-up):
 
 ```sh
 just update      # fetch the pinned CPC 2.1, PMDco and BAFU files, then write dist/
@@ -129,110 +154,13 @@ Every `r9lab-vocabulary` command exits 0 on success and 1 on a broken rule, or f
 missing or redirected item. Exit 2 is a bad argument (an unknown `names --source`, a `diff` ref
 with no `vocabulary/`), and 3 means the pipeline output is missing: run `just pipeline`.
 
-### Reconcile names in OpenRefine
+## Documentation
 
-`just reconcile` serves a W3C reconciliation endpoint on 127.0.0.1:8742, so OpenRefine or a
-script can match free-text material, component and product names to concepts. Its scores rank
-candidates for review. The [reconciliation guide](docs/reconcile.md) gives OpenRefine, curl and
-Python examples, explains the scores and compares results with two reference mappings.
-
-### Review the tag mappings
-
-`just review` runs with the `review` extra (FastAPI, uvicorn), and needs the raters' ORCID CURIEs
-in `R9LAB_RATERS`, separated by commas:
-
-```sh
-R9LAB_RATERS=orcid:0000-0002-1825-0097,orcid:0000-0001-5109-3700 just review
-```
-
-It serves the page on 127.0.0.1:8740 and prints one link per rater. Each rater opens their own
-link, which signs them in. A link stays the same across restarts. To revoke one rater, remove
-their ORCID from `R9LAB_RATERS` and restart; to give every rater a new link, delete
-`.review-secret` (gitignored). The first start creates the file with mode `0600`. If you restore
-an existing file, run `chmod 600 .review-secret` on the host before starting the page. If anyone
-else could read the old key, delete it before restarting and send raters their new links.
-Ctrl-C stops the page and rebuilds the published file.
-
-`just review-stack` runs the same page in Docker (`docker/review/compose.yaml`) with the checkout
-mounted read-only except `mappings/`, so verdicts land in the log as before. It publishes on
-127.0.0.1:8740 only. To let raters on other machines in, run a proxy on this host in front of
-127.0.0.1:8740, such as `tailscale serve 8740`, a Cloudflare Tunnel or Caddy, and set:
-
-- `R9LAB_ALLOWED_HOSTS`: the names the page is served under, separated by commas, such as
-  `127.0.0.1,review.example.org`. Other names get a 400.
-- `R9LAB_PUBLISH`: where Docker publishes the port, `127.0.0.1:8740` by default. Keep it on a
-  loopback address. The container trusts `X-Forwarded-For` and `X-Forwarded-Proto` from any client
-  that reaches it. Configure the proxy to set those headers so the container knows the client
-  address and when to set a Secure cookie.
-
-Each rater's link is the page's address followed by the `/r/...` path printed for them
-(`docker compose` shows it in the stack's output): `http://127.0.0.1:8740` here, the proxy's
-address for raters elsewhere. [`docs/review-protocol.md`](docs/review-protocol.md) has the rules
-a rater follows.
-
-The [export tag proposals](docs/tag-concept-proposals.md) describe which gaps
-can be mapped by tag and which require a decision for each record, and which pilot key a part
-without one takes.
-
-### Write a concept's text
-
-Each concept in `vocabulary/*.yaml` carries:
-
-- `definition`: one sentence (`skos:definition`), with `source` naming where it comes from,
-  as a URL or a citation such as `Ashby 2017, sec. 2.2` (`dcterms:source`).
-- `example`: one string or a list (`skos:example`), things a record would name.
-- `note`: what the concept leaves out and the nearest concept it is told apart from
-  (`skos:scopeNote`).
-- `editorial_note`: remarks for maintainers, such as a missing BAFU dataset
-  (`skos:editorialNote`). It ships in the published graph, so write it for outside readers
-  too; `labels.json` leaves it out.
-- `hidden`: misspellings a record uses, as a list (`skos:hiddenLabel`), so search finds
-  "trasformer" without showing it.
-
-The vocabulary is CC0, so a definition is written in our own words: Ashby and IEC 60050
-are cited, not quoted. Wikidata descriptions are CC0 and may be reused as they are.
-`just rdf` refuses a concept in use that lacks one of the three texts.
-
-### Sort a part
-
-The notes follow these rules, and a new note must not break them:
-
-- A part goes by the material that makes up most of its mass. That holds for filled grades
-  too: PA66-GF30 is polyamide, but a silicone thermal pad that is mostly ceramic filler goes by the ceramic.
-- A foam goes by its polymer when the record names it, and a metal foam goes by its metal.
-- Glass-fibre reinforced polymer is for laminates and continuous-fibre or resin parts. Woven
-  glass fabric is glass fibre, not textile.
-- A plated part goes by its base metal, unless the record lists the plating on its own.
-- Enamelled winding wire in a coil, motor or transformer goes by its metal, not cable.
-- Ferrous means iron-based (Ashby). Stainless steel has at least 10.5 % chromium.
-- Elastomers are their own family. "Polymer" means plastics.
-- A battery is one or more cells fitted for use (IEC 60050-482). A bare cell cut from a pack
-  is a lithium-ion cell. The pilot's battery class takes both.
-- In the pilot, a ceramic part is "other", and a fabric that is mostly plastic by mass is
-  "plastic".
-
-### Suggested mappings
-
-Every entry under `mappings:` is curated by a person, and the SSSOM file says so
-(`semapv:ManualMappingCuration`, with the curator's ORCID). A mapping a model or matching tool
-suggests never goes there. It goes in a separate SSSOM file under `suggestions/`, with the
-tool's own justification (such as `semapv:LLMBasedMatching`), which the build does not read. A
-person promotes a suggestion by checking it and copying it into `mappings:`.
-
-### Add a version of a name list
-
-A source whose id is `<family>-<version>` is one version of a name list, such as
-`bafu-2026-v1`.
-
-1. Add a `[[source]]` block to `sources.toml` with that id, its URL and its terms. Leave
-   `sha256` empty for the first fetch, then pin the hash it prints.
-2. Run `just update`. Each pattern that no longer matches is reported by concept and version.
-3. Fix those patterns. A pattern for a name only some versions use is written
-   `{pattern: '...', versions: [2026-v1]}`.
-4. Run `just names --source <id>` and read the new matches.
-
-A new family, such as an ecoinvent release, also needs a reader in `NAME_LISTS` in
-`src/r9lab_vocabulary/pipeline.py`.
+- [Curating the vocabulary](docs/curating.md): writing a concept's text, sorting a part, reviewing the tag mappings
+  and adding a name list.
+- [Reconciliation guide](docs/reconcile.md), [review protocol](docs/review-protocol.md) and
+  [accessibility](docs/accessibility.md).
+- [Decisions](docs/decisions/) and the [publication audit](docs/publication-audit.md).
 
 ## Proposals for review
 
@@ -244,56 +172,10 @@ A new family, such as an ecoinvent release, also needs a reader in `NAME_LISTS` 
 `just crosswalk-check` validates the ORDS and CIRPASS-2 review tables. The
 proposals have their own validation and stay outside the vocabulary release exports.
 
-## Development
+## Contributing
 
-You need [uv](https://docs.astral.sh/uv/) and [just](https://just.systems).
-
-```sh
-uv sync
-uv tool install prek==0.5.7   # once per machine, the version CI uses
-prek install     # git hooks
-```
-
-`just` lists the tasks. They mirror what [.github/workflows/](.github/workflows/) runs.
-
-```sh
-just check       # lint, types and tests for every stack here
-just fmt         # apply each stack's fixes and formatting
-just hooks       # the git hooks, as the checks workflow runs them
-just pipeline    # fetch, build and validate every source in sources.toml
-just data-release   # write the folder to publish: the redistributable data, datapackage.json, SHA256SUMS
-```
-
-`just check` skips the tests that read the pipeline output when it is missing, and ends with
-`curate check`, which fails on a broken review-log rule or an out-of-date tag file. `just test-full`
-runs the pipeline first and then every test, as CI does.
-
-The version in `pyproject.toml` goes into the version IRIs and both SSSOM files: after changing
-it, run `just curate` to rewrite the tag file's header.
-
-`tests/test_golden.py` pins the Turtle a small fixture in `tests/fixtures/golden/` builds to. After
-a deliberate change to the output, rewrite it with `UPDATE_GOLDEN=1 uv run pytest tests/test_golden.py`
-and read the diff.
-
-## Pipeline
-
-[`sources.toml`](sources.toml) declares every input: its URL, its reuse
-terms, and whether the pipeline reads it yet (`status`). `just fetch` downloads each
-implemented source to `data/raw/` with a fetch record. `just build` writes
-`data/processed/<id>.parquet` with zstd compression and an explicit string schema.
-The project-wide `output_format` in `sources.toml` selects Parquet; set it to `"csv"` for CSV.
-`just validate` checks the published output against the fetch
-records. Neither directory goes into git. `just data-release` writes `release/` for publishing and `just data-release-check` checks it. [ATTRIBUTION.md](ATTRIBUTION.md) lists what
-this repository reuses, and on what terms.
-
-Commit `data/fetches.jsonl` after a fetch that changes it: it holds checksums, not
-data, and is the history of every version of each source. Once a week, CI fetches again
-and comments on a "Source data revised upstream" issue when a source changed, so keep
-Issues turned on for this repository. A source with a `sha256` pin in `sources.toml` (every
-implemented one here) never reaches that issue: new bytes fail `just fetch` on every run, pull
-requests included, and the weekly run opens or comments on a "Weekly pipeline run failed" issue
-instead. Pin the new
-hash once you have checked the revision.
+[DEVELOPMENT.md](DEVELOPMENT.md) has the setup, the checks, the pipeline and the release steps. Questions and bugs:
+see [CONTRIBUTING.md](.github/CONTRIBUTING.md).
 
 ## License
 

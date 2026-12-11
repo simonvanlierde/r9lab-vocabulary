@@ -1,6 +1,6 @@
 # The review page in Docker: `just review-stack`. It publishes on 127.0.0.1 only; put a proxy of
 # your choice in front on this host (tailscale serve, cloudflared, Caddy) and add its name to
-# R9LAB_ALLOWED_HOSTS. The README's "Review the tag mappings" has the variables.
+# R9LAB_ALLOWED_HOSTS. "Review the tag mappings" in docs/curating.md has the variables.
 name: r9lab-review
 services:
   review:

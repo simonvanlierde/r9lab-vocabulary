@@ -1,6 +1,6 @@
 """A W3C Reconciliation Service API 0.2 endpoint over the vocabulary, for OpenRefine and scripts.
 
-`python -m r9lab_vocabulary.reconcile serve` serves it on 127.0.0.1:8742. It reads a release's
+`r9lab-vocabulary reconcile serve` serves it on 127.0.0.1:8742. It reads a release's
 graph (`--graph r9lab-vocabulary.ttl`, or the graph `vocabulary/` builds) and tag mapping file
 (`--tags r9lab-tags.sssom.tsv`) once at start, and keeps nothing between requests.
 
@@ -337,7 +337,7 @@ def handler(index: Index) -> type[BaseHTTPRequestHandler]:
 
 def main(argv: list[str] | None = None) -> int:
     """`serve` the endpoint until Ctrl-C."""
-    parser = argparse.ArgumentParser(prog="python -m r9lab_vocabulary.reconcile", description=__doc__.splitlines()[0])
+    parser = argparse.ArgumentParser(prog="r9lab-vocabulary reconcile", description=__doc__.splitlines()[0])
     sub = parser.add_subparsers(dest="command", required=True)
     serve = sub.add_parser("serve", help="serve the endpoint until Ctrl-C")
     serve.add_argument(
@@ -345,8 +345,8 @@ def main(argv: list[str] | None = None) -> int:
     )
     serve.add_argument("--tags", type=Path, default=PUBLISHED, help="the tag mapping file")
     serve.add_argument("--no-tags", action="store_true", help="match concept labels only")
-    serve.add_argument("--host", default="127.0.0.1")
-    serve.add_argument("--port", type=int, default=PORT)
+    serve.add_argument("--host", default="127.0.0.1", help="the address to listen on (default: 127.0.0.1)")
+    serve.add_argument("--port", type=int, default=PORT, help=f"the port to listen on (default: {PORT})")
     args = parser.parse_args(argv)
     if not 0 <= args.port <= 65535:
         parser.error("--port must be between 0 and 65535")
