@@ -380,6 +380,13 @@ def respond(
     return 200, reconcile(index, batch, langs)
 
 
+class Server(ThreadingHTTPServer):
+    """A threading HTTP server whose listen queue holds a burst of parallel requests."""
+
+    # socketserver's default of 5 reset connections when 24 parallel requests met a busy host.
+    request_queue_size = 128
+
+
 def handler(index: Index) -> type[BaseHTTPRequestHandler]:
     """A request handler answering GET and form POST, with CORS on every response, as 0.2 requires."""
 
@@ -457,7 +464,7 @@ def main(argv: list[str] | None = None) -> int:
         sys.stderr.write(f"error: {e}\n")
         return 3
     try:
-        with ThreadingHTTPServer((args.host, args.port), handler(index)) as server:
+        with Server((args.host, args.port), handler(index)) as server:
             sys.stderr.write(f"{len(index.concepts)} concepts; serving http://{args.host}:{server.server_port}/\n")
             with contextlib.suppress(KeyboardInterrupt):
                 server.serve_forever()

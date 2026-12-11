@@ -134,7 +134,7 @@ def test_metadata_only_graph_is_refused(tmp_path: Path, index: reconcile.Index):
 
 @pytest.fixture(scope="module")
 def url(index: reconcile.Index) -> Iterator[str]:
-    server = reconcile.ThreadingHTTPServer(("127.0.0.1", 0), reconcile.handler(index))
+    server = reconcile.Server(("127.0.0.1", 0), reconcile.handler(index))
     threading.Thread(target=server.serve_forever, daemon=True).start()
     yield f"http://127.0.0.1:{server.server_port}/"
     server.shutdown()
@@ -244,7 +244,7 @@ def test_serve_binds_to_localhost_by_default(monkeypatch: pytest.MonkeyPatch):
     bound = []
     monkeypatch.setattr(reconcile, "load", lambda *_: reconcile.Index())
     monkeypatch.setattr(
-        reconcile, "ThreadingHTTPServer", lambda address, _: bound.append(address) or contextlib.nullcontext(_Stop())
+        reconcile, "Server", lambda address, _: bound.append(address) or contextlib.nullcontext(_Stop())
     )
     reconcile.main(["serve", "--port", "0"])
     assert bound == [("127.0.0.1", 0)]
@@ -262,7 +262,7 @@ def test_serve_reports_a_bind_error(monkeypatch: pytest.MonkeyPatch, capsys: pyt
         msg = "address unavailable"
         raise OSError(msg)
 
-    monkeypatch.setattr(reconcile, "ThreadingHTTPServer", unavailable)
+    monkeypatch.setattr(reconcile, "Server", unavailable)
     assert reconcile.main(["serve", "--no-tags"]) == 3
     assert "cannot serve on 127.0.0.1" in capsys.readouterr().err
 
