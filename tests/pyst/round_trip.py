@@ -16,7 +16,9 @@ in that order. Two PyST rules need a reshape on the way in, which the read back 
 `skos:narrower` goes in as the `skos:broader` it mirrors, which PyST requires, and comes back
 from the `skos:broader` read back. Only the schemes and concepts are compared: PyST has no
 place for the `dcat:Dataset` node or the `skos:Collection`. Search then has to find every
-concept by its English prefLabel, which shows PyST indexed the load in Typesense. A separate
+concept by its English prefLabel, which shows PyST indexed the load in Typesense. The concept
+must be among the hits, not the top one: a pilot class can share a label with a concept in
+another scheme ("ferrous metal", "permanent magnet") and rank above it. A separate
 probe checks conditional XKOS associations and their correspondence links.
 """
 
@@ -173,7 +175,7 @@ def read_back(base: str) -> Graph:
 
 
 def check_search(g: Graph, base: str) -> bool:
-    """Whether PyST search returns every concept for its English prefLabel (not only as the top hit)."""
+    """Whether PyST search returns every concept among the hits for its English prefLabel."""
     searched = found = 0
     for concept in sorted(set(g.subjects(RDF.type, SKOS.Concept)), key=str):
         for label in g.objects(concept, SKOS.prefLabel):
@@ -182,8 +184,11 @@ def check_search(g: Graph, base: str) -> bool:
                 q = urllib.parse.urlencode({"query": str(label), "language": "en", "semantic": "false"})
                 hits = call(base, "GET", f"/api/v1/concepts/search/?{q}")
                 assert isinstance(hits, list)
-                if str(concept) in {hit["id_"] for hit in hits}:
+                ids = [hit["id_"] for hit in hits]
+                if str(concept) in ids:
                     found += 1
+                    if ids[0] != str(concept):
+                        sys.stdout.write(f"found, not as the top hit: {label!s} -> <{concept}> (top <{ids[0]}>)\n")
                 else:
                     sys.stderr.write(f"not found by search: {label!s} -> <{concept}>\n")
     sys.stdout.write(f"{found} of {searched} concepts found by search for their English label\n")
