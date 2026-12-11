@@ -33,8 +33,7 @@ jobs:
     name: "python: lint, types, pipeline, tests"
     if: github.event_name != 'pull_request' || !github.event.pull_request.draft
     runs-on: ubuntu-latest
-    # The Playwright image for the concept-page checks takes a minute or two to pull.
-    timeout-minutes: 15
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -90,10 +89,9 @@ jobs:
       - run: uv run r9lab-vocabulary rdf
       - run: uvx --exclude-newer "1 week" --from sssom==0.4.22 sssom validate dist/r9lab-vocabulary.sssom.tsv
 
-      # The concept pages, then axe and the browser checks on them in the Playwright image, as
-      # `just site` and scripts/site-check.sh run them. Not in the template: keep these on a copier update.
+      # The concept pages render from this graph (the browser checks are in site.yml).
+      # Not in the template: keep it on a copier update.
       - run: uv run r9lab-vocabulary site
-      - run: scripts/site-check.sh dist/site "$RUNNER_TEMP/site-check"
 
       # The release folder `just data-release` writes, checked as `just data-release-check` does.
       - run: uv run r9lab-vocabulary release "$RUNNER_TEMP/release"
