@@ -1,7 +1,7 @@
 # A throwaway PyST (py-semantic-taxonomy) with its Postgres, for `just pyst-round-trip`.
 # PyST is third-party code, so it runs here and never on the host. Nothing is mounted and
 # the database lives in the container, so `docker compose down` leaves nothing behind.
-# Search (Typesense) is left out: the round trip reads the concept API, not search.
+# Search (Typesense) is in search.yaml, which only the round trip adds.
 name: tmp-pyst
 
 services:
