@@ -39,12 +39,12 @@ jobs:
           persist-credentials: false
 
       # The tools the README's "You need" sentence names, and nothing more.
-      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           # The weekly run saves the cache; a pull request only reads it.
           save-cache: ${{ github.event_name != 'pull_request' }}
           version: "0.13.6"
-      - uses: taiki-e/install-action@43dc658ea8a4fa76c68a84c0acd17c34169b6e2a # v2.90.12
+      - uses: taiki-e/install-action@9f78f439ff4ba5688fff80825994fe9316579347 # v2.90.17
         with:
           tool: just@1.59.0
           fallback: none
