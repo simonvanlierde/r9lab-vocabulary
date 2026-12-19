@@ -15,7 +15,7 @@ from fastapi import FastAPI, HTTPException
 from fastapi.testclient import TestClient
 
 from r9lab_vocabulary import curate, review
-from r9lab_vocabulary.review import Session, create_app
+from r9lab_vocabulary.review import Session, create_app, crosswalks
 from r9lab_vocabulary.review.__main__ import main
 
 if TYPE_CHECKING:
@@ -543,7 +543,11 @@ def test_the_page_will_not_start_with_a_weak_secret(
 
 @pytest.mark.parametrize(
     ("crosswalk", "heading", "source_id"),
-    [("ords", "ORDS v0.3", "ords-v0.3/"), ("cirpass", "CIRPASS-2", "electronics-v1/")],
+    [
+        ("ords", "ORDS v0.3", "ords-v0.3/"),
+        ("ifixit", "iFixit category", "ifixit/"),
+        ("cirpass", "CIRPASS-2", "electronics-v1/"),
+    ],
 )
 def test_crosswalk_card_records_a_separate_blind_verdict(
     tmp_path: Path, crosswalk: str, heading: str, source_id: str
@@ -551,8 +555,8 @@ def test_crosswalk_card_records_a_separate_blind_verdict(
     root = make_root(tmp_path)
     copytree(ROOT / "vocabulary", root / "vocabulary", dirs_exist_ok=True)
     copytree(ROOT / "docs" / "crosswalks", root / "docs" / "crosswalks")
-    path = "mappings/ords-v0.3-eee.csv"
-    (root / path).write_bytes((ROOT / path).read_bytes())
+    for path in ("mappings/ords-v0.3-eee.csv", "mappings/ifixit-categories.csv", "mappings/ifixit-category-paths.tsv"):
+        (root / path).write_bytes((ROOT / path).read_bytes())
     app = create_app(root, [RATER], SECRET, crosswalk=crosswalk)
     c = signed_in(app, RATER)
     html = c.get("/").text
@@ -566,3 +570,13 @@ def test_crosswalk_card_records_a_separate_blind_verdict(
     assert len(rows) == 1
     assert rows[0]["subject_id"].startswith(source_id)
     assert rows[0]["reviewer_agreement"] == "1"
+
+
+def test_ifixit_cards_name_the_brand_a_narrow_row_is_limited_to(tmp_path: Path) -> None:
+    root = make_root(tmp_path)
+    copytree(ROOT / "vocabulary", root / "vocabulary", dirs_exist_ok=True)
+    for path in ("mappings/ifixit-categories.csv", "mappings/ifixit-category-paths.tsv"):
+        (root / path).write_bytes((ROOT / path).read_bytes())
+    labels = {row["object_id"]: row["object_label"] for row in crosswalks.load(root, "ifixit")}
+    assert labels["Mac Laptop"] == "iFixit category Mac / Mac Laptop, for Apple products only"
+    assert labels["PC Laptop"] == "iFixit category PC / PC Laptop"

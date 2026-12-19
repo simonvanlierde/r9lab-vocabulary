@@ -50,3 +50,4 @@ data/processed/*
 # Private verdicts on draft crosswalks.
 /mappings/.ords-reviews.tsv
 /mappings/.cirpass-reviews.tsv
+/mappings/.ifixit-reviews.tsv
