@@ -159,7 +159,10 @@ def test_rdf_reports_a_missing_tag_mappings_file_as_a_rule_error(
     stub_sources(concepts="t01: {label: a, definition: d, example: e, note: n}")
     (tmp_path / "mappings" / "r9lab-tags.sssom.tsv").unlink()
     assert pipeline.main(["rdf", "--out", str(tmp_path / "dist")]) == 1
-    assert capsys.readouterr().err == "error: mappings/r9lab-tags.sssom.tsv: missing\n"
+    assert capsys.readouterr().err.splitlines() == [
+        "error: mappings/r9lab-tags.sssom.tsv: missing",
+        "error: 1 problem in the vocabulary; nothing written",
+    ]
 
 
 # Prefixes no source pins: Wikidata is checked live by `just wikidata`, and a CPV code only

@@ -22,6 +22,7 @@ from typing import NamedTuple
 
 from r9lab_vocabulary import reconcile, scheme
 from r9lab_vocabulary.checks import read_sssom
+from r9lab_vocabulary.norm import norm
 
 ROOT = Path(__file__).resolve().parent.parent
 TAGS = ROOT / "mappings" / "r9lab-tags.sssom.tsv"
@@ -60,7 +61,7 @@ def leave_one_out(index: reconcile.Index, types: list[str] | None = None) -> lis
     expected: dict[str, set[str]] = {}
     for row in rows:
         concept = iri(row["object_id"], curie_map) if ":" in row["object_id"] else ""
-        found = expected.setdefault(reconcile.norm(row["subject_label"]), set())
+        found = expected.setdefault(norm(row["subject_label"]), set())
         if concept in index.concepts:
             found.add(concept)
     outcomes = []
