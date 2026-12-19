@@ -45,3 +45,11 @@ SPDX-License-Identifier = "0BSD"
 path = "tests/fixtures/reconcile/babbitt-2020-names.tsv"
 SPDX-FileCopyrightText = ["2020 Callie W. Babbitt and co-authors", "2026 Simon van Lierde"]
 SPDX-License-Identifier = "CC0-1.0"
+
+# The Reconciliation Service API 0.2 JSON Schemas, copied unchanged from reconciliation-api/specs at c251aa0.
+# The report is published under the W3C Community Final Specification Agreement, which licenses it under the
+# W3C Software and Document License.
+[[annotations]]
+path = "tests/fixtures/reconcile/schemas-0.2/*.json"
+SPDX-FileCopyrightText = "2023 the Contributors to the Reconciliation Service API v0.2 Specification"
+SPDX-License-Identifier = "W3C-20150513"

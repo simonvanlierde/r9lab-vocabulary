@@ -4,12 +4,17 @@ import json
 import threading
 import urllib.error
 import urllib.request
+from functools import cache
 from typing import TYPE_CHECKING, Never
-from urllib.parse import urlencode, urlsplit
+from urllib.parse import quote, urlencode, urlsplit
 
 import pytest
 import reconcile_accuracy
 from conftest import ROOT, Schemes, built
+from jsonschema import Draft7Validator, ValidationError
+from rdflib import RDF, SKOS, Graph, Literal, URIRef
+from referencing import Registry, Resource
+from referencing.jsonschema import DRAFT7
 
 from r9lab_vocabulary import export, reconcile, scheme
 from r9lab_vocabulary.reconcile import SCORES
@@ -17,6 +22,8 @@ from r9lab_vocabulary.reconcile import SCORES
 if TYPE_CHECKING:
     from collections.abc import Iterator
     from pathlib import Path
+
+    from jsonschema.protocols import Validator
 
 MATERIALS = scheme.BASE + "materials/"
 COMPONENTS = scheme.BASE + "components/"
@@ -337,6 +344,7 @@ def test_lang_parameter_wins_over_accept_language(aliased: reconcile.Index):
     def name(params: dict[str, list[str]], header: str) -> str:
         queries = [json.dumps({"q": {"query": "Li-ion"}})]
         _, body = reconcile.respond(aliased, "/", {"queries": queries, **params}, "", accept_language=header)
+        assert isinstance(body, dict)
         return body["q"]["result"][0]["name"]
 
     assert name({}, "") == "lithium-ion battery"
@@ -413,3 +421,196 @@ def test_the_prefilter_skips_most_ratio_calls(monkeypatch: pytest.MonkeyPatch, i
 def test_a_query_longer_than_a_name_gets_no_candidates(index: reconcile.Index):
     assert ask(index, ("copper " * 72)[: reconcile.MAX_QUERY]) != []
     assert ask(index, "copper " * 72) == []
+
+
+# The Reconciliation API 0.2 JSON Schemas, copied from reconciliation-api/specs (see REUSE.toml).
+SCHEMAS = ROOT / "tests" / "fixtures" / "reconcile" / "schemas-0.2"
+ALT, NOTATION, BROADER = (str(SKOS[p]) for p in ("altLabel", "notation", "broader"))
+PILOT = scheme.BASE + "pilot-classes/"
+
+
+@cache
+def _validator(name: str) -> Validator:
+    schemas = [json.loads(p.read_text(encoding="utf-8")) for p in SCHEMAS.glob("*.json")]
+    registry = Registry().with_resources(
+        (s["$id"], Resource.from_contents(s, default_specification=DRAFT7)) for s in schemas
+    )
+    schema = json.loads((SCHEMAS / f"{name}.json").read_text(encoding="utf-8"))
+    return Draft7Validator(schema, registry=registry, format_checker=Draft7Validator.FORMAT_CHECKER)
+
+
+def valid(name: str, body: object) -> dict:
+    """`body`, after checking it against the 0.2 schema `name`."""
+    _validator(name).validate(body)
+    assert isinstance(body, dict)
+    return body
+
+
+def test_the_schemas_catch_a_bad_body():
+    with pytest.raises(ValidationError):
+        valid("manifest", {"versions": ["0.2"], "name": "x", "identifierSpace": "x", "schemaSpace": "x", "view": {}})
+    with pytest.raises(ValidationError):
+        valid("data-extension-response", {"meta": [], "rows": {"a": {"p": [{"str": 1}]}}})
+
+
+def test_the_manifest_offers_view_preview_suggest_and_extend(url: str):
+    body = valid("manifest", fetch(url)[0])
+    base = url.rstrip("/")
+    concept = COMPONENTS + "c0002"
+    concept_name = "lithium-ion battery"
+    # 0.2 clients percent-encode the id as a URI component; OpenRefine's links use encodeURI instead.
+    for filled in (quote(concept, safe=""), concept):
+        with urllib.request.urlopen(body["view"]["url"].replace("{{id}}", filled)) as page:  # noqa: S310
+            assert concept_name in page.read().decode()
+    assert body["preview"]["url"] == base + "/preview?id={{id}}"
+    assert {kind: s["service_url"] + s["service_path"] for kind, s in body["suggest"].items()} == {
+        "entity": base + "/suggest/entity",
+        "type": base + "/suggest/type",
+        "property": base + "/suggest/property",
+    }
+    propose = body["extend"]["propose_properties"]
+    assert propose["service_url"] + propose["service_path"] == base + "/properties"
+    assert [s["name"] for s in body["extend"]["property_settings"]] == ["lang"]
+
+
+def test_entity_suggest_and_a_result_batch_follow_the_schemas(url: str):
+    valid("suggest-entities-response", fetch(url + "suggest/entity?" + urlencode({"prefix": "batt"}))[0])
+    queries = json.dumps({"q0": {"query": "palstic"}, "q1": {"query": "steel", "type": MATERIALS, "limit": 3}})
+    valid("reconciliation-result-batch", fetch(url + "?" + urlencode({"queries": queries}))[0])
+
+
+def test_the_preview_is_a_small_html_card(url: str):
+    endpoint = url + "preview?" + urlencode({"id": COMPONENTS + "c0002"})
+    with urllib.request.urlopen(endpoint) as r:  # noqa: S310 - a local test server
+        page, headers = r.read().decode(), dict(r.headers)
+    assert headers["Content-Type"] == "text/html; charset=utf-8"
+    assert headers["Access-Control-Allow-Origin"] == "*"
+    assert "default-src 'none'" in headers["Content-Security-Policy"]
+    assert "<h1>lithium-ion battery</h1>" in page
+    assert "Rechargeable battery of one or more lithium-ion cells" in page
+    assert "<li>battery</li>" in page
+    assert status(url + "preview") == 400
+    assert status(url + "preview?id=" + MATERIALS + "nope") == 404
+
+
+def test_the_preview_lists_alternative_labels_with_their_language(aliased: reconcile.Index):
+    code, page = reconcile.respond(aliased, "/preview", {"id": [COMPONENTS + "c0002"], "lang": ["de"]}, "")
+    assert code == 200
+    assert isinstance(page, str)
+    assert "<h1>Lithium-Ionen-Akku</h1>" in page
+    assert "Li-Ionen-Akku (de)" in page
+    assert "Li-ion-accu (nl)" in page
+
+
+def test_the_preview_escapes_every_value():
+    t = URIRef("https://example.org/t/")
+    graph = Graph()
+    graph.add((t, RDF.type, SKOS.ConceptScheme))
+    graph.add((t, SKOS.prefLabel, Literal("<i>scheme</i>", lang="en")))
+    evil = {
+        SKOS.prefLabel: Literal("<script>alert(1)</script>", lang="en"),
+        SKOS.altLabel: Literal('"><img src=x onerror=alert(2)>', lang="en"),
+        SKOS.definition: Literal("<b>bold</b> & co", lang="en"),
+    }
+    for n, labels in ((1, evil), (2, {SKOS.prefLabel: Literal("<script>parent</script>", lang="en")})):
+        c = URIRef(f"{t}c{n}")
+        graph.add((c, RDF.type, SKOS.Concept))
+        graph.add((c, SKOS.inScheme, t))
+        for p, o in labels.items():
+            graph.add((c, p, o))
+    graph.add((URIRef(f"{t}c1"), SKOS.broader, URIRef(f"{t}c2")))
+    page = reconcile.preview(reconcile.build(graph), f"{t}c1")
+    assert page is not None
+    assert "<script" not in page
+    assert "<img" not in page
+    assert "<b>" not in page
+    assert "<i>" not in page
+    for escaped in ("&lt;script&gt;alert(1)", "&quot;&gt;&lt;img", "&lt;b&gt;bold&lt;/b&gt; &amp; co", "parent"):
+        assert escaped in page
+
+
+def test_type_suggest_finds_schemes_by_name(url: str, schemes: Schemes):
+    body = valid("suggest-types-response", fetch(url + "suggest/type?" + urlencode({"prefix": "compo"}))[0])
+    assert body["result"] == [{"id": COMPONENTS, "name": schemes["components"].meta["title"]}]
+    every = valid("suggest-types-response", fetch(url + "suggest/type?prefix=")[0])
+    assert {t["id"] for t in every["result"]} == {s.iri for s in schemes.values()}
+    assert fetch(url + "suggest/type?prefix=&cursor=99")[0] == {"result": []}
+    assert status(url + "suggest/type") == 400
+
+
+def test_property_suggest_finds_the_extension_properties(url: str):
+    body = valid("suggest-properties-response", fetch(url + "suggest/property?" + urlencode({"prefix": "alt"}))[0])
+    assert [p["id"] for p in body["result"]] == [ALT]
+    every = valid("suggest-properties-response", fetch(url + "suggest/property?prefix=")[0])
+    assert {p["id"] for p in every["result"]} == {ALT, NOTATION, BROADER}
+    assert status(url + "suggest/property?prefix=a&cursor=x") == 400
+
+
+def test_the_service_proposes_its_properties_for_each_type(url: str):
+    body = valid("data-extension-property-proposal", fetch(url + "properties?" + urlencode({"type": COMPONENTS}))[0])
+    assert body["type"] == COMPONENTS
+    assert [p["id"] for p in body["properties"]] == [ALT, NOTATION, BROADER]
+    one = fetch(url + "properties?" + urlencode({"type": COMPONENTS, "limit": 1}))[0]
+    assert (len(one["properties"]), one["limit"]) == (1, 1)
+    assert fetch(url + "properties?type=nope")[0]["properties"] == []
+    assert status(url + "properties") == 400
+
+
+def test_extend_returns_alt_labels_per_language_notation_and_broader(aliased: reconcile.Index):
+    query = {
+        "ids": [COMPONENTS + "c0002", PILOT + "s01", MATERIALS + "nope"],
+        "properties": [
+            {"id": ALT},
+            {"id": ALT, "settings": {"lang": "de"}},
+            {"id": NOTATION},
+            {"id": BROADER, "settings": {"lang": "fr"}},
+        ],
+    }
+    valid("data-extension-query", query)
+    code, body = reconcile.respond(aliased, "/", {"extend": [json.dumps(query)]}, "")
+    assert code == 200
+    body = valid("data-extension-response", body)
+    assert [m["id"] for m in body["meta"]] == [ALT, NOTATION, BROADER]
+    battery = body["rows"][COMPONENTS + "c0002"]
+    # A property asked for twice answers with the last settings; OpenRefine asks for each once.
+    assert battery[ALT] == [{"str": "Li-Ionen-Akku"}]
+    assert battery[NOTATION] == []
+    assert battery[BROADER] == [{"id": COMPONENTS + "c0001", "name": "battery"}]
+    assert body["rows"][PILOT + "s01"][NOTATION] == [{"str": "ferrous"}]
+    assert body["rows"][MATERIALS + "nope"] == {ALT: [], NOTATION: [], BROADER: []}
+
+
+@pytest.mark.parametrize(
+    ("lang", "labels"), [(None, ["Li-ion", "Li-ion accumulator"]), ("", None), ("NL", ["Li-ion-accu"])]
+)
+def test_the_lang_setting_picks_alt_labels(aliased: reconcile.Index, lang: str | None, labels: list[str] | None):
+    prop = {"id": ALT} if lang is None else {"id": ALT, "settings": {"lang": lang}}
+    query = json.dumps({"ids": [COMPONENTS + "c0002"], "properties": [prop]})
+    _, body = reconcile.respond(aliased, "/", {"extend": [query]}, "")
+    assert isinstance(body, dict)
+    got = [v["str"] for v in body["rows"][COMPONENTS + "c0002"][ALT]]
+    # An empty language means every language, sorted by language tag.
+    assert got == (labels if labels is not None else ["Li-Ionen-Akku", "Li-ion", "Li-ion accumulator", "Li-ion-accu"])
+
+
+def test_extend_over_get_and_post_answers_the_same(url: str):
+    query = json.dumps({"ids": [COMPONENTS + "c0002"], "properties": [{"id": BROADER}]})
+    got, _ = fetch(url + "?" + urlencode({"extend": query}))
+    posted, _ = fetch(url, urlencode({"extend": query}).encode())
+    assert got == posted == valid("data-extension-response", got)
+
+
+@pytest.mark.parametrize(
+    "extend",
+    [
+        "[]",
+        "{",
+        '{"ids": ["x"]}',
+        '{"ids": "x", "properties": []}',
+        '{"ids": ["x"], "properties": [{"id": "http://example.org/p"}]}',
+        '{"ids": ["x"], "properties": [{"id": []}]}',
+        '{"ids": ["x"], "properties": [{"id": "' + ALT + '", "settings": []}]}',
+    ],
+)
+def test_a_malformed_extension_is_a_400(url: str, extend: str):
+    assert status(url + "?" + urlencode({"extend": extend})) == 400
