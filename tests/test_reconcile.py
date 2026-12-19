@@ -1,6 +1,7 @@
 import contextlib
 import http.client
 import json
+import shutil
 import threading
 import urllib.error
 import urllib.request
@@ -10,6 +11,7 @@ from urllib.parse import urlencode, urlsplit
 import pytest
 import reconcile_accuracy
 from conftest import ROOT, Schemes, built
+from test_aliases import row, side_file
 
 from r9lab_vocabulary import export, reconcile, scheme
 from r9lab_vocabulary.norm import norm
@@ -270,10 +272,52 @@ def test_serve_reports_a_bind_error(monkeypatch: pytest.MonkeyPatch, capsys: pyt
 
 @pytest.mark.parametrize(
     ("variant", "label"),
-    [("PC/ABS", "pc+abs"), ("Acrylic, PMMA", "acrylic (pmma)"), ("\uff30\uff23", "pc"), ("Cafe\u0301", "Caf\u00e9")],
+    [
+        ("PC/ABS", "pc+abs"),
+        ("Acrylic, PMMA", "acrylic (pmma)"),
+        ("\uff30\uff23", "pc"),
+        ("Cafe\u0301", "Caf\u00e9"),
+        ("Föhn", "fohn"),
+        ("électronique", "electronique"),
+        ("ネコ", "ねこ"),
+        ("ｶﾗｽ", "からす"),
+        ("ハ\u309aン", "ぱん"),
+    ],
 )
-def test_punctuation_width_and_accents_fold_away(variant: str, label: str):
+def test_punctuation_width_accents_and_kana_fold_away(variant: str, label: str):
     assert norm(variant) == norm(label)
+
+
+@pytest.mark.parametrize(("a", "b"), [("ガラス", "カラス"), ("パン", "ハン"), ("cables", "cable"), ("glas", "gla")])
+def test_voicing_marks_and_plurals_stay_apart(a: str, b: str):
+    assert norm(a) != norm(b)
+
+
+# Each script's expected fold, pinned: accents go only from Latin letters; every other script keeps its marks.
+SCRIPT_FOLDS = [
+    ("Föhn", "fohn"),
+    ("électronique", "electronique"),
+    ("Cafe\u0301", "cafe"),
+    ("año", "ano"),
+    ("Œuvre", "œuvre"),
+    ("Мой", "мой"),
+    ("мои", "мои"),
+    ("Άλφα", "άλφα"),
+    ("\u0915\u094d\u0937\u0947\u0924\u094d\u0930", "\u0915\u094d\u0937\u0947\u0924\u094d\u0930"),
+    ("\u095b\u092e\u0940\u0928", "\u091c\u093c\u092e\u0940\u0928"),
+    ("\u0e44\u0e21\u0e49", "\u0e44\u0e21\u0e49"),
+    ("\u0e44\u0e21", "\u0e44\u0e21"),
+    ("ガラス", "がらす"),
+    ("ハ\u309aン", "ぱん"),
+    ("ハ\u309cン", "ぱん"),
+    ("ハ\uff9fン", "ぱん"),
+    ("カ\u309bラス", "がらす"),
+]
+
+
+@pytest.mark.parametrize(("text", "folded"), SCRIPT_FOLDS)
+def test_each_script_folds_to_its_pinned_form(text: str, folded: str):
+    assert norm(text) == folded
 
 
 def test_a_boolean_limit_is_not_a_number(index: reconcile.Index):
@@ -294,3 +338,16 @@ def test_typed_auto_matches_agree_with_the_reference_mappings(index: reconcile.I
     outcomes = [*reconcile_accuracy.leave_one_out(index, reconcile_accuracy.TYPES)]
     outcomes += reconcile_accuracy.babbitt(index, reconcile_accuracy.TYPES)
     assert [o.name for o in outcomes if o.false_match] == []
+
+
+def test_accepted_aliases_in_the_side_files_find_their_concept(monkeypatch: pytest.MonkeyPatch, tmp_path: Path):
+    shutil.copytree(ROOT / "vocabulary", tmp_path / "vocabulary")
+    side = tmp_path / "vocabulary" / "aliases"
+    side_file(side, "curated", "en", [row("components:c0001", "accu pack")])
+    nl = [row("components:c0001", "batterij", kind="pref", lang="nl"), row("components:c0001", "accu", lang="nl")]
+    side_file(side, "curated", "nl", nl)
+    monkeypatch.chdir(tmp_path)
+    index = reconcile.load(None, None)
+    for query in ("accu pack", "Batterij", "accu"):
+        top = ask(index, query, type=COMPONENTS)[0]
+        assert (top["id"], top["match"], top["name"]) == (COMPONENTS + "c0001", True, "battery"), query

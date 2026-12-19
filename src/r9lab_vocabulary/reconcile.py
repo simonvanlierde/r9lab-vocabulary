@@ -4,8 +4,11 @@
 graph (`--graph r9lab-vocabulary.ttl`, or the graph `vocabulary/` builds) and tag mapping file
 (`--tags r9lab-tags.sssom.tsv`) once at start, and keeps nothing between requests.
 
-A query is matched against each concept's preferred label, its hidden labels (misspellings) and
-the tags mapped to it. `SCORES` and `TAG_SCORES` set how much each kind of hit is worth. A candidate is a
+A query is matched against each concept's preferred and alternative labels in every language, its
+hidden labels (misspellings), and the tags mapped to it. The aliases of the CC0 side files
+(`vocabulary/aliases/`) are such labels once built. A candidate's `name` is its English preferred label.
+
+`SCORES` and `TAG_SCORES` set how much each kind of hit is worth. A candidate is a
 `match` only when its score is at least `MATCH_AT` and no other candidate ties it, so a broad
 tag such as "steel", or a label two schemes share, is offered but never accepted for the user.
 Scores rank candidates; they are not probabilities and no match here has been validated.
@@ -27,7 +30,7 @@ from typing import TYPE_CHECKING, Any
 from urllib.parse import parse_qs, urlsplit
 
 import yaml
-from rdflib import OWL, RDF, SKOS, Graph, URIRef
+from rdflib import OWL, RDF, SKOS, Graph, Node, URIRef
 from rdflib.exceptions import Error as RDFError
 
 from r9lab_vocabulary import aliases, export, scheme
@@ -43,6 +46,8 @@ if TYPE_CHECKING:
 SCORES = {
     "id": 100,
     "prefLabel": 100,
+    # An alternative label is a reviewed synonym, the same claim as a reviewed exact tag.
+    "altLabel": 95,
     "hiddenLabel": 90,
 }
 TAG_SCORES = {
@@ -88,23 +93,31 @@ def build(graph: Graph, tags: Iterable[dict[str, str]] = (), curie_map: dict[str
     """The index of `graph`'s concepts that are not deprecated, and of the tag rows that map to them."""
     index = Index(version=str(graph.value(URIRef(scheme.BASE), OWL.versionInfo, any=False) or ""))
     for s in graph.subjects(RDF.type, SKOS.ConceptScheme):
-        index.types[str(s)] = str(graph.value(s, SKOS.prefLabel))
+        index.types[str(s)] = _english(graph, s)
     for c in graph.subjects(RDF.type, SKOS.Concept):
         if graph.value(c, OWL.deprecated):  # an xsd:boolean Literal, false when "false"
             continue
         in_scheme = str(graph.value(c, SKOS.inScheme))
         index.concepts[str(c)] = {
             "id": str(c),
-            "name": str(graph.value(c, SKOS.prefLabel)),
+            "name": _english(graph, c),
             "description": str(graph.value(c, SKOS.definition) or ""),
             "type": [{"id": in_scheme, "name": index.types.get(in_scheme, in_scheme)}],
         }
     for c in index.concepts:
-        index.add(index.concepts[c]["name"], c, "prefLabel", SCORES["prefLabel"])
-        for hidden in graph.objects(URIRef(c), SKOS.hiddenLabel):
-            index.add(str(hidden), c, "hiddenLabel", SCORES["hiddenLabel"])
+        for kind in ("prefLabel", "altLabel", "hiddenLabel"):
+            for label in sorted({str(lab) for lab in graph.objects(URIRef(c), SKOS[kind])}):
+                index.add(label, c, kind, SCORES[kind])
     _add_tags(index, tags, curie_map or {})
     return index
+
+
+def _english(graph: Graph, node: Node) -> str:
+    """`node`'s English preferred label, else its first in sort order, as a side file may add others."""
+    labels = sorted(
+        graph.objects(node, SKOS.prefLabel), key=lambda lab: (getattr(lab, "language", None) != export.LANG, str(lab))
+    )
+    return str(labels[0]) if labels else ""
 
 
 def _add_tags(index: Index, tags: Iterable[dict[str, str]], prefixes: dict[str, str]) -> None:

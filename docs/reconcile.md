@@ -27,14 +27,18 @@ both files once at start and keeps nothing between requests. Ctrl-C stops it.
 
 ## How a name is scored
 
-A name is folded to lower case, with each run of spaces and punctuation read as one space, so
-"PC/ABS" finds the tag "pc+abs". It is then compared with each concept's preferred label, its hidden labels (misspellings that
-records use) and tags with one of the three scored predicates below. The service skips
-`skos:narrowMatch`, `skos:relatedMatch` and rows with no mapped concept.
+A name is folded to lower case, Latin letters lose their accents, katakana is read as hiragana and
+each run of spaces and punctuation is one space, so "PC/ABS" finds the tag "pc+abs" and "fohn" finds
+"föhn". Other scripts keep their marks (мой is not мои, ガラス is not カラス), letters such as œ and
+ø stay, and plurals are not folded. The full rule is the docstring of `r9lab_vocabulary.norm.norm`. The name is then
+compared with each concept's preferred and alternative labels in every language, its hidden
+labels (misspellings that records use), and tags with one of the three scored predicates below.
+The service skips `skos:narrowMatch`, `skos:relatedMatch` and rows with no mapped concept.
 
 | Hit | Score |
 | --- | --- |
 | The concept's IRI, or its preferred label | 100 |
+| An alternative label, such as an accepted alias from `vocabulary/aliases/` | 95 |
 | A tag mapped with `skos:exactMatch` | 95 |
 | A hidden label | 90 |
 | A tag mapped with `skos:closeMatch` | 80 |
@@ -47,8 +51,8 @@ score times 0.6 times that similarity. Each candidate's `features` say how it wa
 
 A candidate has `match: true` only when it scores 90 or more and no other candidate ties it.
 OpenRefine accepts those on its own when "Auto-match candidates with high confidence" is ticked.
-Only four kinds of hit reach 90: the IRI, the preferred label, a hidden label, and an exact tag a
-rater agreed with. A near spelling, a close or broad tag, or a tag no rater has seen is never
+Only five kinds of hit reach 90: the IRI, a preferred or alternative label, a hidden label, and an
+exact tag a rater agreed with. A near spelling, a close or broad tag, or a tag no rater has seen is never
 accepted for you.
 So "palstic", a reviewed exact tag, is accepted, but "steel" is not: its tag is a broad match,
 and the service offers the generic "ferrous metal" first with the steel grades below it. A

@@ -31,8 +31,13 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - `just pyst-round-trip` loads the built graph into a throwaway [PyST](https://github.com/cauldron/py-semantic-taxonomy) in Docker and fails on any scheme or concept statement that does not come back.
 - `just names` prints what each BAFU pattern matches, `just wikidata` lists each Wikidata link beside the item's current label, and `just diff <tag>` lists what changed since a release and fails when a concept id was deleted.
 
+### Changed
+
+- Reconciliation and the alias label checks fold accents on Latin letters (`föhn` finds `fohn`; other scripts keep their marks) and read katakana as hiragana, as the answer matchers of the drawing game and the deck checker do; Japanese voicing marks still tell two words apart. An alias that differs from its preferred label only in accents or kana now fails the build. Plurals are not folded: on the reconcile benchmark, folding them left top-1 on the tags unchanged, made three French aliases equal their preferred label and added a false auto-match ([docs/reconcile.md](docs/reconcile.md)).
+
 ### Fixed
 
+- `just reconcile` matched only one preferred label and the hidden labels, so the alternative labels and non-English preferred labels built from the alias side files found nothing, and a concept with a non-English preferred label could take it as its `name`. Every preferred, alternative and hidden label now finds its concept; an alternative label scores 95, and `name` is the English preferred label.
 - Map a Wikidata item that covers more than the product type as broader, not close: laptop charger, coffee grinder, clothes iron and audio and video equipment.
 - Leave UNU-KEY links out where one key cannot cover the product type. This affects the radio in v2 and the luminaire in both editions.
 - Omit the WEEE category for luminaires because the category depends on the item's dimensions.
