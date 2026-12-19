@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import csv
+import io
 import json
 import sys
 from pathlib import Path
@@ -11,7 +12,7 @@ from urllib.parse import quote
 
 import yaml
 
-from r9lab_vocabulary import ords
+from r9lab_vocabulary import ords, scheme
 from r9lab_vocabulary._cli import ProposalParser, write_result
 
 TABLE = Path("mappings/ifixit-categories.csv")
@@ -179,6 +180,41 @@ def _brand_errors(table: Path, product: str, brands: list[str]) -> list[str]:
     return errors
 
 
+def draft_sssom(review: list[ReviewRow]) -> str:
+    """Write the positive proposals as SSSOM TSV, each category as its iFixit device page.
+
+    SSSOM has no field for a condition, so a branded narrow row says its brand in `comment`.
+    """
+    out = io.StringIO(newline="")
+    metadata = {
+        "curie_map": {
+            "ifixit-device": DEVICE_URL,
+            "products": f"{scheme.BASE}products/",
+            "semapv": "https://w3id.org/semapv/vocab/",
+            "skos": str(scheme.SKOS),
+        },
+        "mapping_set_id": f"{scheme.BASE}ifixit-categories.csv",
+        "mapping_set_title": "Draft R9lab product types to iFixit device categories",
+        "license": str(scheme.CC0),
+    }
+    out.writelines(f"#{line}\n" for line in yaml.safe_dump(metadata, sort_keys=False).splitlines())
+    writer = csv.writer(out, delimiter="\t", lineterminator="\n")
+    writer.writerow(("subject_id", "predicate_id", "object_id", "object_label", "mapping_justification", "comment"))
+    for row in review:
+        if row.relation != NO_MATCH:
+            writer.writerow(
+                (
+                    f"products:{row.product}",
+                    f"skos:{row.relation}Match",
+                    "ifixit-device:" + device_url(row.category).removeprefix(DEVICE_URL),
+                    row.category,
+                    "semapv:UnspecifiedMatching",
+                    f"Only for brand {row.brand}. {row.note}" if row.brand else row.note,
+                )
+            )
+    return out.getvalue()
+
+
 def tree_drift(snapshot: dict[str, str], live: dict[str, str]) -> list[str]:
     """Saved categories that a fresh tree no longer has, or has under another path."""
     errors = []
@@ -203,6 +239,7 @@ def main(argv: list[str] | None = None) -> int:
         allow_abbrev=False,
     )
     parser.add_argument("--tree", type=Path, help=f"check the saved paths against a fresh {TREE_URL} response at PATH")
+    parser.add_argument("--sssom", action="store_true", help="write the checked draft links as SSSOM TSV")
     args = parser.parse_args(argv)
     try:
         snapshot = read_snapshot()
@@ -219,6 +256,8 @@ def main(argv: list[str] | None = None) -> int:
     if errors:
         sys.stderr.writelines(f"error: {error}\n" for error in errors)
         return 1
+    if args.sssom:
+        return write_result(draft_sssom(review))
     products = len({row.product for row in review})
     return write_result(f"Checked {products} product type dispositions in {TABLE}.\n")
 
