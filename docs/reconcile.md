@@ -27,9 +27,10 @@ both files once at start and keeps nothing between requests. Ctrl-C stops it.
 
 ## How a name is scored
 
-A name is folded to lower case without accents, with katakana read as hiragana and each run of
-spaces and punctuation as one space, so "PC/ABS" finds the tag "pc+abs" and "fohn" finds "föhn".
-Japanese voicing marks stay (ガラス is not カラス), and plurals are not folded. The name is then
+A name is folded to lower case, Latin letters lose their accents, katakana is read as hiragana and
+each run of spaces and punctuation is one space, so "PC/ABS" finds the tag "pc+abs" and "fohn" finds
+"föhn". Other scripts keep their marks (мой is not мои, ガラス is not カラス), letters such as œ and
+ø stay, and plurals are not folded. The full rule is the docstring of `r9lab_vocabulary.norm.norm`. The name is then
 compared with each concept's preferred and alternative labels in every language, its hidden
 labels (misspellings that records use), and tags with one of the three scored predicates below.
 The service skips `skos:narrowMatch`, `skos:relatedMatch` and rows with no mapped concept.

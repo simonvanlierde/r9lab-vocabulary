@@ -293,6 +293,33 @@ def test_voicing_marks_and_plurals_stay_apart(a: str, b: str):
     assert norm(a) != norm(b)
 
 
+# Each script's expected fold, pinned: accents go only from Latin letters; every other script keeps its marks.
+SCRIPT_FOLDS = [
+    ("Föhn", "fohn"),
+    ("électronique", "electronique"),
+    ("Cafe\u0301", "cafe"),
+    ("año", "ano"),
+    ("Œuvre", "œuvre"),
+    ("Мой", "мой"),
+    ("мои", "мои"),
+    ("Άλφα", "άλφα"),
+    ("\u0915\u094d\u0937\u0947\u0924\u094d\u0930", "\u0915\u094d\u0937\u0947\u0924\u094d\u0930"),
+    ("\u095b\u092e\u0940\u0928", "\u091c\u093c\u092e\u0940\u0928"),
+    ("\u0e44\u0e21\u0e49", "\u0e44\u0e21\u0e49"),
+    ("\u0e44\u0e21", "\u0e44\u0e21"),
+    ("ガラス", "がらす"),
+    ("ハ\u309aン", "ぱん"),
+    ("ハ\u309cン", "ぱん"),
+    ("ハ\uff9fン", "ぱん"),
+    ("カ\u309bラス", "がらす"),
+]
+
+
+@pytest.mark.parametrize(("text", "folded"), SCRIPT_FOLDS)
+def test_each_script_folds_to_its_pinned_form(text: str, folded: str):
+    assert norm(text) == folded
+
+
 def test_a_boolean_limit_is_not_a_number(index: reconcile.Index):
     assert len(ask(index, "battery", limit=True)) == len(ask(index, "battery"))
 
