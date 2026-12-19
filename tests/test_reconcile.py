@@ -1,6 +1,7 @@
 import contextlib
 import http.client
 import json
+import shutil
 import threading
 import urllib.error
 import urllib.request
@@ -10,6 +11,7 @@ from urllib.parse import urlencode, urlsplit
 import pytest
 import reconcile_accuracy
 from conftest import ROOT, Schemes, built
+from test_aliases import row, side_file
 
 from r9lab_vocabulary import export, reconcile, scheme
 from r9lab_vocabulary.norm import norm
@@ -294,3 +296,16 @@ def test_typed_auto_matches_agree_with_the_reference_mappings(index: reconcile.I
     outcomes = [*reconcile_accuracy.leave_one_out(index, reconcile_accuracy.TYPES)]
     outcomes += reconcile_accuracy.babbitt(index, reconcile_accuracy.TYPES)
     assert [o.name for o in outcomes if o.false_match] == []
+
+
+def test_accepted_aliases_in_the_side_files_find_their_concept(monkeypatch: pytest.MonkeyPatch, tmp_path: Path):
+    shutil.copytree(ROOT / "vocabulary", tmp_path / "vocabulary")
+    side = tmp_path / "vocabulary" / "aliases"
+    side_file(side, "curated", "en", [row("components:c0001", "accu pack")])
+    nl = [row("components:c0001", "batterij", kind="pref", lang="nl"), row("components:c0001", "accu", lang="nl")]
+    side_file(side, "curated", "nl", nl)
+    monkeypatch.chdir(tmp_path)
+    index = reconcile.load(None, None)
+    for query in ("accu pack", "Batterij", "accu"):
+        top = ask(index, query, type=COMPONENTS)[0]
+        assert (top["id"], top["match"], top["name"]) == (COMPONENTS + "c0001", True, "battery"), query

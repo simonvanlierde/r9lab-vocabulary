@@ -33,6 +33,7 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- `just reconcile` matched only one preferred label and the hidden labels, so the alternative labels and non-English preferred labels built from the alias side files found nothing, and a concept with a non-English preferred label could take it as its `name`. Every preferred, alternative and hidden label now finds its concept; an alternative label scores 95, and `name` is the English preferred label.
 - Map a Wikidata item that covers more than the product type as broader, not close: laptop charger, coffee grinder, clothes iron and audio and video equipment.
 - Leave UNU-KEY links out where one key cannot cover the product type. This affects the radio in v2 and the luminaire in both editions.
 - Omit the WEEE category for luminaires because the category depends on the item's dimensions.
