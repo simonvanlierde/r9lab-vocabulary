@@ -21,6 +21,7 @@ from __future__ import annotations
 import argparse
 import contextlib
 import csv
+import html
 import json
 import re
 import sys
@@ -77,7 +78,32 @@ FORM_CONTENT_TYPE = "application/x-www-form-urlencoded"
 # The form field, or query string parameter, a batch comes in.
 QUERIES = "queries"
 SUGGEST = "/suggest/entity"
+SUGGEST_TYPE = "/suggest/type"
+SUGGEST_PROPERTY = "/suggest/property"
 PREFIX = "prefix"
+PREVIEW = "/preview"
+PREVIEW_ID = "id"
+# The iframe OpenRefine shows a preview in, in pixels.
+PREVIEW_SIZE = {"width": 400, "height": 200}
+# The preview may only show its own inline style: no scripts, images, frames or forms.
+PREVIEW_POLICY = "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'"
+PROPOSE = "/properties"
+TYPE = "type"
+# The form field, or query string parameter, a data extension query comes in.
+EXTEND = "extend"
+# What data extension can fetch for a concept: property IRI -> (name, description).
+PROPERTIES = {
+    str(SKOS.altLabel): ("alternative label", "Synonyms, in the language of the lang setting"),
+    str(SKOS.notation): ("notation", "The concept's code in its scheme, where it has one"),
+    str(SKOS.broader): ("broader concept", "The concepts directly above this one in its scheme"),
+}
+LANG_SETTING = {
+    "type": "text",
+    "name": "lang",
+    "label": "Language",
+    "default": export.LANG,
+    "help_text": "A language tag, such as nl or de-CH, for alternative labels and broader names; empty for all",
+}
 
 
 def norm(text: str) -> str:
@@ -95,6 +121,11 @@ class Index:
     types: dict[str, str] = field(default_factory=dict)
     # norm(label) -> [(concept IRI, how it was found, score)]
     labels: dict[str, list[tuple[str, str, int]]] = field(default_factory=dict)
+    # concept IRI -> the IRIs of its broader concepts in use
+    broader: dict[str, list[str]] = field(default_factory=dict)
+    # concept IRI -> [(language tag, alternative label)], "" for no language
+    alt: dict[str, list[tuple[str, str]]] = field(default_factory=dict)
+    notations: dict[str, list[str]] = field(default_factory=dict)
     version: str = ""
 
     def add(self, label: str, iri: str, how: str, score: int) -> None:
@@ -120,6 +151,10 @@ def build(graph: Graph, tags: Iterable[dict[str, str]] = (), curie_map: dict[str
             "type": [{"id": in_scheme, "name": index.types.get(in_scheme, in_scheme)}],
         }
     for c in index.concepts:
+        node = URIRef(c)
+        index.broader[c] = sorted(b for b in map(str, graph.objects(node, SKOS.broader)) if b in index.concepts)
+        index.alt[c] = sorted({(_lang(lab), str(lab)) for lab in graph.objects(node, SKOS.altLabel)})
+        index.notations[c] = sorted(map(str, graph.objects(node, SKOS.notation)))
         for kind in ("prefLabel", "altLabel", "hiddenLabel"):
             for label in sorted({str(lab) for lab in graph.objects(URIRef(c), SKOS[kind])}):
                 index.add(label, c, kind, SCORES[kind])
@@ -127,10 +162,14 @@ def build(graph: Graph, tags: Iterable[dict[str, str]] = (), curie_map: dict[str
     return index
 
 
+def _lang(label: Node) -> str:
+    return str(getattr(label, "language", None) or "")
+
+
 def _names(graph: Graph, node: Node) -> dict[str, str]:
     """`node`'s preferred labels by language tag, "" for none; of two in one language, the first in sort order."""
     labels = sorted(graph.objects(node, SKOS.prefLabel), key=str, reverse=True)
-    return {str(getattr(label, "language", None) or ""): str(label) for label in labels}
+    return {_lang(label): str(label) for label in labels}
 
 
 def pick(names: dict[str, str], langs: list[str]) -> str:
@@ -309,8 +348,108 @@ def suggest(index: Index, prefix: str, type_: str | None = None, cursor: int = 0
     }
 
 
+def _listed(items: Iterable[dict[str, str]], prefix: str, cursor: int) -> dict[str, Any]:
+    """A suggest response of the `items` whose name holds `prefix`, or whose id is it, from `cursor` on."""
+    q = norm(prefix)
+    found = [item for item in items if q in norm(item["name"]) or prefix.strip() == item["id"]]
+    return {"result": found[cursor : cursor + SUGGEST_LIMIT]}
+
+
+def suggest_types(index: Index, prefix: str, cursor: int = 0) -> dict[str, Any]:
+    """The schemes whose title holds `prefix`, for OpenRefine's type field."""
+    schemes = sorted(index.types.items(), key=lambda kv: (kv[1], kv[0]))
+    return _listed(({"id": iri, "name": name} for iri, name in schemes), prefix, cursor)
+
+
+def _properties() -> list[dict[str, str]]:
+    return [{"id": iri, "name": name, "description": about} for iri, (name, about) in PROPERTIES.items()]
+
+
+def suggest_properties(prefix: str, cursor: int = 0) -> dict[str, Any]:
+    """The data extension properties whose name holds `prefix`."""
+    return _listed(_properties(), prefix, cursor)
+
+
+def propose(index: Index, type_: str, limit: int | None = None) -> dict[str, Any]:
+    """The properties data extension offers for concepts of scheme `type_`: the same for every scheme."""
+    found = _properties() if type_ in index.types else []
+    return {"type": type_, "properties": found[:limit]} | ({} if limit is None else {"limit": limit})
+
+
+def _within(tag: str, lang: str) -> bool:
+    """Whether language tag `tag` is `lang` or a variant of it; every tag is within ""."""
+    return not lang or tag.lower() == lang or tag.lower().startswith(lang + "-")
+
+
+def _values(index: Index, iri: str, prop: str, lang: str) -> list[dict[str, str]]:
+    if iri not in index.concepts:
+        return []
+    if prop == str(SKOS.altLabel):
+        return [{"str": label} for tag, label in index.alt[iri] if _within(tag, lang)]
+    if prop == str(SKOS.notation):
+        return [{"str": notation} for notation in index.notations[iri]]
+    return [{"id": b, "name": pick(index.names[b], [lang] if lang else [])} for b in index.broader[iri]]
+
+
+def _setting(prop: dict[str, Any]) -> str:
+    lang = prop.get("settings", {}).get(LANG_SETTING["name"], export.LANG)
+    return lang.strip().lower() if isinstance(lang, str) else export.LANG
+
+
+def extend(index: Index, query: dict[str, Any]) -> dict[str, Any]:
+    """A data extension response: each id's values of each asked property, [] for an id not in use.
+
+    `query` must be valid: see `_extension_error`.
+    """
+    props = {p["id"]: _setting(p) for p in query["properties"]}
+    return {
+        "meta": [{"id": prop, "name": PROPERTIES[prop][0]} for prop in props],
+        "rows": {iri: {prop: _values(index, iri, prop, lang) for prop, lang in props.items()} for iri in query["ids"]},
+    }
+
+
+def _extension_error(query: dict[str, Any]) -> str | None:
+    ids, props = query.get("ids"), query.get("properties")
+    if not isinstance(ids, list) or not all(isinstance(i, str) for i in ids):
+        return "extend needs ids, a list of concept IRIs"
+    if not isinstance(props, list) or not all(isinstance(p, dict) for p in props):
+        return "extend needs properties, a list of objects with an id"
+    for p in props:
+        if p.get("id") not in PROPERTIES:
+            return f"no such property: {p.get('id')}; ask {PROPOSE} for the properties"
+        if not isinstance(p.get("settings", {}), dict):
+            return "a property's settings must be a JSON object"
+    return None
+
+
+def preview(index: Index, iri: str, langs: list[str] | None = None) -> str | None:
+    """A small HTML page with the concept's label, alternative labels, definition and broader concepts, or None.
+
+    Every value is escaped: labels can come from an `--aliases` graph no one reviewed.
+    """
+    concept = index.concepts.get(iri)
+    if concept is None:
+        return None
+    e = html.escape
+    name = pick(index.names[iri], langs or [])
+    rows = [f"<h1>{e(name)}</h1>", f"<p>{e(concept['description'])}</p>"]
+    if alt := index.alt[iri]:
+        labels = ", ".join(f"{e(label)} ({e(tag)})" if tag else e(label) for tag, label in alt)
+        rows.append(f"<p>Also: {labels}</p>")
+    if broader := index.broader[iri]:
+        names = "".join(f"<li>{e(pick(index.names[b], langs or []))}</li>" for b in broader)
+        rows.append(f"<p>Broader:</p><ul>{names}</ul>")
+    rows.append(f"<p>Scheme: {e(concept['type'][0]['name'])}</p>")
+    style = "body{font:14px/1.4 sans-serif;margin:8px}h1{font-size:16px;margin:0 0 4px}p,ul{margin:4px 0}"
+    return (
+        f'<!doctype html><html><head><meta charset="utf-8"><title>{e(name)}</title>'
+        f"<style>{style}</style></head><body>{''.join(rows)}</body></html>"
+    )
+
+
 def manifest(index: Index, base_url: str) -> dict[str, Any]:
-    """The service manifest: the API version, the identifier and schema spaces, each scheme as a type, and suggest."""
+    """The service manifest: the API version, the identifier and schema spaces, each scheme as a type, and services."""
+    suggest_paths = {"entity": SUGGEST, "type": SUGGEST_TYPE, "property": SUGGEST_PROPERTY}
     return {
         "versions": ["0.2"],
         "name": "R9lab vocabulary" + (f" {index.version}" if index.version else ""),
@@ -319,8 +458,15 @@ def manifest(index: Index, base_url: str) -> dict[str, Any]:
         "documentation": "https://github.com/simonvanlierde/r9lab-vocabulary/blob/main/docs/reconcile.md",
         "serviceVersion": version("r9lab-vocabulary"),
         "defaultTypes": [{"id": iri, "name": name} for iri, name in sorted(index.types.items())],
+        # Concept IRIs are w3id IRIs, so the identifier is its own view URL.
+        "view": {"url": "{{id}}"},
+        "preview": {"url": base_url + PREVIEW + "?" + PREVIEW_ID + "={{id}}", **PREVIEW_SIZE},
         # OpenRefine offers "Search for match" only with an entity suggest service, and needs its full URL.
-        "suggest": {"entity": {"service_url": base_url, "service_path": SUGGEST}},
+        "suggest": {kind: {"service_url": base_url, "service_path": path} for kind, path in suggest_paths.items()},
+        "extend": {
+            "propose_properties": {"service_url": base_url, "service_path": PROPOSE},
+            "property_settings": [LANG_SETTING],
+        },
     }
 
 
@@ -347,6 +493,44 @@ def _post_error(length: int | None, content_type: str) -> tuple[int, dict[str, s
     return None
 
 
+def _preview_response(index: Index, params: dict[str, list[str]], langs: list[str]) -> tuple[int, dict[str, Any] | str]:
+    if PREVIEW_ID not in params:
+        return 400, {"error": "preview needs an id"}
+    page = preview(index, params[PREVIEW_ID][0], langs)
+    return (200, page) if page is not None else (404, {"error": "no such concept"})
+
+
+def _suggest_response(index: Index, path: str, params: dict[str, list[str]]) -> tuple[int, dict[str, Any]]:
+    cursor = whole(params.get("cursor", ["0"])[0])
+    if PREFIX not in params or cursor is None:
+        return 400, {"error": "suggest needs a prefix, and a cursor that is a whole number"}
+    prefix = params[PREFIX][0]
+    if path == SUGGEST_TYPE:
+        return 200, suggest_types(index, prefix, cursor)
+    if path == SUGGEST_PROPERTY:
+        return 200, suggest_properties(prefix, cursor)
+    return 200, suggest(index, prefix, params.get(TYPE, [None])[0], cursor)
+
+
+def _propose_response(index: Index, params: dict[str, list[str]]) -> tuple[int, dict[str, Any]]:
+    limit = whole(params.get("limit", ["0"])[0])
+    if TYPE not in params or limit is None:
+        return 400, {"error": "a property proposal needs a type, and a limit that is a whole number"}
+    return 200, propose(index, params[TYPE][0], limit or None)
+
+
+def _extend_response(index: Index, params: dict[str, list[str]]) -> tuple[int, dict[str, Any]]:
+    try:
+        query = json.loads(params[EXTEND][0], parse_constant=_invalid_constant)
+    except ValueError, RecursionError:
+        query = None
+    if not isinstance(query, dict):
+        return 400, {"error": "extend must be a JSON object with ids and properties"}
+    if error := _extension_error(query):
+        return 400, {"error": error}
+    return 200, extend(index, query)
+
+
 def respond(
     index: Index,
     path: str,
@@ -355,18 +539,29 @@ def respond(
     *,
     post: bool = False,
     accept_language: str = "",
-) -> tuple[int, dict[str, Any]]:
-    """The status and JSON body for a request to `path` with form or query string `params`.
+) -> tuple[int, dict[str, Any] | str]:
+    """The status and body, JSON or a preview's HTML, for a request to `path` with form or query string `params`.
 
-    Candidates are named in the `lang` parameter's language, else in the Accept-Language header's.
+    Candidates and previews are named in the `lang` parameter's language, else in the Accept-Language header's.
     """
-    if path == SUGGEST:
-        cursor = whole(params.get("cursor", ["0"])[0])
-        if PREFIX not in params or cursor is None:
-            return 400, {"error": "suggest needs a prefix, and a cursor that is a whole number"}
-        return 200, suggest(index, params[PREFIX][0], params.get("type", [None])[0], cursor)
+    langs = [params["lang"][0].strip().lower()] if params.get("lang", [""])[0].strip() else accepted(accept_language)
+    if path == PREVIEW:
+        return _preview_response(index, params, langs)
+    if path in {SUGGEST, SUGGEST_TYPE, SUGGEST_PROPERTY}:
+        return _suggest_response(index, path, params)
+    if path == PROPOSE:
+        return _propose_response(index, params)
     if path not in {"", "/"}:
         return 404, {"error": f"no such path: {path}"}
+    return _root_response(index, params, base_url, langs, post=post)
+
+
+def _root_response(
+    index: Index, params: dict[str, list[str]], base_url: str, langs: list[str], *, post: bool
+) -> tuple[int, dict[str, Any]]:
+    """A data extension, the manifest, or a reconciliation batch, by the fields of a request to the root."""
+    if EXTEND in params:
+        return _extend_response(index, params)
     if not post and QUERIES not in params:
         return 200, manifest(index, base_url)
     try:
@@ -375,7 +570,6 @@ def respond(
         batch = None
     if not isinstance(batch, dict) or not all(isinstance(query, dict) for query in batch.values()):
         return 400, {"error": "queries must be a JSON object of queries by id"}
-    langs = [params["lang"][0].strip().lower()] if params.get("lang", [""])[0].strip() else accepted(accept_language)
     return 200, reconcile(index, batch, langs)
 
 
@@ -394,10 +588,14 @@ def handler(index: Index) -> type[BaseHTTPRequestHandler]:
             """Omit request lines, including any query text from OpenRefine."""
 
         def send(self, status: int, body: object) -> None:
-            data = json.dumps(body).encode()
+            page = isinstance(body, str)
+            data = body.encode() if isinstance(body, str) else json.dumps(body).encode()
             self.send_response(status)
-            self.send_header("Content-Type", "application/json; charset=utf-8")
+            self.send_header("Content-Type", f"{'text/html' if page else 'application/json'}; charset=utf-8")
             self.send_header("Access-Control-Allow-Origin", "*")
+            self.send_header("X-Content-Type-Options", "nosniff")
+            if page:
+                self.send_header("Content-Security-Policy", PREVIEW_POLICY)
             self.send_header("Content-Length", str(len(data)))
             self.end_headers()
             self.wfile.write(data)

@@ -115,10 +115,39 @@ either set is auto-matched outside its reference mapping when the query asks for
 - **Search for match** finds a concept by its exact IRI or by text within a label or indexed tag.
   Suggestions that start with the text appear first. Use it when the right concept is not among the
   candidates.
-- **Reconcile against type** works: OpenRefine lists the schemes as types to pick from.
-- **Hover preview** and links from a candidate to a concept page do not: the service has no
-  preview or view endpoint. Read the concept's definition in `dist/labels.md` or the Turtle.
-- **Add columns from reconciled values** (data extension) and property suggest do not exist.
+- **Reconcile against type** works: OpenRefine lists the schemes as types to pick from, and the
+  type field suggests schemes by title (`/suggest/type`).
+- **Hover preview** shows a small card for a candidate: preferred label, alternative labels with
+  their language, definition, broader concepts and scheme (`/preview?id=`). Every value is
+  HTML-escaped, and the page may load no script, image or frame.
+- **Links from a candidate** go to the concept IRI itself (the manifest's `view`). Concept IRIs
+  are `https://w3id.org/r9lab/vocabulary/...` and do not resolve yet, so the link leads nowhere
+  until the w3id redirect exists.
+- **Add columns from reconciled values** (data extension) fetches three properties of a matched
+  concept; see below. Property suggest (`/suggest/property`) finds them by name.
+
+## Add columns from reconciled values
+
+The service offers three properties for every scheme (`/properties?type=<scheme IRI>` lists them):
+
+| Property | Values |
+| --- | --- |
+| `http://www.w3.org/2004/02/skos/core#altLabel` | alternative labels, as text |
+| `http://www.w3.org/2004/02/skos/core#notation` | the concept's code in its scheme, where it has one (pilot classes) |
+| `http://www.w3.org/2004/02/skos/core#broader` | the broader concepts, as reconciled values |
+
+Each property takes a `lang` setting, English by default. Alternative labels are those in that
+language or a regional variant of it (`de` also gives `de-CH`), and broader concepts are named in
+it where they have a label in it. An empty `lang` gives alternative labels in every language.
+The vocabulary itself has no alternative labels yet, so values come from `--aliases`.
+Send the query in an `extend` field, by POST or GET, as for `queries`:
+
+```sh
+curl -s http://127.0.0.1:8742/ --data-urlencode \
+  'extend={"ids": ["https://w3id.org/r9lab/vocabulary/components/c0002"], "properties": [{"id": "http://www.w3.org/2004/02/skos/core#broader"}]}'
+```
+
+An id the service does not know gets no values. An unknown property is a 400.
 
 ## OpenRefine
 
@@ -141,7 +170,8 @@ cell with the same name. **Search for match** under the candidates looks up any 
 
 Send the JSON batch in the `queries` field of an `application/x-www-form-urlencoded` POST, up to 1 MiB.
 GET also accepts a `queries` parameter. A GET with no parameters returns the service manifest.
-`/suggest/entity?prefix=alumin` returns suggestions.
+`/suggest/entity?prefix=alumin` returns suggestions; `/suggest/type` and `/suggest/property` suggest schemes and data extension properties.
+`tests/test_reconcile.py` checks every response against the 0.2 JSON Schemas.
 
 ```sh
 curl -s http://127.0.0.1:8742/ \
@@ -178,4 +208,4 @@ print(reconcile.candidates(index, {"query": "palstic"}))
 
 The local Python service keeps its index in memory. Public hosting would require a fixed HTTPS URL,
 a choice of release, and a manifest that advertises the public HTTPS address for suggestions.
-The local manifest builds the suggestion URL from the request's `Host` header using `http://`.
+The local manifest builds the suggest, preview and property proposal URLs from the request's `Host` header using `http://`.
