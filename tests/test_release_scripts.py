@@ -63,7 +63,7 @@ def test_tag_release_refuses_a_changelog_without_notes(
     """A missing or empty section fails before any tag is made, not in the release workflow after the push."""
     run, env = _tag_release(tmp_path, git, changelog)
     assert run.returncode == 1
-    assert "no usable 1.0.0 section" in run.stderr
+    assert "no 1.0.0 section with entries" in run.stderr
     assert _tags(tmp_path / "clone", env) == ""
 
 

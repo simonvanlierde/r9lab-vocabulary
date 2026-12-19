@@ -15,6 +15,12 @@ tag="v$version"
 
 git fetch --quiet origin main
 sha=$(git rev-parse origin/main)
+# The release workflow builds its notes with release-notes.sh after the tag is pushed;
+# run it on the commit being tagged so a missing or empty section fails before then.
+"$(dirname "$0")/release-notes.sh" "$version" <(git show "$sha:CHANGELOG.md") >/dev/null 2>&1 || {
+  echo "CHANGELOG.md on origin/main has no $version section with entries" >&2
+  exit 1
+}
 [[ $(git rev-parse HEAD) == "$sha" ]] || {
   echo "HEAD is not origin/main: check out and pull main first" >&2
   exit 1
@@ -22,13 +28,6 @@ sha=$(git rev-parse origin/main)
 # The manifest version checks read the working tree, not the commit being tagged.
 git diff --quiet HEAD || {
   echo "uncommitted changes to tracked files: commit or stash them first" >&2
-  exit 1
-}
-# The release workflow builds its notes with release-notes.sh after the tag is pushed;
-# run it here so a missing or empty section fails before the tag exists. The clean
-# check above makes the working copy the commit being tagged.
-"$(dirname "$0")/release-notes.sh" "$version" CHANGELOG.md >/dev/null || {
-  echo "CHANGELOG.md on origin/main has no usable $version section" >&2
   exit 1
 }
 
