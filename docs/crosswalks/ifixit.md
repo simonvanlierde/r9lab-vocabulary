@@ -81,6 +81,21 @@ uv run --locked python -m r9lab_vocabulary.ifixit --tree data/raw/ifixit-categor
 Exit status is 0 for a valid table, 1 for findings, 2 for command-line
 usage errors, and 3 for I/O errors.
 
+## Export positive proposals
+
+Use `--sssom` to write a separate draft TSV, after the same check. Each
+category becomes its device page, such as `ifixit-device:Mac_Laptop`, and each
+relation its SKOS match. SSSOM has no field for a condition, so a row limited
+to one brand says so at the start of its `comment`. The `no_match` rows stay in
+the review table only.
+
+```sh
+uv run --locked python -m r9lab_vocabulary.ifixit --sssom > ifixit-categories.draft.sssom.tsv
+```
+
+The pinned `sssom-py` 0.4.22 validates this TSV, and its TSV-to-TSV conversion
+keeps all 34 rows.
+
 ## Before publication
 
 Use the [blind crosswalk review](../review-protocol.md#review-a-draft-crosswalk)

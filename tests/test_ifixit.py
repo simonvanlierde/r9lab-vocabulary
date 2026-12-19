@@ -6,7 +6,7 @@ from typing import TYPE_CHECKING
 import pytest
 from conftest import ROOT
 
-from r9lab_vocabulary import ifixit, ords
+from r9lab_vocabulary import checks, ifixit, ords
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -183,3 +183,24 @@ def test_brand_column_picks_one_narrow_row(products: set[str], product: str, bra
     rows = [row for row in review if row.product == product]
     picked = [row for row in rows if row.brand == brand] or [row for row in rows if not row.brand]
     assert [row.category for row in picked] == [category]
+
+
+def test_ifixit_draft_sssom_preserves_the_proposed_links(tmp_path: Path, products: set[str]):
+    snapshot = ifixit.read_snapshot(ROOT / ifixit.SNAPSHOT)
+    review, errors = ifixit.read_review(ROOT / ifixit.TABLE, products, set(snapshot))
+    assert errors == []
+    path = tmp_path / "draft.sssom.tsv"
+    path.write_text(ifixit.draft_sssom(review), encoding="utf-8")
+
+    metadata, rows = checks.read_sssom(path)
+    assert "Draft" in metadata["mapping_set_title"]
+    prefix = metadata["curie_map"]["ifixit-device"]
+    rows = list(rows)
+    assert [(row["subject_id"], row["object_label"]) for row in rows] == [
+        (f"products:{row.product}", row.category) for row in review if row.relation != ifixit.NO_MATCH
+    ]
+    for row in rows:
+        assert prefix + row["object_id"].removeprefix("ifixit-device:") == ifixit.device_url(row["object_label"])
+    mac = next(row for row in rows if row["object_label"] == "Mac Laptop")
+    assert mac["predicate_id"] == "skos:narrowMatch"
+    assert mac["comment"].startswith("Only for brand Apple. ")
