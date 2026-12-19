@@ -415,7 +415,7 @@ def _extension_error(query: dict[str, Any]) -> str | None:
     if not isinstance(props, list) or not all(isinstance(p, dict) for p in props):
         return "extend needs properties, a list of objects with an id"
     for p in props:
-        if p.get("id") not in PROPERTIES:
+        if not isinstance(p.get("id"), str) or p["id"] not in PROPERTIES:
             return f"no such property: {p.get('id')}; ask {PROPOSE} for the properties"
         if not isinstance(p.get("settings", {}), dict):
             return "a property's settings must be a JSON object"
@@ -450,6 +450,7 @@ def preview(index: Index, iri: str, langs: list[str] | None = None) -> str | Non
 def manifest(index: Index, base_url: str) -> dict[str, Any]:
     """The service manifest: the API version, the identifier and schema spaces, each scheme as a type, and services."""
     suggest_paths = {"entity": SUGGEST, "type": SUGGEST_TYPE, "property": SUGGEST_PROPERTY}
+    preview_url = base_url + PREVIEW + "?" + PREVIEW_ID + "={{id}}"
     return {
         "versions": ["0.2"],
         "name": "R9lab vocabulary" + (f" {index.version}" if index.version else ""),
@@ -458,9 +459,9 @@ def manifest(index: Index, base_url: str) -> dict[str, Any]:
         "documentation": "https://github.com/simonvanlierde/r9lab-vocabulary/blob/main/docs/reconcile.md",
         "serviceVersion": version("r9lab-vocabulary"),
         "defaultTypes": [{"id": iri, "name": name} for iri, name in sorted(index.types.items())],
-        # Concept IRIs are w3id IRIs, so the identifier is its own view URL.
-        "view": {"url": "{{id}}"},
-        "preview": {"url": base_url + PREVIEW + "?" + PREVIEW_ID + "={{id}}", **PREVIEW_SIZE},
+        # Clients percent-encode the id into the template, so a bare "{{id}}" would not give the concept IRI.
+        "view": {"url": preview_url},
+        "preview": {"url": preview_url, **PREVIEW_SIZE},
         # OpenRefine offers "Search for match" only with an entity suggest service, and needs its full URL.
         "suggest": {kind: {"service_url": base_url, "service_path": path} for kind, path in suggest_paths.items()},
         "extend": {

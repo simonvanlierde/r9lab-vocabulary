@@ -6,7 +6,7 @@ import urllib.error
 import urllib.request
 from functools import cache
 from typing import TYPE_CHECKING, Never
-from urllib.parse import urlencode, urlsplit
+from urllib.parse import quote, urlencode, urlsplit
 
 import pytest
 import reconcile_accuracy
@@ -457,8 +457,11 @@ def test_the_manifest_offers_view_preview_suggest_and_extend(url: str):
     body = valid("manifest", fetch(url)[0])
     base = url.rstrip("/")
     concept = COMPONENTS + "c0002"
-    # Concept IRIs are their own view URL, on w3id.
-    assert body["view"]["url"].replace("{{id}}", concept) == concept
+    concept_name = "lithium-ion battery"
+    # 0.2 clients percent-encode the id as a URI component; OpenRefine's links use encodeURI instead.
+    for filled in (quote(concept, safe=""), concept):
+        with urllib.request.urlopen(body["view"]["url"].replace("{{id}}", filled)) as page:  # noqa: S310
+            assert concept_name in page.read().decode()
     assert body["preview"]["url"] == base + "/preview?id={{id}}"
     assert {kind: s["service_url"] + s["service_path"] for kind, s in body["suggest"].items()} == {
         "entity": base + "/suggest/entity",
@@ -601,9 +604,11 @@ def test_extend_over_get_and_post_answers_the_same(url: str):
     "extend",
     [
         "[]",
+        "{",
         '{"ids": ["x"]}',
         '{"ids": "x", "properties": []}',
         '{"ids": ["x"], "properties": [{"id": "http://example.org/p"}]}',
+        '{"ids": ["x"], "properties": [{"id": []}]}',
         '{"ids": ["x"], "properties": [{"id": "' + ALT + '", "settings": []}]}',
     ],
 )

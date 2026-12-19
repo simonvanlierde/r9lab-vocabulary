@@ -120,9 +120,10 @@ either set is auto-matched outside its reference mapping when the query asks for
 - **Hover preview** shows a small card for a candidate: preferred label, alternative labels with
   their language, definition, broader concepts and scheme (`/preview?id=`). Every value is
   HTML-escaped, and the page may load no script, image or frame.
-- **Links from a candidate** go to the concept IRI itself (the manifest's `view`). Concept IRIs
-  are `https://w3id.org/r9lab/vocabulary/...` and do not resolve yet, so the link leads nowhere
-  until the w3id redirect exists.
+- **Links from a candidate** open the same card as a page (the manifest's `view`), so they work
+  only while the service runs. The view is not the concept IRI: 0.2 clients percent-encode the id
+  into the template, and the `https://w3id.org/r9lab/vocabulary/...` IRIs redirect only to the
+  repository for now. The concept IRI stays the reconciled value's id.
 - **Add columns from reconciled values** (data extension) fetches three properties of a matched
   concept; see below. Property suggest (`/suggest/property`) finds them by name.
 
