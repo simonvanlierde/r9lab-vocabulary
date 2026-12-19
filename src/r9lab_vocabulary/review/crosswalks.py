@@ -72,10 +72,10 @@ def _ifixit(root: Path, products: scheme.Scheme) -> list[dict[str, str]]:
             products.concepts[product],
             f"skos:{relation}Match",
             category,
-            f"iFixit category {snapshot[category]}",
+            f"iFixit category {snapshot[category]}" + (f", for {brand} products only" if brand else ""),
             ifixit.device_url(category),
         )
-        for product, category, relation, _, _ in review
+        for product, category, relation, brand, _ in review
         if relation != ifixit.NO_MATCH
     ]
 
