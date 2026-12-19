@@ -231,6 +231,10 @@ def _two_preflabels() -> rdflib.Graph:
         ),
         (lambda: _graph([row("t:t01", "Battery!")]), "t/t01: alias 'Battery!'@en is its prefLabel"),
         (
+            lambda: _graph([row("t:t01", "pile", kind="pref", lang="fr"), row("t:t01", "pilé", lang="fr")]),
+            "t/t01: alias 'pilé'@fr is its prefLabel",
+        ),
+        (
             lambda: _graph([row("t:t01", "accu"), row("t:t01", "accu", kind="hidden")]),
             "t/t01: 'accu'@en is both altLabel and hiddenLabel",
         ),
@@ -248,6 +252,7 @@ def _two_preflabels() -> rdflib.Graph:
         "alias-is-side-pref",
         "clash-with-side-pref",
         "alias-is-preflabel",
+        "alias-is-preflabel-but-accents",
         "alt-and-hidden",
         "clash-with-preflabel",
         "alias-clash",
