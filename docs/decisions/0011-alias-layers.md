@@ -85,7 +85,8 @@ slot names where SSSOM has one: `record_id`, `subject_id` (the concept), `predic
   `https://www.wikidata.org/`), and `author_id` the ORCID of a person who did. A line has one or
   both.
 * `reviewer_id` says what kind of reviewer it was by its prefix: `orcid:` for a person, `model:`
-  for a model, which an SSSOM export declares in its `curie_map`.
+  for a model, which an SSSOM export declares in its `curie_map` (expansion in the amendment of
+  2026-12-19 below).
 
 Extensions, to be declared as SSSOM `extension_definitions` on export: `label_language`,
 `source_id`, `source_license`, `prompt_sha256`.
@@ -134,11 +135,29 @@ the row's language tag, and a log line may have `predicate_id: skos:prefLabel`.
 * At most one accepted `pref` per concept and language across the CC0 layers. The same label in
   two CC0 layers is one triple; two different labels fail the build as two prefLabels in one
   language.
-* No `pref` in a language the scheme YAML labels (English now): the YAML `label` is that
-  prefLabel, and the build refuses the row.
+* No `pref` in a language the scheme YAML labels (English now, regional tags such as `en-GB`
+  included): the YAML `label` is that prefLabel, and the build refuses the row.
 * The `kaikki` layer carries no `pref`, and a CC BY-SA log line no `skos:prefLabel`, so every
   preferred label stays CC0. Both schemas refuse it.
 * The label rules above hold for a side-file prefLabel as for the YAML one: an alias equal to it
   fails, and so does one normalised prefLabel on two concepts of a scheme.
 * `labels.json` lists a concept's accepted `pref` labels under `labels`, by language, and
   `labels.md` adds them to the label column.
+
+## Amendment 2026-12-19: what the `model:` prefix expands to
+
+An SSSOM export of the decision logs must declare every prefix it uses, and `model:` had no
+expansion. Options:
+
+* `https://w3id.org/r9lab/vocabulary/models/`, a namespace beside `tags/` under the vocabulary's
+  own persistent IRI
+* `https://huggingface.co/`, which fits open-weight models only, and whose ids hold a `/` that
+  the `reviewer_id` pattern refuses
+* a Wikidata item per model, which few model versions have
+* `urn:`, which no tool can look up and which says nothing about who mints the name
+
+Chosen: `model:` expands to `https://w3id.org/r9lab/vocabulary/models/`. The vocabulary mints the
+local name, so it covers open-weight and API models alike, and a model page can be published
+there later without changing a log. Until then the IRIs, like the concept IRIs, do not resolve.
+The local name names one model version, such as a dated snapshot, never an alias that moves to a
+newer model, so a verdict stays tied to the model that gave it.

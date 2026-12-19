@@ -2,10 +2,12 @@
 
 import re
 import subprocess
+import tomllib
 from fnmatch import fnmatch
 from pathlib import Path
 
 import pytest
+import yaml
 
 from r9lab_vocabulary.review import crosswalks
 
@@ -68,3 +70,10 @@ def test_secrets_stay_out_of_git_and_the_review_image(secret: str):
     rules = (ROOT / "docker/review/Dockerfile.dockerignore").read_text().split()
     assert rules[0] == "*"
     assert not [r for r in rules if r.startswith("!") and fnmatch(secret, r[1:].rstrip("/"))]
+
+
+def test_copier_answers_keep_the_project_description():
+    """`copier update` writes `project_description` back into pyproject.toml, so the two must agree."""
+    answers = yaml.safe_load((ROOT / ".copier-answers.yml").read_text())
+    project = tomllib.loads((ROOT / "pyproject.toml").read_text())["project"]
+    assert answers["project_description"] == project["description"]

@@ -16,7 +16,8 @@ level: standard
 license: Apache-2.0
 module_name: r9lab_vocabulary
 project_description: 'R9lab reference vocabulary: product types and component and
-    material classes as SKOS, with crosswalks to CPC 2.1, UNU-KEYs, Wikidata and BAFU'
+    material classes as SKOS, with crosswalks to CPC 2.1, UNU-KEYs, WEEE, PMDco, Wikidata
+    and BAFU'
 project_name: r9lab-vocabulary
 public: true
 python_dir: .

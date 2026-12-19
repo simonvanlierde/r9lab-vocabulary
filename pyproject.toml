@@ -1,7 +1,7 @@
 [project]
 name            = "r9lab-vocabulary"
 version         = "0.1.0"
-description     = "R9lab reference vocabulary: product types and component and material classes as SKOS, with crosswalks to CPC 2.1, UNU-KEYs, Wikidata and BAFU"
+description     = "R9lab reference vocabulary: product types and component and material classes as SKOS, with crosswalks to CPC 2.1, UNU-KEYs, WEEE, PMDco, Wikidata and BAFU"
 readme          = "README.md"
 requires-python = ">=3.14"
 authors         = [{ name = "Simon van Lierde", email = "code@duinlab.nl" }]
