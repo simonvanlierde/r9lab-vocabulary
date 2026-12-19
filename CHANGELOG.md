@@ -33,7 +33,7 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
-- Reconciliation and the alias label checks fold accents (`föhn` finds `fohn`) and read katakana as hiragana, as the answer matchers of the drawing game and the deck checker do; Japanese voicing marks still tell two words apart. An alias that differs from its preferred label only in accents or kana now fails the build. Plurals are not folded: on the reconcile benchmark it lowered top-1 on the tags and added a false auto-match ([docs/reconcile.md](docs/reconcile.md)).
+- Reconciliation and the alias label checks fold accents (`föhn` finds `fohn`) and read katakana as hiragana, as the answer matchers of the drawing game and the deck checker do; Japanese voicing marks still tell two words apart. An alias that differs from its preferred label only in accents or kana now fails the build. Plurals are not folded: on the reconcile benchmark, folding them left top-1 on the tags unchanged, made three French aliases equal their preferred label and added a false auto-match ([docs/reconcile.md](docs/reconcile.md)).
 
 ### Fixed
 
