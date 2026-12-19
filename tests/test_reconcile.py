@@ -272,10 +272,25 @@ def test_serve_reports_a_bind_error(monkeypatch: pytest.MonkeyPatch, capsys: pyt
 
 @pytest.mark.parametrize(
     ("variant", "label"),
-    [("PC/ABS", "pc+abs"), ("Acrylic, PMMA", "acrylic (pmma)"), ("\uff30\uff23", "pc"), ("Cafe\u0301", "Caf\u00e9")],
+    [
+        ("PC/ABS", "pc+abs"),
+        ("Acrylic, PMMA", "acrylic (pmma)"),
+        ("\uff30\uff23", "pc"),
+        ("Cafe\u0301", "Caf\u00e9"),
+        ("Föhn", "fohn"),
+        ("électronique", "electronique"),
+        ("ネコ", "ねこ"),
+        ("ｶﾗｽ", "からす"),
+        ("ハ\u309aン", "ぱん"),
+    ],
 )
-def test_punctuation_width_and_accents_fold_away(variant: str, label: str):
+def test_punctuation_width_accents_and_kana_fold_away(variant: str, label: str):
     assert norm(variant) == norm(label)
+
+
+@pytest.mark.parametrize(("a", "b"), [("ガラス", "カラス"), ("パン", "ハン"), ("cables", "cable"), ("glas", "gla")])
+def test_voicing_marks_and_plurals_stay_apart(a: str, b: str):
+    assert norm(a) != norm(b)
 
 
 def test_a_boolean_limit_is_not_a_number(index: reconcile.Index):

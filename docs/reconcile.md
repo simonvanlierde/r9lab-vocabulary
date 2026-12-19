@@ -27,10 +27,12 @@ both files once at start and keeps nothing between requests. Ctrl-C stops it.
 
 ## How a name is scored
 
-A name is folded to lower case, with each run of spaces and punctuation read as one space, so
-"PC/ABS" finds the tag "pc+abs". It is then compared with each concept's preferred and alternative labels in every language, its
-hidden labels (misspellings that records use), and tags with one of the three scored predicates below. The service skips
-`skos:narrowMatch`, `skos:relatedMatch` and rows with no mapped concept.
+A name is folded to lower case without accents, with katakana read as hiragana and each run of
+spaces and punctuation as one space, so "PC/ABS" finds the tag "pc+abs" and "fohn" finds "föhn".
+Japanese voicing marks stay (ガラス is not カラス), and plurals are not folded. The name is then
+compared with each concept's preferred and alternative labels in every language, its hidden
+labels (misspellings that records use), and tags with one of the three scored predicates below.
+The service skips `skos:narrowMatch`, `skos:relatedMatch` and rows with no mapped concept.
 
 | Hit | Score |
 | --- | --- |
